@@ -13,8 +13,9 @@ number was computed. Every run is saved, to come back to, rate and replay. The p
 petroharness --launch-ui                                  # opens http://localhost:7860 in your browser
 ```
 
-With no model given, the page starts with the model chosen last in its Model dialog, else with WellLogLLM-3.7B in
-Ollama on this computer, downloaded the first time ([The model](#the-model); [Install and set up](INSTALL.md)).
+With no model given, the page shows the model chosen last in its Model dialog, else it asks for one: nothing starts
+at launch, and Ollama starts, or a model downloads, when you connect it ([The model](#the-model);
+[Install and set up](INSTALL.md)).
 `petroharness ui` starts the same server without opening a browser (for a server you reach from elsewhere). Both
 take the options below, for example `petroharness --launch-ui --model-card welllogllm_7b --model-url
 http://localhost:8000/v1`. On a Linux machine with no display, `--launch-ui` opens nothing and prints the address to
@@ -35,7 +36,7 @@ with the defaults.
 | `--allow-host NAME` | a further host name the server answers when it listens on a loopback address, for a proxy that keeps its own host name (repeatable); without it, the API answers only requests for `localhost`, `127.0.0.1` and `::1` |
 | `--runs DIR` | the folder for saved runs and uploads (default `./petroharness-ui-runs`) |
 | `--workers N` | questions answered at once (default 4); more wait in a queue |
-| `--model NAME` | any chat model, by its served name ([Models](MODELS.md)); without a model option or `PETROHARNESS_MODEL_URL`, the page starts with the model chosen last in its Model dialog, else WellLogLLM-3.7B in Ollama |
+| `--model NAME` | any chat model, by its served name ([Models](MODELS.md)); without a model option or `PETROHARNESS_MODEL_URL`, the page shows the model chosen last in its Model dialog, else it asks for one |
 | `--model-card CARD` | a model card: a YAML file or a packaged card's name |
 | `--model-url URLS` | the model endpoints, comma-separated (default `PETROHARNESS_MODEL_URL`) |
 | `--open` | open the page in your browser once the server listens (`petroharness --launch-ui` is `petroharness ui --open`) |

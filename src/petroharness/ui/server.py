@@ -11,8 +11,9 @@ and read the saved runs).
 
 The model: the one given with --model NAME or --model-card CARD and --model-url (or PETROHARNESS_MODEL_URL), any chat
 model on an OpenAI-compatible endpoint (docs/MODELS.md). Without them, the model chosen last in the page's Model dialog
-(petroharness.connect), else WellLogLLM-3.7B as a GGUF in Ollama on this computer, downloaded the first time. The Model
-dialog changes it while the server runs: Ollama on this computer, a vLLM server, or OpenRouter. Each question goes to
+(petroharness.connect), else none yet: the page asks. The server starts nothing at launch: Ollama starts, and a model
+downloads, when the person connects one in the Model dialog (on this computer, a vLLM server, or OpenRouter), or starts
+the saved one from the page. Each question goes to
 the least busy endpoint that serves the model, and keeps the model it was asked with. --workers questions run at once
 (default 4); more wait in a queue.
 
@@ -166,17 +167,20 @@ class App:
     """The runs folder, the endpoints, the jobs in this server's life and the workers that answer them."""
 
     def __init__(self, runs, workers: int = 4, urls: list | None = None, model_factory: Callable | None = None,
-                 max_age: float = 15.0, model: str | None = None, model_card: str | None = None):
+                 max_age: float = 15.0, model: str | None = None, model_card: str | None = None, chosen: bool = True):
         from petroharness.models import card_file, label
         self.store = Store(runs)
         self.store.interrupted()
         self.choice = {k: v for k, v in (("model", model), ("model_card", model_card)) if v}   # ask's model options
-        self.label = label(card_file(model_card, model), model)
-        served = "" if model_factory is not None else served_model(model, model_card)
+        self.label = label(card_file(model_card, model), model) if chosen else ""      # "": none chosen yet
+        served = "" if model_factory is not None or not chosen else served_model(model, model_card)
+        if not chosen:
+            urls = []
         self.max_age = max_age
         self.endpoints = Endpoints(urls if urls is not None else _env_urls(), served, max_age,
                                    _key_env(card_file(model_card, model)))
         self.route: str | None = None               # where the model runs, when chosen in the page (petroharness.connect)
+        self.request: dict | None = None            # the saved choice's request, which the page can start again
         self.where: str | None = None               # on what Ollama runs it (the GPU, the CPU), once it has loaded it
         self.warnings: list = []                    # what is not ideal for the model in use on this computer
         self.setup: dict | None = None              # the model being connected, as the page follows it
@@ -436,6 +440,7 @@ class App:
         with self._lock:
             self.choice, self.label, self.endpoints = {"model_card": card}, label(file), endpoints
             self.route, self.where, self.warnings = choice.get("route"), choice.get("where"), choice.get("warnings") or []
+            self.request = choice.get("request")
 
     def connect(self, body: dict) -> dict:
         """Connect the model `body` asks for (petroharness.connect.connect), in the background: a download can take a
@@ -456,7 +461,9 @@ class App:
             try:
                 choice = C.connect(body, report=said, cancel=cancel)
                 self.use(choice)
-                C.save_choice(choice | {"request": {k: v for k, v in body.items() if k != "key"}})
+                request = {k: v for k, v in body.items() if k != "key"}
+                self.request = request
+                C.save_choice(choice | {"request": request})
                 where = f", {choice['where']}" if choice.get("where") else ""
                 task.update(state="done", text=f"Connected: {choice['label']}{where}", label=choice["label"],
                             warnings=choice.get("warnings") or [], done=None, total=None)
@@ -512,10 +519,11 @@ class App:
         with self._lock:
             task = dict(self.setup) if self.setup else None
             label, endpoints, route = self.label, self.endpoints, self.route
-            where, warnings = self.where, list(self.warnings)
+            where, warnings, request = self.where, list(self.warnings), self.request
         needs = {size: {q: C.gguf_needs(size, q) for q in g["quants"]} for size, g in C.GGUF.items()}
         return {"label": label, "model": endpoints.model, "urls": endpoints.urls, "route": route, "task": task,
-                "where": where, "warnings": warnings, "keys": C.key_state(), "gguf": C.GGUF, "needs": needs,
+                "where": where, "warnings": warnings, "request": request, "chosen": bool(label),
+                "keys": C.key_state(), "gguf": C.GGUF, "needs": needs,
                 "welllogllm": C.WELLLOGLLM_GGUF, "vllm": C.vllm_guide(),
                 "ollama_url": C.OLLAMA_URL, "ollama_download": C.OLLAMA_DOWNLOAD, "openrouter_keys": C.OPENROUTER_KEYS,
                 "context": C.CONTEXT}
@@ -837,18 +845,17 @@ def open_browser(url: str, env=None, platform: str | None = None, opener=None) -
 def main(argv: list | None = None) -> int:
     args = parser().parse_args(argv)
     urls = [u for u in args.model_url.split(",") if u.strip()] if args.model_url else None
-    card, start, chosen = args.model_card, None, "given"
-    if not (args.model or args.model_card or urls or _env_urls()):     # no model given: the saved one, else WellLogLLM
+    card, kept, chosen = args.model_card, None, "given"
+    if not (args.model or args.model_card or urls or _env_urls()):     # no model given: the one chosen in the page, if any
         from petroharness import connect as C
         kept = C.saved()
         if kept:
-            card, urls, chosen = kept["model_card"], kept["urls"], f"saved in {C.home() / 'model.json'}"
-            start = kept.get("request") if kept.get("route") == "ollama" else None   # Ollama may have lost it
+            card, urls, chosen = kept["model_card"], kept["urls"], f"chosen in the page, {C.home() / 'model.json'}"
         else:
-            card, urls, chosen = C.WELLLOGLLM_GGUF["card"], [C.OLLAMA_URL + "/v1"], "the default"
-            start = {"route": "ollama", "model": "welllogllm"}
+            chosen = None                           # none yet: the page asks, and nothing starts until it is answered
     try:
-        app = App(args.runs, workers=args.workers, urls=urls, model=args.model, model_card=card)
+        app = App(args.runs, workers=args.workers, urls=urls, model=args.model, model_card=card,
+                  chosen=chosen is not None)
     except ValueError as exc:                       # a model card that is missing or wrong
         print(f"petroharness ui: {exc}", file=sys.stderr)
         return 2
@@ -863,15 +870,16 @@ def main(argv: list | None = None) -> int:
     if args.host not in LOOPBACK:
         print(f"  listening on {args.host}: anyone who can reach this port can ask questions and read the files this "
               "server can read; listen on 127.0.0.1 and forward the port where you can", file=sys.stderr)
-    print(f"  runs: {app.store.root}; workers: {app.workers}; model: {app.label} ({app.endpoints.model}, {chosen}); "
-          f"endpoints: {', '.join(app.endpoints.urls) or 'none (set PETROHARNESS_MODEL_URL or --model-url)'}",
-          file=sys.stderr, flush=True)
-    if start:
-        print("  getting the model ready in Ollama (downloaded the first time): follow it in the page, which also "
-              "changes the model (Model, top right)", file=sys.stderr, flush=True)
-    if start:                                       # Ollama: made ready in the background, downloaded if need be
-        app.route = "ollama"
-        app.connect(start)
+    if kept:                                        # the choice made in the page: shown, started from the page if need be
+        app.route, app.request = kept.get("route"), kept.get("request")
+    if chosen is None:
+        print(f"  runs: {app.store.root}; workers: {app.workers}; model: none chosen yet: choose one in the page "
+              "(Model, top right): WellLogLLM-3.7B on this computer, a vLLM server, or OpenRouter", file=sys.stderr,
+              flush=True)
+    else:
+        print(f"  runs: {app.store.root}; workers: {app.workers}; model: {app.label} ({app.endpoints.model}, {chosen}); "
+              f"endpoints: {', '.join(app.endpoints.urls) or 'none (set PETROHARNESS_MODEL_URL or --model-url)'}",
+              file=sys.stderr, flush=True)
     for s in servers[1:]:
         threading.Thread(target=s.serve_forever, daemon=True).start()
     if args.open:

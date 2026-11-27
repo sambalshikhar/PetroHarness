@@ -409,10 +409,9 @@ eval:
 A model card is a YAML file with one section, `model`, checked against `config.ModelConfig`; the card comes from
 `--model-card`, else the generic card when `--model` names the served model, else the K2-Horizon-7B card. The
 endpoints come from `--model-url`, else `PETROHARNESS_MODEL_URL` (comma-separated). With none of these, the command and
-the web UI take the model chosen last in the web UI's Model dialog (`model.json` in PetroHarness's folder), else
-WellLogLLM-3.7B as a GGUF in Ollama (`welllogllm_3_7b_gguf` at `http://127.0.0.1:11434/v1`), made ready first
-(`petroharness.connect`; [Install and set up](../INSTALL.md#5-where-petroharness-keeps-your-choice)). Benchmark mode
-reads neither. [MODELS.md](../MODELS.md) explains serving and each field.
+the web UI take the model chosen in the web UI's Model dialog (`model.json` in PetroHarness's folder; the command
+makes it ready first); with none chosen, the page asks and the command says how to choose (`petroharness.connect`;
+[Install and set up](../INSTALL.md#5-where-petroharness-keeps-your-choice)). Benchmark mode reads neither. [MODELS.md](../MODELS.md) explains serving and each field.
 
 ```yaml
 model:

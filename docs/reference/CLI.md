@@ -35,8 +35,9 @@ flowchart LR
 - The model answers through any OpenAI-compatible endpoint: `PETROHARNESS_MODEL_URL=http://HOST:PORT/v1`, or
   `--model-url`; with an endpoint and no card, K2-Horizon-7B's model card is the default, and `--model NAME` runs any
   chat model. With no model option and no `PETROHARNESS_MODEL_URL`, `petroharness` and `petroharness ui` use the model
-  chosen last in the web UI's Model dialog, else WellLogLLM-3.7B as a GGUF in Ollama on this computer, made ready first
-  (`ask.default_model`, `petroharness.connect`; [Install and set up](../INSTALL.md)). Benchmark mode does not.
+  chosen in the web UI's Model dialog (the command makes it ready first: Ollama started if need be); with none chosen,
+  the page asks and the command says how to choose (`ask.default_model`, `petroharness.connect`;
+  [Install and set up](../INSTALL.md)). Benchmark mode does not read the choice.
 - Answers go to standard output; what was run goes to standard error.
 - Every command has `-h`/`--help`. A flag error stops with argparse's usage message and exit status 2.
 
@@ -494,7 +495,7 @@ The start of the report (the LAS path is shortened, the rest cut at […]):
 - **LAS file:** `…/petrophys/datasets/geolink/30_6-5.las`, SHA-256 `5ecf2c53826981f978c2efb47fe016abf94dac62e83dbdb54eee115596f801b9`
 - **Model:** K2-Horizon-7B
 - **Petrophys:** 3.0.0@files-c5de047fe601
-- **PetroHarness:** 1.3.2 commit <commit>, setup `d70dbbf039dd`
+- **PetroHarness:** 1.3.3 commit <commit>, setup `d70dbbf039dd`
 - **Questions:** 2 answered of 2 asked
 
 ![The interval as Petrophys displays it](overview.png)
@@ -544,7 +545,7 @@ The first command prints:
 
 ```text
 setup ae3aa9e6820f
-  harness: 1.3.2
+  harness: 1.3.3
   commit: <commit>
   petrophys: 3.0.0@files-c5de047fe601
   components:
@@ -621,9 +622,9 @@ PetroHarness UI on http://127.0.0.1:8080
 ```
 
 The second line names the model as people read it (`--model`, else the card's label), then in brackets the served name
-and where the choice came from: `given` (an option or `PETROHARNESS_MODEL_URL`), `saved in …/model.json` (the Model
-dialog's last choice), or `the default` (WellLogLLM-3.7B in Ollama). For Ollama, a third line says the model is being
-made ready in the background (downloaded the first time); the page follows it.
+and where the choice came from: `given` (an option or `PETROHARNESS_MODEL_URL`) or `chosen in the page, …/model.json`
+(the Model dialog's last choice). With none chosen, the line says so and the page asks. The server starts nothing at
+launch: the page starts a model when the person connects it.
 
 <details>
 <summary>Options of petroharness ui</summary>

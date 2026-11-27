@@ -18,9 +18,9 @@
  },
  "petrophys": "3.0.0@files-6ddae85c6081",
  "setup": {
-  "hash": "f605a6439517",
-  "harness": "1.3.2",
-  "commit": "0de7db0d",
+  "hash": "2be2edd49aa0",
+  "harness": "1.3.3",
+  "commit": "32b8973c",
   "petrophys": "3.0.0@files-6ddae85c6081",
   "components": {
    "C1": "07d1417c992e",

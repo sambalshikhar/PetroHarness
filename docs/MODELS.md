@@ -1,9 +1,9 @@
 # Models
 
 PetroHarness works with any chat model behind an OpenAI-compatible chat completions endpoint: a model you serve
-yourself with vLLM, SGLang, Ollama or LM Studio, or a hosted API. A model card says how to call it. With nothing set,
-the model is WellLogLLM-3.7B, our post-trained model, as a GGUF in Ollama on your computer
-([Install and set up](INSTALL.md)); the web UI's Model dialog connects any other.
+yourself with vLLM, SGLang, Ollama or LM Studio, or a hosted API. A model card says how to call it. The web UI's Model
+dialog connects one; the recommended one is WellLogLLM-3.7B, our post-trained model, as a GGUF in Ollama on your
+computer ([Install and set up](INSTALL.md)).
 
 ```mermaid
 flowchart TB
@@ -39,7 +39,7 @@ investigation step and in Markdown when it writes the answer.
 
 | You want | How |
 |---|---|
-| WellLogLLM-3.7B on your computer | nothing: with no model set, Ollama runs it, downloaded the first time ([Install and set up](INSTALL.md#3a-welllogllm-on-this-computer-ollama)) |
+| WellLogLLM-3.7B on your computer | the Model dialog: On this computer, then Download and connect; PetroHarness runs Ollama and downloads the model the first time ([Install and set up](INSTALL.md#3a-welllogllm-on-this-computer-ollama)) |
 | to choose in the page | **Model**, top right of the web UI: Ollama on this computer, a vLLM server, or OpenRouter. The choice is kept for the next start and for the command |
 | WellLogLLM-7B or -3.7B on your vLLM server | `--model-card welllogllm_7b` (or `welllogllm_3_7b`) `--model-url URL` |
 | K2-Horizon-7B | `--model-url URL`, or `PETROHARNESS_MODEL_URL`: with an endpoint and no card, its card is the default |
@@ -47,7 +47,7 @@ investigation step and in Markdown when it writes the answer.
 | full control over the request | `--model-card FILE`: a model card of your own |
 
 Which model a run uses, first match wins: the options above; `PETROHARNESS_MODEL_URL`; the model chosen last in the web
-UI; WellLogLLM-3.7B in Ollama ([where the choice is kept](INSTALL.md#5-where-petroharness-keeps-your-choice)).
+UI ([where the choice is kept](INSTALL.md#5-where-petroharness-keeps-your-choice)); else none: the page asks.
 Benchmark mode uses the options and `PETROHARNESS_MODEL_URL` only.
 
 The endpoints come from `--model-url` or `PETROHARNESS_MODEL_URL`, comma-separated. A batch spreads its questions over

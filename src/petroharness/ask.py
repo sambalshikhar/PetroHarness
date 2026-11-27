@@ -236,8 +236,7 @@ EXAMPLES = """examples:
 
 The model: any chat model with --model NAME (as the server lists it), or a model card with --model-card
 (docs/MODELS.md), at PETROHARNESS_MODEL_URL=http://HOST:PORT/v1 (comma-separated for several) or --model-url. Without
-them: the model chosen last in the web UI's Model dialog, else WellLogLLM-3.7B as a GGUF in Ollama on this computer
-(downloaded the first time).
+them: the model chosen in the web UI's Model dialog (petroharness --launch-ui).
 
 Other commands (each has --help):
   petroharness chat --las well.las ...     keep an interval open and go on asking (docs/SESSIONS.md)
@@ -340,27 +339,27 @@ def _progress():
 
 
 def default_model(kw: dict) -> None:
-    """The command given no model (no --model, --model-card, --model-url, PETROHARNESS_MODEL_URL): the model chosen
-    last in the web UI's Model dialog, else WellLogLLM-3.7B as a GGUF in Ollama, made ready first (downloaded the first
-    time; petroharness.connect). Sets kw's model_card and model_url."""
+    """The command given no model (no --model, --model-card, --model-url, PETROHARNESS_MODEL_URL): the model chosen in
+    the web UI's Model dialog (petroharness.connect), made ready first when it runs in Ollama (Ollama started if need
+    be). With none chosen, it says how to choose one. Sets kw's model_card and model_url."""
     from petroharness import connect as C
     from petroharness.models import env_urls
     if kw.get("model") or kw.get("model_card") or kw.get("model_url") or env_urls():
         return
     kept = C.saved()
-    request = (kept or {}).get("request") if (kept or {}).get("route") == "ollama" else None
     if kept is None:
-        request = {"route": "ollama", "model": "welllogllm"}
-    if request:
+        raise ValueError("WHAT: no model chosen. FIX: choose one in the web UI (petroharness --launch-ui, then Model, "
+                         "top right: WellLogLLM-3.7B on this computer, a vLLM server, or OpenRouter), which this "
+                         "command then uses; or give --model-url URL with --model NAME or --model-card CARD, or "
+                         "PETROHARNESS_MODEL_URL (docs/INSTALL.md).")
+    request = kept.get("request") if kept.get("route") == "ollama" else None
+    if request:                                     # the choice made in the page: Ollama made ready for it
         print("petroharness: getting the model ready in Ollama", file=sys.stderr, flush=True)
         try:
-            choice = C.connect(request, report=_progress())
+            kept = C.connect(request, report=_progress())
         except ValueError as exc:
             raise ValueError(f"{exc} Or give a model: --model-url URL with --model NAME or --model-card CARD, or "
                              "PETROHARNESS_MODEL_URL (docs/MODELS.md).") from None
-        if kept is None:
-            C.save_choice(choice | {"request": request})
-        kept = choice
     kw["model_card"], kw["model_url"] = kept["model_card"], ",".join(kept["urls"])
     where = f", {kept['where']}" if kept.get("where") else ""
     print(f"petroharness: model {kept['label']} at {kw['model_url']}{where}", file=sys.stderr, flush=True)

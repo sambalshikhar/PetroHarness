@@ -369,16 +369,17 @@ def test_the_command_uses_the_saved_choice_and_explicit_options_win(vllm, monkey
     assert given == {"model": None, "model_card": "generic", "model_url": "http://h:1/v1"}
 
 
-def test_the_command_with_nothing_set_makes_welllogllm_ready_or_says_how(ollama, monkeypatch):
+def test_the_command_with_no_model_chosen_says_how_and_starts_nothing(ollama, monkeypatch):
     monkeypatch.delenv("PETROHARNESS_MODEL_URL", raising=False)
-    monkeypatch.setattr(C, "OLLAMA_URL", "http://127.0.0.1:9")
-    with pytest.raises(ValueError, match="Ollama does not answer.*Or give a model: --model-url"):
-        ASK.default_model({"model": None, "model_card": None, "model_url": None})
     monkeypatch.setattr(C, "OLLAMA_URL", ollama.url)
+    with pytest.raises(ValueError, match="no model chosen.*petroharness --launch-ui.*--model-url"):
+        ASK.default_model({"model": None, "model_card": None, "model_url": None})
+    assert not ollama.calls                                                     # nothing asked of Ollama
+    request = {"route": "ollama", "url": ollama.url, "model": "welllogllm"}     # chosen in the page
+    C.save_choice(C.connect(request) | {"request": request})
     kw = {"model": None, "model_card": None, "model_url": None}
     ASK.default_model(kw)
     assert kw["model_url"] == ollama.url + "/v1" and card_settings(kw["model_card"])["label"] == "WellLogLLM-3.7B, GGUF"
-    assert C.saved()["request"] == {"route": "ollama", "model": "welllogllm"}   # kept: the next run starts with it
 
 
 # --- the web UI -------------------------------------------------------------------------------------------------------
@@ -472,19 +473,26 @@ def test_the_endpoints_health_check_carries_the_card_s_key(vllm, monkeypatch):
     assert not U.Endpoints([vllm.url + "/v1"], "welllogllm-7b").health()[0]["ok"]          # no key: 401
 
 
-def test_the_ui_without_a_model_starts_on_welllogllm_in_ollama(tmp_path, monkeypatch, ollama):
+def test_the_ui_starts_nothing_until_a_model_is_chosen_in_the_page(tmp_path, monkeypatch, ollama):
     monkeypatch.delenv("PETROHARNESS_MODEL_URL", raising=False)
     monkeypatch.setattr(C, "OLLAMA_URL", ollama.url)
     started = {}
     monkeypatch.setattr(U, "make_servers", lambda app, *a, **k: started.setdefault("app", app) and [_Stop()])
     assert U.main(["--runs", str(tmp_path / "r")]) == 0
     app = started["app"]
-    assert app.label == "WellLogLLM-3.7B, GGUF" and app.route == "ollama"
-    end = time.time() + 30
-    while app.setup.get("state") == "running" and time.time() < end:
-        time.sleep(0.05)
-    assert app.setup["state"] == "done" and [c[2]["model"] for c in ollama.calls if c[1] == "/api/pull"] == \
-        [f"hf.co/{C.WELLLOGLLM_GGUF['repo']}:{C.WELLLOGLLM_GGUF['quant']}"]
+    assert (app.label, app.setup, app.endpoints.urls) == ("", None, [])          # none chosen: nothing runs
+    assert not ollama.calls and C.saved() is None
+    st = app.model_state()
+    assert st["chosen"] is False and app.config()["label"] == ""
+    request = {"route": "ollama", "url": ollama.url, "model": "welllogllm"}     # then chosen in the page
+    C.save_choice(C.connect(request) | {"request": request})
+    calls = len(ollama.calls)
+    started.clear()
+    assert U.main(["--runs", str(tmp_path / "r2")]) == 0
+    app = started["app"]
+    assert app.label == "WellLogLLM-3.7B, GGUF" and app.request == request and app.route == "ollama"
+    assert app.setup is None and len(ollama.calls) == calls                     # shown, not started: the page starts it
+    assert app.model_state()["chosen"] is True
 
 
 class _Stop:

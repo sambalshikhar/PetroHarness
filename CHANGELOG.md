@@ -1,9 +1,17 @@
 # Changelog
 
+## 1.3.3 (2026-11-27)
+
+The page asks before anything starts.
+
+- **The page asks first.** `petroharness --launch-ui` starts nothing: with no model chosen, the Model dialog opens, and
+  Ollama starts, and a model downloads, only when you connect one. A choice is saved only when you make it (1.3.0 to
+  1.3.2 saved the default as if chosen, and started it at launch); at the next start the page shows it, and **Start
+  it** starts it again. The command uses the choice made in the page, and with none, says how to choose.
+
 ## 1.3.2 (2026-11-27)
 
 Ollama comes with PetroHarness.
-
 - **Nothing else to install.** Where no Ollama answers on this computer, PetroHarness starts the one installed, or
   downloads Ollama's official release for the system (0.40.18: 189 MB for macOS, 1.6 to 1.7 GB for Linux and Windows)
   into its folder, checks it against Ollama's published SHA-256, and runs it while PetroHarness runs; a download that

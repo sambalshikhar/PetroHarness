@@ -1855,10 +1855,9 @@ async function modelState() {
   try { M.st = await api("/api/model"); } catch (e) { return; }
   modelChip(); setupBar();
   if (connecting() && !M.poll) M.poll = setInterval(modelTick, 1000);
-  if (!M.auto && S.cfg) {                  // the page's first look: a model that cannot answer opens the dialog
+  if (!M.auto && S.cfg) {                  // the page's first look: with no model chosen yet, the dialog asks
     M.auto = true;
-    const t = M.st.task;
-    if (M.st.can_change && !modelReady() && !connecting() && (!t || t.state !== "done")) modelOpen();
+    if (M.st.can_change && !M.st.chosen && !connecting()) modelOpen();
   }
 }
 async function modelTick() {
@@ -1876,10 +1875,11 @@ async function modelTick() {
   if ($("#mdlg") && !$("#mdlg").hidden) { mnowRender(); mfootRender(); }
 }
 function modelChip() {
-  const label = (M.st && M.st.label) || (S.cfg && S.cfg.label) || "Model";
+  const chosen = M.st ? M.st.chosen : !!(S.cfg && S.cfg.label);
+  const label = (chosen && ((M.st && M.st.label) || (S.cfg && S.cfg.label))) || "Choose a model";
   $("#modelname").textContent = label;
   const warned = !!(M.st && (M.st.warnings || []).length);
-  $("#modeldot").className = "dot " + (connecting() ? "busy" : !modelReady() ? "bad" : warned ? "warn" : "ok");
+  $("#modeldot").className = "dot " + (connecting() ? "busy" : !chosen ? "" : !modelReady() ? "bad" : warned ? "warn" : "ok");
   $("#modelbtn").title = connecting() ? `Getting ${label} ready` : modelReady() ? `${label} answers. Click to change the model` : `${label} does not answer yet. Click to connect a model`;
 }
 function setupBar() {
@@ -1889,6 +1889,14 @@ function setupBar() {
     bar.innerHTML = `<span class="dot busy"></span><span class="sb-t">${esc(t.text || "Getting the model ready")}</span>` +
       (t.total ? `<span class="meter"><span style="width:${pct}%"></span></span><span class="sb-n">${sizes(t.done, t.total)} · ${pct}%</span>` : `<span class="spin"></span>`) +
       `<span class="grow"></span><button class="btn small" id="sbopen">Details</button>`;
+  } else if (st && S.cfg && !st.chosen && st.can_change) {          // none chosen yet: nothing runs until the person chooses
+    bar.innerHTML = `<span class="dot"></span><span class="sb-t"><b>Choose where the model runs.</b> WellLogLLM-3.7B on this computer (no GPU needed), on your GPU server, or a hosted model.</span><span class="grow"></span><button class="btn small" id="sbopen">Choose a model</button>`;
+  } else if (st && S.cfg && !modelReady() && st.can_change && st.request && !(t && t.state === "error")) {   // the saved choice, not running
+    bar.innerHTML = `<span class="dot bad"></span><span class="sb-t"><b>${esc(st.label)} is not running.</b> ${st.route === "ollama" ? "Ollama starts when you start it." : "Its server does not answer."}</span><span class="grow"></span><button class="btn small" id="sbstart">Start it</button><button class="btn small" id="sbopen">Choose another</button>`;
+    bar.className = "setupbar bad"; bar.hidden = false;
+    $("#sbopen").onclick = () => modelOpen();
+    $("#sbstart").onclick = async () => { try { await post("/api/model/connect", st.request); } catch (e) { toast(e.message); return; } await modelState(); if (!M.poll) M.poll = setInterval(modelTick, 1000); };
+    return;
   } else if (st && S.cfg && !modelReady() && st.can_change) {
     const why = t && t.state === "error" ? t.text : `${st.label} does not answer at ${(st.urls || []).map(host).join(", ") || "any address"}.`;
     bar.innerHTML = `<span class="dot bad"></span><span class="sb-t"><b>No model answers yet.</b> ${esc(String(why).replace(/^WHAT:\s*/, "").split(/\s*FIX:/)[0])}</span><span class="grow"></span><button class="btn small" id="sbopen">Connect a model</button>`;
@@ -1907,6 +1915,7 @@ function setupBar() {
 function mnowRender() {
   const el = $("#mnow"); if (!el || !M.st) return;
   const st = M.st, state = connecting() ? "busy" : modelReady() ? "ok" : "bad";
+  if (!st.chosen && !connecting()) { el.innerHTML = `<span class="dot"></span>Now: <b>no model chosen yet</b><span class="subtle">· choose one below; nothing starts until you connect it</span>`; return; }
   const where = st.route ? WHERE[st.route] : (st.urls || []).map(host).join(", ");
   const warned = state === "ok" && (st.warnings || []).length;
   el.innerHTML = `<span class="dot ${warned ? "warn" : state}"></span>Now: <b>${esc(st.label)}</b>${where ? `<span class="subtle">· ${esc(where)}</span>` : ""}${st.where && state !== "bad" ? `<span class="subtle">· ${esc(st.where)}</span>` : ""}${state === "bad" && !connecting() ? `<span class="subtle">· not answering</span>` : ""}`

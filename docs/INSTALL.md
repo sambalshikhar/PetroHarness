@@ -1,8 +1,8 @@
 # Install and set up
 
-From nothing to your first answer: install PetroHarness, choose where the model runs, and ask. With nothing else set,
-PetroHarness answers with **WellLogLLM-3.7B**, our post-trained model for well-log interpretation, run by Ollama on your
-own computer, with or without a GPU. It downloads the model the first time.
+From nothing to your first answer: install PetroHarness, choose where the model runs, and ask. The recommended choice is
+**WellLogLLM-3.7B**, our post-trained model for well-log interpretation, run by Ollama on your own computer, with or
+without a GPU: PetroHarness runs Ollama for you and downloads the model the first time.
 
 ![The Model dialog of the web UI](images/ui-model-dialog.png "The Model dialog (top right of the page, on the model's name): where the model runs. On this computer, WellLogLLM-3.7B as a GGUF in Ollama, downloaded once; a vLLM server you run, with the command that starts WellLogLLM-7B on it; or OpenRouter, with your API key.")
 
@@ -69,8 +69,11 @@ Launch the UI:
 petroharness --launch-ui
 ```
 
-The page opens at http://localhost:7860, and PetroHarness gets everything ready by itself; a bar under the top bar
-follows it. Then the model's name turns green: ask your first question.
+The page opens at http://localhost:7860 and asks where the model runs (the Model dialog): nothing starts, and nothing
+downloads, until you choose. Choose **On this computer**, **WellLogLLM-3.7B, GGUF**, and **Download and connect**.
+PetroHarness then gets everything ready by itself, and a bar under the top bar follows it; then the model's name turns
+green: ask your first question. PetroHarness keeps the choice: at the next start the page shows it, and **Start it** in
+the bar starts Ollama again.
 
 1. **Ollama, which runs the model.** If Ollama runs on this computer, PetroHarness uses it; if it is installed but not
    running, PetroHarness starts it. Otherwise PetroHarness downloads Ollama's official release for your system
@@ -184,7 +187,7 @@ With OpenRouter, each question's prompts, which include the well's data, go to O
 own LAS file, choose the interval, and ask in your own words: [Web UI](UI.md), and [Tour in pictures](TOUR.md) for one
 question from start to finish.
 
-**From the command line**, with the model you chose in the page (or WellLogLLM-3.7B in Ollama when you chose none):
+**From the command line**, with the model you chose in the page (with none chosen, the command says how to choose):
 
 ```bash
 LAS=$(python -c "import petrophys; print(petrophys.sample('30/6-5'))")
@@ -219,7 +222,7 @@ Which model a run uses, first match wins:
 1. `--model`, `--model-card` or `--model-url` given to the command;
 2. `PETROHARNESS_MODEL_URL` set (with the default card, or the one given);
 3. the model chosen last in the web UI (`model.json`);
-4. WellLogLLM-3.7B as a GGUF in Ollama on this computer, made ready first.
+4. none: the page asks, and the command says how to choose one.
 
 Benchmark mode (`petroharness benchmark`) never reads `model.json`.
 

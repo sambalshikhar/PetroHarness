@@ -47,10 +47,11 @@ pip install -e .
 petroharness --launch-ui
 ```
 
-The page opens at http://localhost:7860. With nothing else set, the model is **WellLogLLM-3.7B**, our post-trained
-model for well-log interpretation, run by [Ollama](https://ollama.com) on your computer, with or without a GPU (a Mac's
-GPU, an NVIDIA or an AMD one is used). There is nothing else to install: the first time, PetroHarness downloads Ollama
-(or uses yours) and the model (5.4 GB). Pick one of Petrophys's sample wells
+The page opens at http://localhost:7860 and asks where the model runs; nothing starts until you choose. Choose
+**WellLogLLM-3.7B**, our post-trained model for well-log interpretation, on your computer, with or without a GPU (a
+Mac's GPU, an NVIDIA or an AMD one is used), and **Download and connect**: there is nothing else to install, since
+PetroHarness runs [Ollama](https://ollama.com) for you (yours, or its own, downloaded once) and downloads the model
+(5.4 GB) the first time. PetroHarness keeps the choice for the next start. Pick one of Petrophys's sample wells
 or drop your own LAS file, choose the interval, and ask in your own words. On a remote machine, forward the port first
 (`ssh -L 7860:localhost:7860 HOST`) and open the same address.
 
@@ -80,7 +81,7 @@ petroharness --las $LAS --tops $TOPS --formation "BRENT GP." \
   --question "What are the porosity, water saturation and permeability of the Brent Group, and is any of it hydrocarbon-bearing?"
 ```
 
-It uses the model you chose in the page, or WellLogLLM-3.7B in Ollama when you chose none. The answer is printed, and
+It uses the model you chose in the page (with none chosen, it says how to choose one). The answer is printed, and
 `answer.md` and `trace.json` (every model call and every result opened) go to `./petroharness-out/<LAS name>/`.
 
 <details>
