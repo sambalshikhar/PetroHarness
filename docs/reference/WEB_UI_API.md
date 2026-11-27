@@ -299,7 +299,7 @@ The server of [section 3](#3-command-line-and-environment), one endpoint up and 
 model's name and the runs folder replaced):
 
 ```json
-{"version": "1.3.1", "model": "<served model name>", "label": "K2-Horizon-7B", "route": null, "connecting": false,
+{"version": "1.3.2", "model": "<served model name>", "label": "K2-Horizon-7B", "route": null, "connecting": false,
  "endpoints": [{"url": "http://HOST:8000/v1", "ok": true, "models": ["<served model name>"], "ms": 6, "busy": 0},
                {"url": "http://localhost:8001/v1", "ok": false, "models": [],
                 "error": "URLError: <urlopen error [Errno 111] Connection refused>", "busy": 0}],
@@ -1802,7 +1802,7 @@ this server listens beyond this computer, so its page cannot change its model. .
 |---|---|---|---|
 | `GET /api/model` | | `{label, model, urls, route, where, warnings, task, keys, gguf, needs, welllogllm, vllm, ollama_url, ollama_download, openrouter_keys, context, can_change}`: `where` is where Ollama runs the model in use and `warnings` what is not ideal for it; `task` is the connection in progress or the last one (`state` `running`, `done`, `error` or `stopped`; `text`; `done` and `total` bytes while downloading; `warnings` once done); `keys` says which keys are kept (`{openrouter, openrouter_env, servers}`), never a key; `gguf` and `needs` are WellLogLLM's GGUF files by size and the memory each needs; `vllm` holds the commands that serve WellLogLLM | `App.model_state` |
 | `GET /api/model/openrouter` | | `[{id, name, context, price_in, price_out, reasoning, structured, max_out}]`, prices in US dollars per million tokens, kept 10 minutes | `connect.openrouter_models` |
-| `POST /api/model/check` | `{route: "ollama", url?, size?, quant?}` | Ollama's `{running, version, new_enough, models, local, welllogllm: {SIZE: {QUANT: bool}}, checks}`: `checks` are this computer's, for that size and quantization (`[{name, state: ok, warn or bad, text}]`) | `App.model_check`, `connect.ollama_status`, `connect.checks` |
+| `POST /api/model/check` | `{route: "ollama", url?, size?, quant?}` | Ollama's `{running, version, new_enough, models, local, can_run, program, runtime_gb, runtime_version, welllogllm: {SIZE: {QUANT: bool}}, checks}`: `can_run` when PetroHarness would start Ollama itself (`program`: `installed`, `own` or `download`, of `runtime_gb`); `checks` are this computer's, for that size and quantization (`[{name, state: ok, warn or bad, text}]`) | `App.model_check`, `connect.ollama_status`, `connect.checks` |
 | | `{route: "server", url, key?}` | `{url, models: [{id, context}], key_kept}`; the kept key for the address when none is given | `connect.server_models` |
 | | `{route: "openrouter", key?}` | `{label, limit, usage}` from OpenRouter, or 400 when it does not take the key | `connect.openrouter_check` |
 | `POST /api/model/connect` | `{route: "ollama", url?, model: "welllogllm" \| NAME, size?: "3.7b", quant?}`, `{route: "server", url, key?, remember?, model, kind?}` or `{route: "openrouter", key?, remember?, model}` | the task, `state: running`; follow it in `GET /api/model`. Once done, the next questions use the model and it is saved for the next start; a wrong choice ends the task in `error` with the message. A second connection while one runs: 400 | `App.connect`, `connect.connect` |

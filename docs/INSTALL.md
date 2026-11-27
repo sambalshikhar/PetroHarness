@@ -11,7 +11,7 @@ own computer, with or without a GPU. It downloads the model the first time.
 | | |
 |---|---|
 | Python | 3.10 or later, on macOS, Windows or Linux |
-| For WellLogLLM on your computer | [Ollama](https://ollama.com/download) 0.40.4 or later, and 16 GB of memory or more. A GPU is used when there is one: Apple silicon, NVIDIA or AMD |
+| For WellLogLLM on your computer | 16 GB of memory or more. PetroHarness runs [Ollama](https://ollama.com) for you: yours if you have it, else its own. A GPU is used when there is one: Apple silicon (Metal), NVIDIA or AMD |
 | For WellLogLLM on a GPU server | Linux with an NVIDIA GPU (40 GB or more for WellLogLLM-7B), and vLLM 0.30 or later |
 | For a hosted model | an [OpenRouter API key](https://openrouter.ai/keys) |
 
@@ -63,29 +63,29 @@ the choice: the next `petroharness --launch-ui`, and the `petroharness` command,
 
 ### 3a. WellLogLLM on this computer (Ollama)
 
-**1. Install Ollama** and start it.
-
-| System | Install | Start |
-|---|---|---|
-| macOS | download the app from [ollama.com/download](https://ollama.com/download) | open the Ollama app |
-| Windows | download the installer from [ollama.com/download](https://ollama.com/download) | it starts on its own after installing |
-| Linux | `curl -fsSL https://ollama.com/install.sh \| sh` | it starts as a service; else run `ollama serve` |
-
-`ollama --version` says the version: 0.40.4 or later runs WellLogLLM.
-
-**2. Launch the UI:**
+Launch the UI:
 
 ```bash
 petroharness --launch-ui
 ```
 
-The page opens at http://localhost:7860. A bar under the top bar shows WellLogLLM-3.7B downloading (5.4 GB, once), then
-the model's name turns green: ask your first question. If Ollama is not running, the Model dialog opens and says what
-to do; once Ollama runs, **Check again** and **Download and connect** finish the job.
+The page opens at http://localhost:7860, and PetroHarness gets everything ready by itself; a bar under the top bar
+follows it. Then the model's name turns green: ask your first question.
+
+1. **Ollama, which runs the model.** If Ollama runs on this computer, PetroHarness uses it; if it is installed but not
+   running, PetroHarness starts it. Otherwise PetroHarness downloads Ollama's official release for your system
+   ([Ollama 0.40.18](https://github.com/ollama/ollama/releases/tag/v0.40.18): 189 MB for macOS; 1.6 to 1.7 GB for Linux
+   and Windows, which carry the NVIDIA and AMD GPU libraries) into its own folder, checks it against the SHA-256 Ollama
+   publishes, and runs it while PetroHarness runs. A download that stops goes on from where it stopped.
+2. **WellLogLLM-3.7B** (5.4 GB, once), from Hugging Face.
 
 ![Downloading WellLogLLM](images/ui-model-downloading.png "The first start: the bar under the top bar follows the download (3.0 of 5.4 GB here); Details opens the Model dialog, whose Stop button stops it.")
 
-**What PetroHarness does.** It asks Ollama to pull the GGUF from Hugging Face
+To install Ollama yourself instead ([ollama.com/download](https://ollama.com/download): the app on macOS and Windows,
+`curl -fsSL https://ollama.com/install.sh | sh` on Linux), install 0.40.4 or later; PetroHarness then uses yours. Set
+`PETROHARNESS_OLLAMA=system` for PetroHarness never to download or start one of its own.
+
+**What PetroHarness does with the model.** It asks Ollama to pull the GGUF from Hugging Face
 ([`sambal/WellLogLLM-3.7B-GGUF`](https://huggingface.co/sambal/WellLogLLM-3.7B-GGUF)), then makes a copy of it,
 `welllogllm-3.7b:q8_0`, with the 65,536-token context the harness needs (Ollama's own default is far smaller). Both
 steps happen once; later starts find the copy and go straight on. By hand, the same is:
@@ -114,8 +114,9 @@ Whichever you choose, the 65,536-token context takes about 9.7 GB of memory on t
 token), so plan on 16 GB of memory or more. A GPU makes the model write far faster: on an NVIDIA A100, Ollama wrote 70 to 134 tokens a second with
 WellLogLLM-3.7B in Q8_0.
 
-**On a Mac.** On Apple silicon, Ollama runs WellLogLLM-3.7B on the Mac's GPU through Metal (the GPU PyTorch reaches
-as `mps`), with nothing to set up. The CPU and the GPU share the Mac's memory, so a 16 GB Mac is short for
+**On a Mac.** PetroHarness recognizes a Mac with Apple silicon, and Ollama runs WellLogLLM-3.7B on its GPU through
+Metal (the GPU PyTorch reaches as `mps`), with nothing to set up: the dialog says "Apple silicon GPU", and once the model
+is loaded, "all on the Mac's GPU (Metal)". The CPU and the GPU share the Mac's memory, so a 16 GB Mac is short for
 WellLogLLM-3.7B in Q8_0 with the 64k-token context: Ollama may run part of it on the CPU, and the dialog says when it
 does. A
 Mac with an Intel processor runs the model on the CPU.
@@ -211,6 +212,7 @@ each and was answered in 11 minutes; without a GPU, expect it to take much longe
 | `model.json` | the model you chose last: where it runs and its card (no key) |
 | `keys.json` | the API keys you gave, readable by you only. A key goes only to the endpoint it belongs to; the page is told whether a key is kept, never the key. **Forget the saved key** in the dialog removes it |
 | `cards/` | the model card written for each choice ([Models](MODELS.md#model-cards)) |
+| `ollama/` | PetroHarness's own Ollama, when it downloaded one (`ollama/0.40.18/`), and its log (`ollama/serve.log`) |
 
 Which model a run uses, first match wins:
 
@@ -226,17 +228,21 @@ Benchmark mode (`petroharness benchmark`) never reads `model.json`.
 ```bash
 pip install -U petroharness                      # update (in the same environment)
 pip uninstall petroharness petrophys             # uninstall
-ollama rm welllogllm-3.7b:q8_0 hf.co/sambal/WellLogLLM-3.7B-GGUF:Q8_0   # remove the model from Ollama
+ollama rm welllogllm-3.7b:q8_0 hf.co/sambal/WellLogLLM-3.7B-GGUF:Q8_0   # remove the model from Ollama (with Ollama
+                                                                         # running; its files are in ~/.ollama/models)
 ```
 
-Then delete the folder in [section 5](#5-where-petroharness-keeps-your-choice) to forget your choice and your keys, and
+Then delete the folder in [section 5](#5-where-petroharness-keeps-your-choice) to forget your choice and your keys (and
+PetroHarness's own Ollama), and
 your runs folder (`./petroharness-ui-runs` by default) if you do not keep the runs.
 
 ## 7. When something goes wrong
 
 | What you see | What to do |
 |---|---|
-| *Ollama does not answer at 127.0.0.1:11434* | Install Ollama and start it (section 3a), then **Check again**. If it listens elsewhere, give its address under **Ollama's address** |
+| *Ollama's download stopped* | Check the connection, then **Download and connect** again: it goes on from where it stopped |
+| *Ollama stopped as it started* | Its log is `ollama/serve.log` in PetroHarness's folder; or install Ollama yourself (section 3a), which PetroHarness then uses |
+| *Ollama does not answer at …* (an address other than this computer's) | Start Ollama there, or give the address it listens on under **Ollama's address** |
 | *Ollama … is too old for WellLogLLM* | Update Ollama to 0.40.4 or later |
 | *This computer has … GB; … needs about … GB* | Choose a smaller quantization, or run the model on a computer with more memory |
 | *No GPU found* or *This Mac has no Apple silicon GPU* | It works on the CPU, far more slowly; on a computer with a GPU, Ollama uses it |

@@ -41,6 +41,7 @@ def _own_petroharness_home(tmp_path_factory, monkeypatch):
     """Each test has its own empty PetroHarness folder (petroharness.connect.home): no model chosen in the web UI,
     no key kept on this machine, reaches a test."""
     monkeypatch.setenv("PETROHARNESS_HOME", str(tmp_path_factory.mktemp("petroharness-home")))
+    monkeypatch.setenv("PETROHARNESS_OLLAMA", "system")     # no test downloads or starts an Ollama of its own
 
 
 @pytest.fixture

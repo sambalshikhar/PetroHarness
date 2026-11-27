@@ -515,6 +515,7 @@ These are every environment variable read in `src/petroharness`.
 | `PETROHARNESS_MODEL_URL` | comma-separated URLs | not set | The model endpoints, when `--model-url` is not given. Set, the command and the web UI do not read the Model dialog's saved choice. | `models.env_urls` |
 | `PETROHARNESS_HOME` | folder | the system's place for an application's settings (`~/.config/petroharness`, `~/Library/Application Support/PetroHarness`, `%APPDATA%\PetroHarness`) | PetroHarness's folder: `model.json` (the Model dialog's choice), `keys.json` (the keys, readable by its owner only), `cards/`. The tests set one of their own. | `connect.home` |
 | `OPENROUTER_API_KEY` | text | not set | The OpenRouter key, when the Model dialog keeps none. | `connect.key` |
+| `PETROHARNESS_OLLAMA` | `auto` or `system` | `auto` | `auto`: where no Ollama answers on this computer, PetroHarness starts the one installed, or downloads Ollama's release into its folder and runs it. `system`: only an Ollama you run. | `connect.manages_ollama` |
 | `PETROHARNESS_KEY_…` | text | set by PetroHarness | The key of a card the Model dialog wrote, set in the process from `keys.json`. | `connect.arm` |
 | `PETROHARNESS_API_KEY` | text | not set (`EMPTY` is sent) | The API key, unless the card's `api_key_env` names another variable. | `config.HarnessConfig.api_key` |
 | the card's `api_key_env` (for example `OPENAI_API_KEY`) | text | not set | The API key for that card. | `config.HarnessConfig.api_key` |

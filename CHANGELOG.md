@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.2 (2026-11-27)
+
+Ollama comes with PetroHarness.
+
+- **Nothing else to install.** Where no Ollama answers on this computer, PetroHarness starts the one installed, or
+  downloads Ollama's official release for the system (0.40.18: 189 MB for macOS, 1.6 to 1.7 GB for Linux and Windows)
+  into its folder, checks it against Ollama's published SHA-256, and runs it while PetroHarness runs; a download that
+  stops goes on from where it stopped. The Model dialog says which it will do, and **Download and connect** does it.
+  `PETROHARNESS_OLLAMA=system` keeps to an Ollama you run.
+- **A Mac's GPU.** On Apple silicon, the Ollama PetroHarness runs uses the GPU through Metal; the dialog says so, and
+  where Ollama put the model once loaded.
+- Stopping `petroharness ui` (Ctrl+C or a terminate signal) stops the Ollama it started.
+
 ## 1.3.1 (2026-11-27)
 
 WellLogLLM-7B is for a GPU server.

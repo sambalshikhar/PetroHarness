@@ -48,9 +48,9 @@ petroharness --launch-ui
 ```
 
 The page opens at http://localhost:7860. With nothing else set, the model is **WellLogLLM-3.7B**, our post-trained
-model for well-log interpretation, run by [Ollama](https://ollama.com/download) on your computer, with or without a GPU
-(a Mac's GPU, an NVIDIA or an AMD one is used):
-install Ollama first, and PetroHarness downloads the model (5.4 GB) the first time. Pick one of Petrophys's sample wells
+model for well-log interpretation, run by [Ollama](https://ollama.com) on your computer, with or without a GPU (a Mac's
+GPU, an NVIDIA or an AMD one is used). There is nothing else to install: the first time, PetroHarness downloads Ollama
+(or uses yours) and the model (5.4 GB). Pick one of Petrophys's sample wells
 or drop your own LAS file, choose the interval, and ask in your own words. On a remote machine, forward the port first
 (`ssh -L 7860:localhost:7860 HOST`) and open the same address.
 

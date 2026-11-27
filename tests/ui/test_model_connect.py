@@ -503,3 +503,131 @@ def test_the_page_has_the_model_dialog_and_never_shows_a_key():
     assert "type=\"password\" id=\"mskey\"" in page and "type=\"password\" id=\"mokey\"" in page
     # once sent, a key is cleared from the page; the state it reads back says only whether one is kept
     assert 'M.srv.key = ""; M.or.key = "";' in page
+
+
+# --- Ollama that PetroHarness runs itself ----------------------------------------------------------------------------
+
+FAKE_OLLAMA = """#!{python}
+import json, os, sys
+from http.server import BaseHTTPRequestHandler, HTTPServer
+if sys.argv[1:] != ["serve"]:
+    sys.exit(2)
+host, port = os.environ["OLLAMA_HOST"].rsplit(":", 1)
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        body = json.dumps({{"version": "{version}"}} if self.path == "/api/version" else {{"models": []}}).encode()
+        self.send_response(200); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+HTTPServer((host, int(port)), H).serve_forever()
+"""
+
+
+def _release(tmp_path, version="0.40.18"):
+    """A stand-in for Ollama's release: a .tar.zst holding bin/ollama (a script that answers as Ollama does)."""
+    import hashlib
+    import io
+    import tarfile
+    import zstandard
+    script = FAKE_OLLAMA.format(python=sys.executable, version=version).encode()
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w") as t:
+        info = tarfile.TarInfo("bin/ollama")
+        info.size, info.mode = len(script), 0o755
+        t.addfile(info, io.BytesIO(script))
+    blob = zstandard.ZstdCompressor().compress(raw.getvalue())
+    return blob, hashlib.sha256(blob).hexdigest()
+
+
+def _release_server(blob, cut_once=False):
+    state = {"cut": cut_once, "ranges": []}
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            start = int(self.headers.get("Range", "bytes=0-")[6:].split("-")[0] or 0)
+            state["ranges"].append(start)
+            self.send_response(206 if start else 200)
+            self.send_header("Content-Length", str(len(blob) - start))
+            self.end_headers()
+            if state["cut"]:
+                state["cut"] = False
+                self.wfile.write(blob[start:start + len(blob) // 2])
+                self.wfile.flush()
+                self.connection.shutdown(2)
+                return
+            self.wfile.write(blob[start:])
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    srv.state = state
+    return srv
+
+
+def _free_port():
+    import socket
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@pytest.fixture
+def own_release(tmp_path, monkeypatch):
+    blob, sha = _release(tmp_path)
+    srv = _release_server(blob, cut_once=True)
+    monkeypatch.setenv("PETROHARNESS_OLLAMA", "auto")
+    monkeypatch.setattr(C, "_system_key", lambda: "linux-amd64")
+    monkeypatch.setattr(C, "OLLAMA_FILES", {"linux-amd64": ("ollama-linux-amd64.tar.zst", sha, len(blob))})
+    monkeypatch.setattr(C, "OLLAMA_RELEASE", f"http://127.0.0.1:{srv.server_address[1]}/{{version}}/{{file}}")
+    monkeypatch.setattr(C.shutil, "which", lambda name: None)                  # no Ollama installed here
+    url = f"http://127.0.0.1:{_free_port()}"
+    yield srv, url, len(blob)
+    C.ollama_stop()
+    srv.shutdown()
+    srv.server_close()
+
+
+def test_with_no_ollama_petroharness_downloads_checks_and_runs_its_own(own_release):
+    srv, url, size = own_release
+    assert C.runtime_download(url) == size / 1e9 and C.ollama_program() == (None, None)
+    seen = []
+    with pytest.raises(ValueError, match="download stopped.*goes on from where it stopped"):
+        C.ollama_ready(url, seen.append)                                        # the connection drops half-way
+    st = C.ollama_ready(url, seen.append)
+    assert st["running"] and st["version"] == "0.40.18" and st["new_enough"]
+    assert srv.state["ranges"][-1] > 0                                          # the second try asked for the rest only
+    assert any(p.get("total") == size for p in seen) and any("Checking Ollama" in (p.get("text") or "") for p in seen)
+    program, whose = C.ollama_program()
+    assert whose == "own" and program == C.home() / "ollama" / C.OLLAMA_VERSION / "bin" / "ollama"
+    assert C.runtime_download(url) == 0.0                                      # running now: nothing to download
+    proc = C._SERVED["proc"]
+    C.ollama_stop()
+    assert proc.poll() is not None and not C.ollama_status(url)["running"]
+    st = C.ollama_ready(url, seen.append)                                       # the next start: no download
+    assert st["running"] and len(srv.state["ranges"]) == 2
+
+
+def test_a_download_that_does_not_match_its_sha256_is_thrown_away(own_release, monkeypatch):
+    srv, url, size = own_release
+    srv.state["cut"] = False
+    monkeypatch.setattr(C, "OLLAMA_FILES", {"linux-amd64": ("ollama-linux-amd64.tar.zst", "0" * 64, size)})
+    with pytest.raises(ValueError, match="does not match the SHA-256"):
+        C.ollama_ready(url, lambda p: None)
+    assert not list((C.home() / "ollama").glob("*.part")) and C.ollama_program() == (None, None)
+
+
+def test_with_petroharness_ollama_system_nothing_is_downloaded(own_release, monkeypatch):
+    srv, url, size = own_release
+    monkeypatch.setenv("PETROHARNESS_OLLAMA", "system")
+    assert not C.ollama_ready(url, lambda p: None)["running"] and srv.state["ranges"] == []
+    assert C.runtime_download(url) == 0.0
+
+
+def test_the_dialog_says_petroharness_will_run_ollama(own_release, tmp_path):
+    srv, url, size = own_release
+    app = U.App(tmp_path / "runs", workers=1, model_factory=lambda cfg: StubModel(cfg))
+    got = app.model_check({"route": "ollama", "url": url})
+    assert (got["running"], got["can_run"], got["program"], got["runtime_version"]) == (False, True, "download", C.OLLAMA_VERSION)
+    assert "error" not in got and got["reason"]                    # a page reads a JSON "error" as a failed request
+    disk = next(c for c in got["checks"] if c["name"] == "Disk")
+    assert "Ollama" in disk["text"]                                            # Ollama's download counted with the model's

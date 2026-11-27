@@ -64,7 +64,7 @@ asked keep theirs.
 
 | Route | What PetroHarness does |
 |---|---|
-| On this computer | Checks Ollama (and says how to install it when it is missing) and this computer (memory, GPU, disk), pulls WellLogLLM-3.7B as a GGUF or any model you name, makes a copy of it with a 65,536-token context, loads it and says where Ollama put it (all on the GPU, part on the CPU, or on the CPU). The page follows the download; what is not ideal is marked, with what to do |
+| On this computer | Runs Ollama (yours if it runs or is installed, else Ollama's official release, downloaded and checked), checks this computer (memory, GPU, disk), pulls WellLogLLM-3.7B as a GGUF or any model you name, makes a copy of it with a 65,536-token context, loads it and says where Ollama put it (all on the GPU, part on the CPU, or on the CPU). The page follows the download; what is not ideal is marked, with what to do |
 | A vLLM server | Shows the commands that serve WellLogLLM-7B and -3.7B, lists the models the server at your address serves (with its API key if it has one), and chooses the card from the model's name: WellLogLLM and K2-Horizon models get the WellLogLLM card, others the generic one |
 | OpenRouter | Checks your key, lists OpenRouter's text models with their context window, price, reasoning and JSON support, and writes a hosted-API card for the one you choose |
 

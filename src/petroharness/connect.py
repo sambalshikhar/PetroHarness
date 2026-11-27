@@ -273,7 +273,7 @@ def ollama_status(url: str = OLLAMA_URL) -> dict:
         out["version"] = _json(url + "/api/version", timeout=4).get("version", "")
         out["models"] = [m.get("name") or m.get("model") for m in _json(url + "/api/tags", timeout=8).get("models", [])]
     except Exception as exc:  # noqa: BLE001  (not running, or not Ollama: said as such)
-        return out | {"running": False, "error": _said(exc)}
+        return out | {"running": False, "reason": _said(exc)}   # not "error": the page reads that as a failed request
     out["running"] = True
     out["new_enough"] = _version(out["version"]) >= _version(WELLLOGLLM_GGUF["ollama"])
     return out
@@ -309,7 +309,7 @@ def ollama_ensure(url: str, source: str, report: ProgressFn, cancel: Optional[th
     url = (url or OLLAMA_URL).rstrip("/")
     st = ollama_status(url)
     if not st["running"]:
-        raise ValueError(f"WHAT: Ollama does not answer at {url} ({st['error']}). FIX: install Ollama "
+        raise ValueError(f"WHAT: Ollama does not answer at {url} ({st['reason']}). FIX: install Ollama "
                          f"({OLLAMA_DOWNLOAD}) and start it, or give the address it listens on.")
     have = {_tagged(m) for m in st["models"]}
     name = ollama_copy_name(source)
@@ -329,6 +329,209 @@ def ollama_ensure(url: str, source: str, report: ProgressFn, cancel: Optional[th
     _stream(url + "/api/create", {"model": name, "from": source, "parameters": {"num_ctx": CONTEXT}, "stream": True},
             lambda line: None, cancel)
     return name
+
+
+# --- Ollama that PetroHarness runs itself, when this computer has none running ------------------------------------
+
+# The Ollama release PetroHarness downloads where none is installed (github.com/ollama/ollama/releases), by system: the
+# file, its SHA-256 and its size in bytes. macOS's runs the model on an Apple silicon GPU through Metal; Linux's and
+# Windows's carry the NVIDIA and AMD GPU libraries, hence their size.
+OLLAMA_VERSION = "0.40.18"
+OLLAMA_RELEASE = "https://github.com/ollama/ollama/releases/download/v{version}/{file}"
+OLLAMA_FILES = {
+    "darwin": ("ollama-darwin.tgz", "015261f434d31d7f0781f8ba6b59cc8e1f70ecb562a4e6db44dfdd5e02f7e562", 188838885),
+    "linux-amd64": ("ollama-linux-amd64.tar.zst", "b82649006cb5b54ed1237fa2d1a26a7f939a4fd03150033759acbff7ff315adf",
+                    1648243083),
+    "linux-arm64": ("ollama-linux-arm64.tar.zst", "63f01dae3b65641866991e75e2aecb7aed8a4041f4c2c3c7d92862c5a47ebed6",
+                    1704011634),
+    "windows-amd64": ("ollama-windows-amd64.zip", "ca97292ac1e9acc77fcf473bb2741fa6acd12e3798f261b419680068b7cc4c16",
+                      1717307988),
+}
+_SERVED: dict = {}                      # the Ollama this process started: {"proc", "url", "program"}
+
+
+def _system_key() -> Optional[str]:
+    """This system as OLLAMA_FILES names it (None where Ollama publishes no release for it)."""
+    name, machine = platform.system().lower(), platform.machine().lower()
+    if name == "darwin":
+        return "darwin"
+    arch = "arm64" if machine in ("arm64", "aarch64") else "amd64" if machine in ("x86_64", "amd64") else None
+    return f"{name}-{arch}" if arch and name in ("linux", "windows") else None
+
+
+def manages_ollama() -> bool:
+    """Whether PetroHarness may download and run Ollama itself where none answers (PETROHARNESS_OLLAMA=system: only an
+    Ollama the user runs)."""
+    return os.environ.get("PETROHARNESS_OLLAMA", "auto").strip().lower() != "system" and _system_key() in OLLAMA_FILES
+
+
+def _own_ollama() -> Path:
+    return home() / "ollama" / OLLAMA_VERSION
+
+
+def _program_in(root: Path) -> Optional[Path]:
+    for rel in ("ollama", "bin/ollama", "ollama.exe", "bin/ollama.exe"):
+        if (root / rel).is_file():
+            return root / rel
+    return None
+
+
+def ollama_program() -> tuple:
+    """An Ollama program on this computer and whose it is: (path, "own") for the one PetroHarness downloaded, else
+    (path, "installed") for one on the PATH, else (None, None)."""
+    own = _program_in(_own_ollama())
+    if own:
+        return own, "own"
+    found = shutil.which("ollama")
+    return (Path(found), "installed") if found else (None, None)
+
+
+def ollama_download(report: ProgressFn, cancel: Optional[threading.Event] = None) -> Path:
+    """Download Ollama's release for this system into PetroHarness's folder (going on from where an earlier download
+    stopped), check it against its published SHA-256, and unpack it. The program's path."""
+    import tarfile
+    import zipfile
+    name, sha, size = OLLAMA_FILES[_system_key()]
+    root = _own_ollama()
+    root.parent.mkdir(parents=True, exist_ok=True)
+    part = root.parent / f"{name}.part"
+    done = part.stat().st_size if part.exists() else 0
+    what = f"Downloading Ollama {OLLAMA_VERSION}, which runs the model"
+    if done < size:
+        headers = {"User-Agent": "petroharness"} | ({"Range": f"bytes={done}-"} if done else {})
+        try:
+            with urllib.request.urlopen(urllib.request.Request(
+                    OLLAMA_RELEASE.format(version=OLLAMA_VERSION, file=name), headers=headers), timeout=60) as r:
+                if r.status != 206:
+                    done = 0
+                with open(part, "ab" if done else "wb") as f:
+                    while chunk := r.read(1 << 20):
+                        if cancel is not None and cancel.is_set():
+                            raise Cancelled()
+                        f.write(chunk)
+                        done += len(chunk)
+                        report({"text": what, "done": done, "total": size})
+        except (urllib.error.URLError, OSError) as exc:
+            raise ValueError(f"WHAT: Ollama's download stopped ({_said(exc)}). FIX: check the connection, then try "
+                             "again: it goes on from where it stopped.") from None
+        if done < size:                 # the connection ended early: keep what came, for the next try
+            raise ValueError(f"WHAT: Ollama's download stopped at {done / 1e6:.0f} of {size / 1e6:.0f} MB. FIX: check "
+                             "the connection, then try again: it goes on from where it stopped.")
+    report({"text": f"Checking Ollama {OLLAMA_VERSION}"})
+    h = hashlib.sha256()
+    with open(part, "rb") as f:
+        for block in iter(lambda: f.read(1 << 24), b""):
+            h.update(block)
+    if h.hexdigest() != sha:
+        part.unlink()
+        raise ValueError(f"WHAT: Ollama's download does not match the SHA-256 Ollama publishes for {name}. FIX: try "
+                         "again.")
+    report({"text": f"Unpacking Ollama {OLLAMA_VERSION}"})
+    tmp = root.with_name(root.name + ".unpacking")
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+
+    def safe(members):                  # no member outside the folder
+        for m in members:
+            if not (m.name.startswith(("/", "\\")) or ".." in Path(m.name).parts):
+                yield m
+    if name.endswith(".tgz") and sys.platform == "darwin":
+        subprocess.run(["/usr/bin/tar", "-xzf", str(part), "-C", str(tmp)], check=True)   # keeps the code signatures
+    elif name.endswith(".tgz"):
+        with tarfile.open(part, "r:gz") as t:
+            t.extractall(tmp, members=list(safe(t.getmembers())))
+    elif name.endswith(".tar.zst"):
+        import zstandard
+        with open(part, "rb") as raw, zstandard.ZstdDecompressor().stream_reader(raw) as z, \
+                tarfile.open(fileobj=z, mode="r|") as t:
+            for m in t:
+                if next(safe([m]), None) is not None:
+                    t.extract(m, tmp)
+    else:
+        with zipfile.ZipFile(part) as z:
+            z.extractall(tmp, members=[n for n in z.namelist() if not (n.startswith(("/", "\\")) or ".." in n)])
+    shutil.rmtree(root, ignore_errors=True)
+    tmp.rename(root)
+    part.unlink()
+    program = _program_in(root)
+    if program is None:
+        raise ValueError(f"WHAT: no ollama program in {name}. FIX: install Ollama yourself ({OLLAMA_DOWNLOAD}).")
+    program.chmod(program.stat().st_mode | 0o111)
+    return program
+
+
+def ollama_start(url: str, program: Path) -> None:
+    """Run `ollama serve` at url (a loopback address) for as long as this process runs; it ends with it."""
+    import atexit
+    from urllib.parse import urlparse
+    port = urlparse(url).port or 11434
+    env = os.environ | {"OLLAMA_HOST": f"127.0.0.1:{port}"}
+    if any(g["kind"] == "nvidia" for g in system()["gpus"]):
+        env |= {"OLLAMA_VULKAN": "0", "GGML_VK_VISIBLE_DEVICES": "-1"}     # CUDA, not Vulkan, on NVIDIA GPUs
+    log_path = home() / "ollama" / "serve.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log = open(log_path, "ab")
+    flags = {"creationflags": 0x08000000} if sys.platform == "win32" else {"start_new_session": True}  # no window
+    proc = subprocess.Popen([str(program), "serve"], env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                            **flags)
+    _SERVED.update(proc=proc, url=url.rstrip("/"), program=str(program))
+    atexit.register(ollama_stop)
+    end = time.time() + 90
+    while time.time() < end:
+        if proc.poll() is not None:
+            tail = log_path.read_text(encoding="utf-8", errors="replace")[-600:]
+            raise ValueError(f"WHAT: Ollama stopped as it started (exit {proc.returncode}): {tail.strip()} FIX: see "
+                             f"{log_path}, or install Ollama yourself ({OLLAMA_DOWNLOAD}).")
+        if ollama_status(url).get("running"):
+            return
+        time.sleep(0.5)
+    raise ValueError(f"WHAT: Ollama did not answer within 90 s of starting. FIX: see {log_path}.")
+
+
+def ollama_stop() -> None:
+    """End the Ollama this process started, if any."""
+    proc = _SERVED.pop("proc", None)
+    if proc is not None and proc.poll() is None:
+        proc.terminate()
+        try:
+            proc.wait(10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
+
+def runtime_download(url: str, status: Optional[dict] = None) -> float:
+    """What PetroHarness would download to run Ollama at url, in GB: its own release, where Ollama does not answer
+    there and none is installed; else 0."""
+    status = status if status is not None else ollama_status(url)
+    if status.get("running") or not (manages_ollama() and _loopback(url)) or ollama_program()[0] is not None:
+        return 0.0
+    return OLLAMA_FILES[_system_key()][2] / 1e9
+
+
+def ollama_ready(url: str, report: ProgressFn, cancel: Optional[threading.Event] = None) -> dict:
+    """Ollama at url, answering and new enough for WellLogLLM: where none answers on this computer, PetroHarness starts
+    the Ollama installed here, or downloads its own (OLLAMA_FILES) and starts that. Ollama's status."""
+    url = (url or OLLAMA_URL).rstrip("/")
+    st = ollama_status(url)
+    if st["running"] or not (manages_ollama() and _loopback(url)):
+        return st
+    program, whose = ollama_program()
+    if program is not None and whose == "installed":
+        report({"text": "Starting the Ollama installed here"})
+        try:
+            ollama_start(url, program)
+            st = ollama_status(url)
+            if st.get("new_enough"):
+                return st
+        except ValueError:
+            pass
+        ollama_stop()                   # too old, or it would not start: PetroHarness's own instead
+        program = None
+    if program is None or whose == "installed":
+        program = ollama_download(report, cancel)
+    report({"text": f"Starting Ollama {OLLAMA_VERSION}"})
+    ollama_start(url, program)
+    return ollama_status(url)
 
 
 # --- this computer: what is not ideal for running a model on it ------------------------------------------------------
@@ -412,7 +615,7 @@ def system(max_age: float = 60) -> dict:
     return value
 
 
-def checks(size: str, quant: str, url: str = OLLAMA_URL, have: bool = False) -> list:
+def checks(size: str, quant: str, url: str = OLLAMA_URL, have: bool = False, runtime_gb: float = 0.0) -> list:
     """What on this computer is fine for WellLogLLM's GGUF of this size and quantization at the harness's context, and
     what is not ideal, each with what to do: [{name, state: ok | warn | bad, text}]. "bad" stops a connection (no room
     to download); "warn" lets it go on. Only for Ollama on this computer: another computer is not seen from here."""
@@ -420,7 +623,7 @@ def checks(size: str, quant: str, url: str = OLLAMA_URL, have: bool = False) -> 
     if not _loopback(url):
         return [{"name": "This computer", "state": "ok", "text": "Ollama runs on another computer: its memory and GPU "
                                                                   "are not checked from here."}]
-    sy, need, file_gb = system(), gguf_needs(size, quant), g["quants"][quant]
+    sy, need, file_gb = system(), gguf_needs(size, quant), g["quants"][quant] * (not have) + runtime_gb
     what = f"{g['label'].split(',')[0]} {quant}"
     out = []
     mem = sy["memory"] / 1e9 if sy["memory"] else None
@@ -463,15 +666,16 @@ def checks(size: str, quant: str, url: str = OLLAMA_URL, have: bool = False) -> 
     else:
         out.append({"name": "GPU", "state": "ok", "text": "AMD GPU found: Ollama runs the model on it where its "
                                                           "ROCm build supports the card."})
-    if not have and sy["free_disk"] is not None:
+    if file_gb and sy["free_disk"] is not None:
         free_disk = sy["free_disk"] / 1e9
         if free_disk < file_gb + 1:
             out.append({"name": "Disk", "state": "bad",
-                        "text": f"The download is {file_gb} GB and {free_disk:.1f} GB is free where Ollama keeps "
+                        "text": f"The download is {file_gb:.1f} GB and {free_disk:.1f} GB is free where Ollama keeps "
                                 f"models ({sy['disk_at']}). FIX: free some space, or choose a smaller size."})
         else:
             out.append({"name": "Disk", "state": "ok",
-                        "text": f"{free_disk:.0f} GB free for the {file_gb} GB download."})
+                        "text": f"{free_disk:.0f} GB free for the {file_gb:.1f} GB download"
+                                + (f" (Ollama {runtime_gb:.1f} GB with it)." if runtime_gb else ".")})
     return out
 
 
@@ -622,23 +826,25 @@ def _connect_ollama(body: dict, report: ProgressFn, cancel) -> dict:
         if quant not in g["quants"]:
             raise ValueError(f"WHAT: no {quant} of {g['label'].split(',')[0]}. FIX: one of {', '.join(g['quants'])}.")
         st = ollama_status(url)
-        if st["running"] and not st["new_enough"]:
-            raise ValueError(f"WHAT: Ollama {st['version']} is too old for WellLogLLM. FIX: update it to "
-                             f"{g['ollama']} or later ({OLLAMA_DOWNLOAD}).")
         source = f"hf.co/{g['repo']}:{quant}"
         have = st.get("running") and any(_tagged(m).lower() in (_tagged(source).lower(), _tagged(ollama_copy_name(source)))
                                          for m in st.get("models") or [])
-        found = checks(size, quant, url, have=bool(have))
+        found = checks(size, quant, url, have=bool(have), runtime_gb=runtime_download(url, st))
         stop = [c for c in found if c["state"] == "bad"]
-        if stop:
+        if stop:                        # before anything is downloaded
             raise ValueError("WHAT: " + " ".join(c["text"] for c in stop))
         warnings = [c["text"] for c in found if c["state"] == "warn"]
+        st = ollama_ready(url, report, cancel)
+        if st["running"] and not st["new_enough"]:
+            raise ValueError(f"WHAT: Ollama {st['version']} is too old for WellLogLLM. FIX: update it to "
+                             f"{g['ollama']} or later ({OLLAMA_DOWNLOAD}).")
         name = ollama_ensure(url, source, report, cancel, what=f"{g['label']} ({quant}, about {g['quants'][quant]} GB)")
         fields = packaged(g["card"]) | {"model": name, "label": g["label"]}
         card = write_card(f"ollama-{name}", fields, f"{g['label']} {quant} in Ollama at {url}")
         out = {"route": "ollama", "model": name, "label": g["label"], "model_card": card, "urls": [url + "/v1"],
                "ollama": url, "quant": quant, "size": size}
     else:
+        ollama_ready(url, report, cancel)
         name = ollama_ensure(url, asked, report, cancel)
         kind = kind_of(asked, body.get("kind") or "auto")
         fields = packaged(KINDS[kind]) | {"model": name, "label": asked}

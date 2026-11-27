@@ -1974,6 +1974,12 @@ function ollamaLine(o) {
   if (!o) return `<div class="mline"><span class="spin"></span>Looking for Ollama…</div>`;
   const dl = `<a class="btn small" href="${esc(o.download || M.st.ollama_download)}" target="_blank" rel="noopener">Download Ollama ↗</a>`;
   if (o.running && o.new_enough) return `<div class="mline"><span class="dot ok"></span>Ollama ${esc(o.version)} is running at ${esc(host(o.url))}.</div>`;
+  if (!o.running && o.can_run) {           // PetroHarness runs Ollama itself: the one installed here, its own, or a download
+    const how = o.program === "installed" ? "Ollama is installed here but not running: PetroHarness starts it for you."
+      : o.program === "own" ? `PetroHarness starts its own Ollama ${esc(o.runtime_version)} for you.`
+      : `Ollama is not on this computer: PetroHarness downloads Ollama ${esc(o.runtime_version)} (${o.runtime_gb < 1 ? Math.round(o.runtime_gb * 1000) + " MB" : o.runtime_gb.toFixed(1) + " GB"}, once) and runs it for you, while PetroHarness runs.`;
+    return `<div class="mline"><span class="dot"></span>${how}</div><div class="mline subtle"><span>Or <a href="${esc(o.download || M.st.ollama_download)}" target="_blank" rel="noopener">install Ollama yourself ↗</a>; PetroHarness then uses yours.</span></div>`;
+  }
   if (o.running) return `<div class="mline bad"><span class="dot bad"></span>Ollama ${esc(o.version)} is too old for WellLogLLM: it needs ${esc(o.needs)} or later.</div>
     <ol class="steps"><li><span><b>Update Ollama</b> ${dl}</span></li><li><span><b>Start it again</b>, then <button class="btn small" data-recheck>Check again</button></span></li></ol>`;
   return `<div class="mline bad"><span class="dot bad"></span>Ollama does not answer at ${esc(host(o.url))}.</div>
@@ -2003,7 +2009,7 @@ async function ollamaCheck() {
   M.ochecking = true; M.ollama = null; if (M.tab === "ollama") mpanelRender();
   const size = M.size || "3.7b", quant = (M.quants || {})[size];
   try { M.ollama = await post("/api/model/check", {route: "ollama", url: M.ourl || M.st.ollama_url, size, quant}); }
-  catch (e) { M.ollama = {running: false, url: M.ourl || M.st.ollama_url, error: e.message}; }
+  catch (e) { M.ollama = {running: false, url: M.ourl || M.st.ollama_url, reason: e.message}; }
   M.ochecking = false; if (M.tab === "ollama") mpanelRender();
 }
 // a vLLM server: how to start WellLogLLM on one, then its address
@@ -2087,8 +2093,10 @@ function mChoice() {
   if (M.tab === "ollama") {
     const o = M.ollama, size = M.size || "3.7b", quant = (M.quants || {})[size] || M.st.gguf[size].quant;
     const blocked = M.pick === "welllogllm" && !!(o && (o.checks || []).some(c => c.state === "bad"));
-    const ok = !!(o && o.running && !blocked && (M.pick === "other" ? M.other.trim() : o.new_enough));
-    return {ok, go: M.pick === "welllogllm" && !mHave(size, quant) ? "Download and connect" : "Connect",
+    const ready = !!(o && (o.running ? (M.pick === "other" || o.new_enough) : o.can_run));   // Ollama: running, or started for you
+    const ok = ready && !blocked && (M.pick !== "other" || !!M.other.trim());
+    const fetch = M.pick === "welllogllm" && !mHave(size, quant) || !!(o && !o.running && o.program === "download");
+    return {ok, go: fetch ? "Download and connect" : "Connect",
       body: {route: "ollama", url: M.ourl || M.st.ollama_url, model: M.pick === "welllogllm" ? "welllogllm" : M.other.trim(), size, quant}};
   }
   if (M.tab === "server") { const s = M.srv; return {ok: !!(s.models && s.model), go: "Connect", body: {route: "server", url: s.url, key: s.key || undefined, model: s.model, kind: s.kind}}; }

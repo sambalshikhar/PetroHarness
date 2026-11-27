@@ -469,8 +469,7 @@ is not ideal on this computer (part of it on the CPU, for example; a bar under t
 it), orange while it is being made ready, red when it does not answer. The button opens the **Model** dialog, which connects another model while the server runs:
 
 - **On this computer**: WellLogLLM-3.7B as a GGUF in Ollama (recommended, in four quantizations), or any model Ollama
-  can pull. PetroHarness checks Ollama (and says how to install it when it is
-  missing) and this computer: its memory, its GPU (Apple silicon, NVIDIA or AMD) and the disk space for the download,
+  can pull. PetroHarness runs Ollama (yours, or its own, downloaded once) and checks this computer: its memory, its GPU (Apple silicon, NVIDIA or AMD) and the disk space for the download,
   marking what is not ideal with what to do. Then it pulls the model, makes a copy of it with a 65,536-token context,
   loads it, and says where Ollama put it: all on the GPU (on a Mac, through Metal), part on the CPU, or on the CPU.
 - **A vLLM server**: the commands that serve WellLogLLM-7B or -3.7B with vLLM, with a Copy button; then the server's

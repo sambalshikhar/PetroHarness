@@ -489,7 +489,12 @@ class App:
                                 for size, g in C.GGUF.items()}
             size = body.get("size") if body.get("size") in C.GGUF else "3.7b"
             quant = body.get("quant") if body.get("quant") in C.GGUF[size]["quants"] else C.GGUF[size]["quant"]
-            st["checks"] = C.checks(size, quant, url, have=st["welllogllm"][size][quant])
+            runtime = C.runtime_download(url, st)
+            program, whose = C.ollama_program()
+            st["can_run"] = not st["running"] and C.manages_ollama() and C._loopback(url)   # PetroHarness starts it
+            st["program"] = whose or ("download" if st["can_run"] else None)
+            st["runtime_gb"], st["runtime_version"] = runtime, C.OLLAMA_VERSION
+            st["checks"] = C.checks(size, quant, url, have=st["welllogllm"][size][quant], runtime_gb=runtime)
             return st
         if route == "server":
             url = (body.get("url") or "").strip().rstrip("/")
@@ -875,6 +880,11 @@ def main(argv: list | None = None) -> int:
             print(f"  open {url} in your browser (from another machine: ssh -L "
                   f"{servers[0].server_address[1]}:localhost:{servers[0].server_address[1]} HOST, then the same address)",
                   file=sys.stderr, flush=True)
+    try:                                            # stopped by a signal as by Ctrl+C: an Ollama it started ends too
+        import signal
+        signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
+    except (ValueError, AttributeError):            # not the main thread, or a system without SIGTERM
+        pass
     try:
         servers[0].serve_forever()
     except KeyboardInterrupt:
