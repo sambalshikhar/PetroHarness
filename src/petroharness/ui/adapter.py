@@ -419,7 +419,8 @@ def view_of(inputs: dict, cache: Path):
     from petroharness import interval as I
     kw = arguments({**inputs, "question": "(the logs)"})
     las = kw.pop("las")
-    p = I.prepare(las, "logs", I.Inputs.of({k: v for k, v in kw.items() if k in PREPARE_KEYS}).loaded(), cache=cache)
+    keys = (*PREPARE_KEYS, "zones")                 # the user's zones frame the viewer as they framed the run
+    p = I.prepare(las, "logs", I.Inputs.of({k: v for k, v in kw.items() if k in keys}).loaded(), cache=cache)
     I.check(p, I.task_for(p, "(the interval)")[0])
     return p.view
 
@@ -516,13 +517,16 @@ class Job:
             return 0.0
         return round((self.finished or time.time()) - self.started, 1)
 
-    def view(self, since: int = 0, final: bool | None = None) -> dict:
+    def view(self, since: int = 0, final: bool | None = None, live_from: int | None = None,
+             live_call: int | None = None) -> dict:
         """What the page is given. A job shows as finished once its record is saved, so whoever sees it finished finds
-        the record on disk (final=True: the record itself, as it is)."""
+        the record on disk (final=True: the record itself, as it is). live_from, live_call: where the page stopped
+        reading the call in flight (progress.Observed.live_view)."""
+        from petroharness.ui.progress import Observed
         with self._lock:
             events = self.events[since:]
             n = len(self.events)
-            live = dict(self.live) if self.finished is None else {}
+            live = Observed.live_view(self.live, live_from, live_call) if self.finished is None else {}
         finished = self.finished is not None and (self.saved if final is None else final)
         status = self.status if finished or self.finished is None else "running"
         return {"id": self.id, "status": status, "inputs": self.inputs, "label": interval_label(self.inputs),

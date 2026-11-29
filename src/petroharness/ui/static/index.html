@@ -81,7 +81,6 @@ body.panel-closed .side { visibility: hidden; }
 .count { display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 4px; border-radius: 9px; background: var(--code); color: var(--muted); font-size: 11px; font-weight: 600; text-align: center; }
 .sidebody { overflow-y: auto; padding: 18px 18px 28px; flex: 1; }
 .field { margin-bottom: 22px; }
-.flabel { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 13px; margin-bottom: 8px; }
 .n { width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; flex: none; }
 .lab { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
 select, input[type=text], input[type=number], input[type=password], input[type=search], textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
@@ -157,8 +156,6 @@ details[open] > summary .caret { transform: rotate(90deg); }
 body.dragging::after { content: "Drop a LAS file, a tops or zones table, or field notes"; position: fixed; inset: 12px; z-index: 50;
   display: flex; align-items: center; justify-content: center; border: 3px dashed var(--accent); border-radius: 16px;
   background: rgba(248, 247, 244, .92); color: var(--navy); font-size: 20px; font-weight: 650; pointer-events: none; }
-.steps3 { display: inline-grid; gap: 10px; text-align: left; margin-top: 20px; font-size: 14px; }
-.steps3 div { display: flex; gap: 10px; align-items: center; }
 .tagline { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; margin-top: 22px; font-size: 14px; color: var(--muted); }
 .tagline b { color: var(--navy); font-weight: 600; } .tagline .pp b { color: var(--pp); }
 .tagline .pp { display: inline-flex; align-items: center; gap: 6px; }
@@ -179,7 +176,6 @@ body.dragging::after { content: "Drop a LAS file, a tops or zones table, or fiel
 .actions { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 12px; }
 
 /* progress phases */
-.progress { display: flex; align-items: center; margin-top: 16px; overflow-x: auto; padding-bottom: 2px; }
 .nowline { margin-top: 10px; font-size: 13.5px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .nowline .left { color: var(--muted); }
 .ph { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--faint); white-space: nowrap; }
@@ -201,10 +197,6 @@ body.dragging::after { content: "Drop a LAS file, a tops or zones table, or fiel
 
 /* summary strip */
 .strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 16px; }
-.sbox { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; min-width: 0; }
-.sbox .sl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin-bottom: 4px; }
-.sbox .sv { font-size: 13.5px; color: var(--ink); line-height: 1.45; overflow-wrap: anywhere; }
-.sbox .sv small { color: var(--muted); font-size: 12px; }
 .topic { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--navy-soft); color: var(--navy); margin: 2px 4px 2px 0; font-weight: 600; }
 
 /* prose (the answer) */
@@ -221,7 +213,7 @@ body.dragging::after { content: "Drop a LAS file, a tops or zones table, or fiel
 .prose code { font-family: var(--mono); font-size: .86em; background: var(--code); padding: 1px 5px; border-radius: 4px; }
 .answer { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 26px 30px; box-shadow: var(--shadow); }
 @media (max-width: 760px) { .answer { padding: 18px 16px; } .prose { font-size: 14.5px; } }
-.ansbar { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 10px; flex-wrap: wrap; }
+.zone.named { font-family: var(--sans); font-size: .86em; }
 .zone { font-family: var(--mono); font-size: .8em; font-weight: 600; padding: 1px 5px; border-radius: 4px; background: var(--navy-soft); color: var(--navy); white-space: nowrap; }
 .eid { font-family: var(--mono); font-size: .76em; font-weight: 600; padding: 0 5px; border-radius: 8px; border: 1px solid var(--line); color: var(--muted); cursor: pointer; white-space: nowrap; background: var(--surface); }
 .eid:hover { border-color: var(--accent); color: var(--accent-ink); }
@@ -237,20 +229,9 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
 table.t td.nw { white-space: nowrap; }
 
 /* timeline */
-.tl { position: relative; padding-left: 28px; }
-.tl::before { content: ""; position: absolute; left: 9px; top: 6px; bottom: 6px; width: 2px; background: var(--line); border-radius: 2px; }
-.ti { position: relative; margin-bottom: 16px; }
-.ti::before { content: ""; position: absolute; left: -24px; top: 14px; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--faint); }
-.ti.k-read::before { border-color: var(--navy); } .ti.k-step::before { border-color: var(--look); }
-.ti.k-settle::before { border-color: var(--note); } .ti.k-writer::before { border-color: var(--accent); }
-.ti.k-repair::before { border-color: var(--warn); } .ti.k-end::before { border-color: var(--done); background: var(--done); }
-.ti.k-fail::before { border-color: var(--bad); background: var(--bad); }
-.ti.phase { margin-bottom: 10px; } .ti.phase::before { top: 6px; width: 8px; height: 8px; left: -22px; background: var(--faint); border: 0; }
-.ti.live::before { border-color: var(--accent); background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .35; } }
 .phtext { font-size: 13px; color: var(--muted); }
 .phtext b { color: var(--ink-2); font-weight: 600; }
-.tt { font-family: var(--mono); font-size: 11px; color: var(--faint); margin-right: 8px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
 .ch { display: flex; align-items: center; gap: 6px 10px; padding: 10px 16px; border-bottom: 1px solid var(--line-2); flex-wrap: wrap; }
 .ch .title { font-weight: 650; font-size: 14px; color: var(--ink); }
@@ -272,9 +253,6 @@ table.t td.nw { white-space: nowrap; }
 .op.add { background: var(--done-soft); color: var(--done); } .op.drop { background: var(--bad-soft); color: var(--bad); }
 .op.revise { background: var(--look-soft); color: var(--look); }
 .points { margin: 0; padding-left: 20px; } .points li { margin: 3px 0; }
-.callout { padding: 10px 14px; border-radius: 8px; font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-.callout.warn { background: var(--warn-soft); color: var(--ink-2); }
-.callout.plain { background: var(--surface-2); color: var(--ink-2); }
 .thinking { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 13px; }
 pre.txt { white-space: pre-wrap; font-family: var(--mono); font-size: 12px; line-height: 1.55; margin: 0; color: var(--ink-2); overflow-wrap: anywhere; }
 
@@ -385,15 +363,6 @@ h3.sec:first-child { margin-top: 0; }
 .lede2 { color: var(--muted); font-size: 13.5px; margin: 0 0 14px; max-width: 90ch; line-height: 1.55; }
 .lede2 b { color: var(--ink-2); font-weight: 600; }
 /* at a glance */
-.glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 16px; }
-.gbox { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; min-width: 0; }
-.gbox .gl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin-bottom: 5px; display: flex; align-items: center; gap: 6px; }
-.gbox .gv { font-size: 13.5px; color: var(--ink); line-height: 1.5; overflow-wrap: anywhere; }
-.gbox .gv small { color: var(--muted); font-size: 12px; }
-.gbox .big { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--navy); margin-right: 4px; }
-.gbox.ok { border-color: var(--done); background: var(--done-soft); } .gbox.ok .gl { color: var(--done); }
-.gbox.warn { border-color: var(--warn); background: var(--warn-soft); } .gbox.warn .gl { color: var(--warn); }
-.gbox .go { margin-top: 6px; }
 .gradebar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 7px; background: var(--code); }
 .gradebar span { display: block; height: 100%; }
 .gb-high { background: var(--done); } .gb-moderate { background: var(--look); } .gb-low { background: var(--warn); } .gb-other { background: var(--faint); }
@@ -418,7 +387,12 @@ h3.sec:first-child { margin-top: 0; }
 .pop .none { color: var(--muted); line-height: 1.5; }
 
 /* actions in plain words */
-.apills { display: flex; flex-wrap: wrap; gap: 6px; }
+/* a lookup as a line: what it is, then what it was asked of */
+.looks { display: grid; gap: 5px; }
+.lk { position: relative; padding-left: 15px; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.lk::before { content: ""; position: absolute; left: 2px; top: .66em; width: 5px; height: 5px; border-radius: 50%; background: var(--faint); }
+.lk .lk-w { color: var(--muted); }
+.lk .lk-a { color: var(--ink); font-weight: 600; }
 .apill { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 3px 10px 3px 4px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 12.5px; color: var(--ink-2); }
 .apill .g { font-size: 10.5px; font-weight: 700; letter-spacing: .3px; padding: 1px 7px; border-radius: 999px; white-space: nowrap; background: var(--code); color: var(--muted); }
 .apill .a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -432,7 +406,6 @@ h3.sec:first-child { margin-top: 0; }
 .apill.led .g { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
 
 /* the story: how the answer was reached */
-.story { display: grid; gap: 12px; }
 .sc { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; }
 .sc .ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1.5px solid var(--line); color: var(--muted); position: relative; }
 .sc .ic svg { width: 17px; height: 17px; }
@@ -448,37 +421,17 @@ h3.sec:first-child { margin-top: 0; }
 .sc.k-fail .ic { border-color: var(--bad); color: var(--bad); background: var(--bad-soft); }
 .sc.live .ic { border-color: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
 .sbody { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); min-width: 0; }
-.shead { display: flex; gap: 6px 12px; align-items: baseline; padding: 11px 16px 0; flex-wrap: wrap; }
-.shead .st { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); white-space: nowrap; }
-.shead .meta2 { margin-left: auto; font-size: 11.5px; color: var(--faint); white-space: nowrap; font-family: var(--mono); }
-.sline { padding: 4px 16px 0; font-size: 15px; line-height: 1.55; color: var(--ink); font-weight: 550; overflow-wrap: anywhere; }
-.sline.q { font-weight: 500; }
-.sparts { padding: 10px 16px 14px; display: grid; gap: 10px; }
-.spart { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 12px; align-items: start; }
-.spart > .lb { font-size: 11.5px; font-weight: 650; color: var(--muted); padding-top: 3px; }
-.spart > .vl { min-width: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.55; }
-@media (max-width: 640px) { .spart { grid-template-columns: 1fr; } .sc { grid-template-columns: 26px minmax(0, 1fr); gap: 8px; } .sc .ic { width: 26px; height: 26px; } .sc .ic svg { width: 14px; height: 14px; } .sc:not(:last-child) .ic::after { left: 11.25px; top: 28px; } }
-.cl { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.cl li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
-.cl .o { width: 18px; height: 18px; padding: 0; border: 0; border-radius: 5px; display: grid; place-items: center; font-weight: 800; font-size: 12px; margin-top: 1px; background: var(--code); color: var(--ink); }
-.cl .o.add { background: var(--done-soft); color: var(--done); } .cl .o.revise { background: var(--look-soft); color: var(--look); } .cl .o.drop { background: var(--bad-soft); color: var(--bad); }
-.cl .cid { font-family: var(--mono); font-size: 11.5px; font-weight: 700; color: var(--ink); margin-right: 4px; }
+@media (max-width: 640px) { .sc { grid-template-columns: 26px minmax(0, 1fr); gap: 8px; } .sc .ic { width: 26px; height: 26px; } .sc .ic svg { width: 14px; height: 14px; } .sc:not(:last-child) .ic::after { left: 11.25px; top: 28px; } }
 .morebtn { border: 0; background: none; padding: 0; color: var(--accent-ink); font-size: 12.5px; cursor: pointer; }
 .subtle { font-size: 12px; color: var(--muted); }
 .points2 { margin: 0; padding-left: 20px; display: grid; gap: 3px; } .points2 li::marker { color: var(--navy); font-weight: 700; }
 .warnline { font-size: 12.5px; color: var(--warn); background: var(--warn-soft); border-radius: 6px; padding: 5px 9px; line-height: 1.5; white-space: pre-wrap; }
-.okline { font-size: 13px; color: var(--done); font-weight: 600; }
-.summarybox { background: var(--navy-soft); border-radius: 12px; padding: 14px 18px; font-size: 14px; line-height: 1.65; color: var(--ink-2); margin-bottom: 18px; }
-.summarybox b { color: var(--navy); }
 
 /* evidence */
 .evbar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
 .ccard { padding: 14px 18px 14px 56px; display: grid; gap: 8px; }
 .ccard + .ccard { border-top: 1px dashed var(--line); }
 @media (max-width: 760px) { .ccard { padding-left: 18px; } }
-.ckv { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 4px 12px; font-size: 13px; line-height: 1.55; }
-.ckv .l { color: var(--muted); font-size: 12px; padding-top: 1px; } .ckv .v { color: var(--ink-2); min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 600px) { .ckv { grid-template-columns: 1fr; } }
 .evchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .evchip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 2px 8px 2px 3px; background: var(--surface); cursor: pointer; font-size: 12px; color: var(--ink-2); max-width: 100%; }
 .evchip:hover, .evchip.on { border-color: var(--accent); }
@@ -505,7 +458,6 @@ table.t.rt td:first-child { font-weight: 600; color: var(--ink); }
 .prose table.t tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
 .prose table.t td.grp { background: var(--surface) !important; font-weight: 600; color: var(--ink); border-right: 1px solid var(--line-2); }
 .prose table.t tr.gstart td { border-top: 1px solid var(--line); }
-.tblmore { display: block; width: 100%; border: 0; border-top: 1px solid var(--line-2); background: var(--surface-2); padding: 7px; cursor: pointer; color: var(--accent-ink); font-size: 12.5px; }
 .prose blockquote { margin: 0 0 14px; padding: 6px 14px; border-left: 3px solid var(--line); color: var(--muted); }
 
 /* well logs */
@@ -612,17 +564,10 @@ details.ritem > summary .apill { min-width: 0; }
 .zstrip span:hover { filter: brightness(.94); }
 .zaxis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 /* stat tiles */
-.tiles2 { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; }
 .stat { display: inline-flex; align-items: baseline; gap: 5px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .stat b { font-size: 22px; font-weight: 650; color: var(--navy); font-variant-numeric: tabular-nums; line-height: 1.1; }
-.gbox .ckicon { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--done); color: #fff; margin-bottom: 6px; }
-.gbox.warn .ckicon { background: var(--warn); }
-.gbox .ckicon svg { width: 17px; height: 17px; }
 /* the answer, section by section */
 .anstitle { font-size: 19px; font-weight: 650; color: var(--navy); margin: 0 0 10px; letter-spacing: -.005em; line-height: 1.35; }
-.secnav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
-.secnav button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
-.secnav button:hover { border-color: var(--accent); color: var(--accent-ink); }
 .asec { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 26px 6px; margin-bottom: 12px; box-shadow: var(--shadow); scroll-margin-top: 110px; }
 .asec > h2.ah { font-size: 15px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 0 0 12px; padding: 0; border: 0; display: flex; align-items: center; gap: 8px; }
 .asec > h2.ah::before { content: ""; width: 4px; height: 16px; border-radius: 2px; background: var(--line); }
@@ -631,40 +576,9 @@ details.ritem > summary .apill { min-width: 0; }
 .asec.key .prose { font-size: 15.5px; color: var(--ink); }
 @media (max-width: 760px) { .asec { padding: 14px 16px 4px; } }
 /* the journey: every stage as one node, the steps with what they did */
-.journey { display: flex; align-items: flex-start; overflow-x: auto; padding: 14px 16px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); margin-bottom: 16px; gap: 0; }
-.jn { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 64px; border: 0; background: none; padding: 0 2px; cursor: pointer; color: var(--muted); font: inherit; }
-.jn .jc { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12.5px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink-2); }
-.jn .jc svg { width: 15px; height: 15px; }
-.jn .jl { font-size: 11px; white-space: nowrap; }
-.jn .jm { display: flex; gap: 6px; font-size: 10.5px; font-variant-numeric: tabular-nums; min-height: 14px; }
-.jn .jm span { display: inline-flex; align-items: center; gap: 2px; }
-.jn .jm svg { width: 11px; height: 11px; }
-.jn:hover .jc { border-color: var(--accent); }
-.jn.k-pp .jc { border-color: var(--pp); color: var(--pp); background: var(--pp-soft); }
-.jn.k-read .jc { border-color: var(--navy); color: var(--navy); background: var(--navy-soft); }
-.jn.k-look .jc, .jn.k-step .jc { border-color: var(--look); color: var(--look); background: var(--look-soft); }
-.jn.k-settle .jc { border-color: var(--note); color: var(--note); background: var(--note-soft); }
-.jn.k-writer .jc { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
-.jn.k-check .jc { border-color: var(--done); color: #fff; background: var(--done); }
-.jn.k-repair .jc { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
-.jn.live .jc { border-color: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
-.jline { flex: 1 0 14px; height: 2px; background: var(--line); margin-top: 15px; }
-.jm .r { color: var(--look); } .jm .a { color: var(--done); } .jm .v { color: var(--note); }
 /* a folded stage card */
-.shead.tog { cursor: pointer; padding-bottom: 0; }
-.shead.tog:hover .st { color: var(--accent-ink); }
 .chev { display: inline-block; transition: transform .12s; color: var(--faint); font-size: 10px; margin-left: 6px; }
 .sbody.open .chev { transform: rotate(90deg); }
-.scount { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 12px; }
-.scount span { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 999px; padding: 2px 9px; }
-.scount svg { width: 12px; height: 12px; color: var(--muted); }
-.scount .ca { color: var(--done); background: var(--done-soft); border-color: transparent; }
-.scount .cr { color: var(--look); background: var(--look-soft); border-color: transparent; }
-.scount .cd { color: var(--bad); background: var(--bad-soft); border-color: transparent; }
-.scount .cw { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
-.scount .cdone { color: var(--done); background: var(--done-soft); border-color: transparent; font-weight: 600; }
-.sbody.open .scount { padding-bottom: 2px; }
-.expandall { display: flex; justify-content: flex-end; gap: 12px; margin: -6px 0 10px; }
 /* claims as cards */
 .ccard { padding: 14px 18px 14px 56px; position: relative; }
 .ccard::before { content: ""; position: absolute; left: 22px; top: 16px; bottom: 16px; width: 4px; border-radius: 2px; background: var(--faint); }
@@ -713,30 +627,9 @@ details.ritem > summary .apill { min-width: 0; }
 .chap .ch2 { font-size: 13px; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
 .chap .ch2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 /* the work: one line per model call, the last lines of its reasoning under it (grey, never italic) */
-.work .wtoggle { border: 0; background: none; padding: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
 .work .chev, .wtog .chev { display: inline-block; font-size: 9px; color: var(--muted); transition: transform .15s; }
-.wlist { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
-.wrow { display: flex; gap: 12px; padding: 11px 18px; border-top: 1px solid var(--line-2); }
-.wrow:first-child { border-top: 0; }
-.wic { flex: none; width: 18px; padding-top: 2px; color: var(--done); }
-.wic svg { width: 16px; height: 16px; display: block; }
-.wrow.bad .wic { color: var(--bad); }
-.wbody { flex: 1; min-width: 0; }
-.whead { display: flex; align-items: baseline; gap: 12px; }
-.whead .wl { font-weight: 600; color: var(--ink); font-size: 13.5px; }
-.whead .wt { margin-left: auto; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.wdid { color: var(--ink-2); font-size: 13px; margin-top: 2px; line-height: 1.5; overflow-wrap: anywhere; }
-.wrow.live .wdid { color: var(--muted); }
-.wbad { color: var(--bad); }
-.wthink { color: var(--muted); font-size: 12.5px; line-height: 1.55; margin-top: 6px; overflow-wrap: anywhere; }
 .caret { display: inline-block; width: 7px; height: 13px; margin-left: 2px; vertical-align: -2px; background: var(--accent); animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
-.wthink.full { white-space: pre-wrap; max-height: 420px; overflow: auto; background: var(--surface-2); border-radius: 8px; padding: 10px 12px; }
-.wmore { margin-top: 5px; font-size: 12px; }
-.wcount { padding: 7px 0 0; }
-.wparts { padding: 9px 0 3px; }
-.wparts .wthink { margin-top: 1px; }
-.wparts .wmore { margin-top: 4px; }
 .wtogs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .wtog { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
 .wtog.on { border-color: var(--navy); color: var(--navy); }
@@ -781,28 +674,49 @@ details.ritem > summary .apill { min-width: 0; }
 .ltrack { display: inline-block; width: 120px; height: 8px; background: var(--line-2); border-radius: 2px; overflow: hidden; }
 .lbar { display: block; height: 100%; }
 .part { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); margin-bottom: 14px; overflow: hidden; }
-.phead { display: flex; gap: 12px; align-items: flex-start; padding: 14px 20px 10px; }
-.phead h3 { margin: 0; font-size: 16px; line-height: 1.45; color: var(--ink); font-weight: 650; }
-.pnum { width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
 .find { margin: 0 20px 16px 60px; padding: 12px 16px 12px; border-radius: 10px; background: var(--surface-2); border-left: 4px solid var(--faint); display: grid; gap: 8px; }
 .find.g-high { border-left-color: var(--done); } .find.g-moderate { border-left-color: var(--look); } .find.g-low { border-left-color: var(--warn); }
 @media (max-width: 760px) { .find { margin: 0 12px 14px 12px; } }
-.fhead { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .conf { font-size: 11.5px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--code); color: var(--muted); }
 .conf.c-high { background: var(--done-soft); color: var(--done); } .conf.c-moderate { background: var(--look-soft); color: var(--look); } .conf.c-low { background: var(--warn-soft); color: var(--warn); }
-.flead { margin: 0; font-size: 15px; line-height: 1.6; font-weight: 600; color: var(--ink); }
-.frest { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--ink-2); }
 .fcharts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
 .zb2 { margin: 0; background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; padding: 8px 10px 4px; }
 .zb2 figcaption { font-size: 12px; color: var(--ink-2); margin-bottom: 2px; }
 .zb2.flat { font-size: 12.5px; color: var(--muted); padding: 8px 12px; align-self: start; }
 .zb2.flat b { color: var(--ink-2); }
-.ffoot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.ffoot .link { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; }
-.ffoot .link svg { width: 13px; height: 13px; }
 .limits { background: var(--note-soft); border-radius: 12px; padding: 14px 22px 4px; font-size: 14px; }
 .limits.prose p, .limits.prose li { color: var(--ink-2); }
 .zb.key { background: var(--navy); opacity: .06; border-color: var(--navy); }
+.zsw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--accent-soft); border: 1px solid var(--accent); vertical-align: -1px; margin-right: 6px; }
+.zsw.key { background: var(--navy-soft); border-color: var(--navy); }
+.marked { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.marked .link { font-weight: 600; }
+/* the logs beside the conversation: a panel that stays on screen while the findings scroll (pinned to the window, over
+   the column of the page kept for it: .logscol) */
+.wrap:has(.rv.withlogs) { max-width: none; }
+.rv.withlogs:not(.threecol) .rail { display: none; }
+.logscol { min-width: 0; }
+.logsp { position: fixed; top: 112px; z-index: 5; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.logsp.over { right: 12px; z-index: 30; box-shadow: 0 8px 30px rgba(1,30,63,.18); }
+.lp-head { flex: none; display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding: 9px 10px 9px 14px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.lp-head > b { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.lp-what { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0 4px; min-width: 0; color: var(--ink-2); }
+.lp-what .link { margin-left: 8px; font-weight: 600; }
+.logsp .wp { flex: 1; min-height: 0; display: flex; flex-direction: column; border: 0; border-radius: 0; box-shadow: none; }
+.logsp .wp-in { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.logsp .wp-top, .logsp .wp-heads { flex: none; }
+.logsp .wp-scroll { flex: 1; min-height: 0; max-height: none; }
+.learn.shown { background: var(--accent-soft); border-radius: 8px; box-shadow: 0 0 0 8px var(--accent-soft); }
+/* what it found: the answer's findings, one list */
+.statlink { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.foundlist { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 20px 24px; }
+.foundlist .learn + .learn { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line-2); }
+.foundlist .learn.shown + .learn, .foundlist .learn.shown { border-top-color: transparent; }
+.learn.found .ln { background: var(--navy-soft); color: var(--navy); }
+.learn .lsub { font-size: 14px; line-height: 1.5; color: var(--ink-2); margin-top: 3px; max-width: 78ch; }
+.learn.found .fcharts { margin-top: 10px; max-width: 78ch; }
+.find.shown { box-shadow: 0 0 0 2px var(--accent); }
 .ztable tr.key td { background: var(--navy-soft); }
 .ztable tr.key td:first-child { box-shadow: inset 3px 0 0 var(--navy); }
 
@@ -850,14 +764,6 @@ details.ritem > summary .apill { min-width: 0; }
 .lin-detail .chain b { color: var(--pp); font-weight: 600; }
 
 /* ---------- interpretation settings: what Petrophys interprets the well with, and the zone rule ---------- */
-.isum { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 10px 12px; display: grid; gap: 8px; }
-.isum .ih { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.isum .ih img { height: 15px; width: auto; }
-.isum .ih .cnt { margin-left: auto; color: var(--muted); font-size: 12px; }
-.isum .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.ichip { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; padding: 2px 2px 2px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); }
-.ichip button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; padding: 2px 6px; border-radius: 999px; }
-.ichip button:hover { background: var(--surface); }
 .idlg-scrim { position: fixed; inset: 0; background: rgba(15, 20, 30, .38); z-index: 80; display: grid; place-items: center;
   padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
 .idlg { width: min(1140px, 100%); height: min(900px, 100%); background: var(--bg); border-radius: 16px; box-shadow: 0 24px 70px rgba(0, 0, 0, .28);
@@ -1063,6 +969,91 @@ code.inl { font-family: var(--mono); font-size: 12px; background: var(--code); b
   .grid2 { grid-template-columns: minmax(0, 1fr); } .mcard { grid-template-columns: 18px minmax(0, 1fr); } .mcard select { grid-column: 2; }
   .modelchip { max-width: 44vw; }
 }
+/* ---------- the run as steps: a list of its steps beside a feed of their cards ---------- */
+.wrap:has(.rv) { max-width: 1360px; }
+.rv { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.rail { position: sticky; top: 112px; max-height: calc(100vh - 330px); min-height: 200px; overflow: auto; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px 10px 10px; }
+.railhead { display: flex; justify-content: space-between; align-items: baseline; padding: 0 6px 8px; }
+.railhead b { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.railhead span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rrow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: start; width: 100%; text-align: left; border: 0; background: none;
+  padding: 7px 6px; border-radius: 8px; cursor: pointer; color: var(--ink); }
+.rrow:hover { background: var(--surface-2); }
+.rrow.todo { cursor: default; color: var(--muted); } .rrow.todo:hover { background: none; }
+.rrow.live, .rrow.live:hover { background: var(--accent-soft); }
+.rrow .ri { width: 20px; height: 20px; display: grid; place-items: center; margin-top: 1px; color: var(--done); }
+.rrow .ri svg { width: 16px; height: 16px; }
+.rrow.warn .ri { color: var(--warn); } .rrow.k-well .ri { color: var(--pp); }
+.rdot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--accent); flex: none; }
+.rring { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--faint); }
+.rrow .rt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 600; font-size: 13.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.rrow.todo .rt { font-weight: 500; }
+.rrow .rs { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
+.rrow.warn .rs { color: var(--warn); }
+.rrow .rtime { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; margin-top: 2px; }
+.feed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.feed > .chap { margin-top: 10px; }
+
+/* a step's card: one line while closed; open, what it was trying to find out, what it did, what it learned, what is next */
+.scard { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; scroll-margin-top: 120px; }
+.sline1 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; width: 100%; padding: 11px 16px; border: 0; background: none; text-align: left; cursor: pointer; color: var(--ink); }
+.sline1 .ri { width: 20px; height: 20px; display: grid; place-items: center; color: var(--done); flex: none; }
+.sline1 .ri svg { width: 16px; height: 16px; }
+.scard.warn .sline1 .ri { color: var(--warn); } .scard.k-well .sline1 .ri { color: var(--pp); }
+.sline1 b { font-weight: 600; }
+.sline1 .sub { color: var(--muted); font-size: 13px; }
+.sline1 .opn { color: var(--muted); font-size: 12.5px; padding-left: 4px; }
+.sc-time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.scard.open { padding: 18px 22px 16px; display: grid; gap: 18px; }
+.sc-head { display: flex; gap: 12px; align-items: flex-start; }
+.sc-no { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: var(--surface); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+.scard.warn .sc-no { background: var(--warn); } .scard.k-well .sc-no { background: var(--pp); }
+.sc-no svg { width: 15px; height: 15px; }
+.sc-headtext { flex: 1; min-width: 0; }
+.sc-k { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.sc-title { margin: 2px 0 0; font-size: 17px; line-height: 1.35; font-weight: 600; color: var(--navy); text-wrap: balance; }
+.sc-fold { border: 0; background: none; color: var(--muted); font-size: 12.5px; cursor: pointer; padding: 2px 4px; }
+.sc-sec { display: grid; gap: 8px; min-width: 0; }
+.sc-sec .apills, .sc-sec .evchips { margin: 0; }
+.didrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sc-sec .points2 { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.learn { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; align-items: start; }
+.learn + .learn { margin-top: 6px; }
+.learn .ln { width: 24px; height: 24px; border-radius: 6px; background: var(--done-soft); color: var(--done); font-weight: 700; font-size: 12px; display: grid; place-items: center; }
+.learn.op-revise .ln { background: var(--look-soft); color: var(--look); } .learn.op-drop .ln { background: var(--code); color: var(--muted); }
+.learn .lead { font-size: 15px; font-weight: 600; line-height: 1.45; max-width: 78ch; }
+.learn.op-drop .lead { font-weight: 500; color: var(--ink-2); }
+.learn .lmeta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 12px; margin-top: 6px; }
+.ltag { padding: 1px 8px; border-radius: 999px; font-weight: 650; background: var(--done-soft); color: var(--done); }
+.learn.op-revise .ltag { background: var(--look-soft); color: var(--look); } .learn.op-drop .ltag { background: var(--code); color: var(--muted); }
+.learn .lmore { margin-top: 8px; padding: 10px 14px; background: var(--surface-2); border-radius: 8px; display: grid; gap: 6px; font-size: 13px; color: var(--ink-2); max-width: 78ch; }
+.sc-open { padding: 12px 14px; background: var(--note-soft); border-radius: 8px; display: grid; gap: 6px; }
+.sc-open .sc-k { color: var(--note); }
+.sc-open ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; max-width: 78ch; }
+.sc-note { padding: 9px 12px; background: var(--warn-soft); color: var(--warn); border-radius: 8px; font-size: 13px; white-space: pre-line; }
+.sc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: 12px; border-top: 1px solid var(--line-2); font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sc-foot .stream { flex: 1 1 100%; }
+
+/* the step in flight: the model's reasoning as it arrives, the whole of it, the view following the text */
+.lcard { background: var(--surface); border: 1px solid var(--accent); border-radius: 12px; padding: 14px 18px 16px; display: grid; gap: 10px; scroll-margin-top: 120px; min-width: 0; }
+.lhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.lhead b { font-size: 16px; font-weight: 600; color: var(--navy); }
+.lmeta2 { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stream { height: 320px; overflow: auto; padding: 14px 16px; background: var(--surface-2); border-radius: 8px; font: 13px/1.6 var(--mono); color: var(--ink-2);
+  white-space: pre-wrap; overflow-wrap: anywhere; }
+.stream.full { height: auto; max-height: 460px; }
+.stream .swait { color: var(--muted); font-family: var(--sans); }
+.scaret { display: inline-block; width: 8px; height: 15px; margin-left: 2px; vertical-align: -2px; background: var(--accent); animation: blink 1s steps(2) infinite; }
+.lcard.replying .scaret { display: none; }
+.howline { padding: 11px 16px; background: var(--navy-soft); color: var(--navy); border-radius: 12px; }
+@media (prefers-reduced-motion: reduce) { .scaret { animation: none; } }
+@media (max-width: 900px) {
+  .rv { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .rail { position: static; max-height: none; min-height: 0; }
+  .stream { height: 240px; }
+  .scard.open { padding: 16px 16px 14px; }
+}
 </style>
 </head>
 <body>
@@ -1198,10 +1189,69 @@ const S = {lin: {}, cfg: null, las: null, tops: null, mode: "whole", job: null, 
 
 // ---------- inline text: evidence ids, zones, code, bold; in the answer, numbers traced to the results ----------
 const HL = /(\[?\bE\d{1,3}\b\]?)|(\bZ\d{1,3}\b)/g;
+// ---------- what the zones are called ----------
+// Petrophys cuts the interval into lithology zones: runs of one lithology (shale-volume zones where the well has no
+// lithology), ids Z1.. A zones file of the user's frames the interval in their place: the same ids, under the user's own
+// names. The page says which they are wherever it names them, and calls a user's zone by its name.
+function zoneKind(w, own = true) {              // own false: the zones Petrophys made, whatever frames the interval
+  const m = (w && w.made) || {}, r = m.zone_rule || {}, src = (m.lithology || {}).source;
+  return own && r.user ? "user" : r.layout === "formation" || src === "none" ? "plain" : src === "shale-volume bands" ? "shale" : "lithology";
+}
+function zoneWords(w, own = true) {
+  const kind = zoneKind(w, own), user = kind === "user";
+  const one = {lithology: "lithology zone", shale: "shale-volume zone", plain: "zone", user: "your zone"}[kind], many = `${one}s`;
+  return {kind, user, one, many, a: user ? "one of your zones" : `a ${one}`, the: user ? "your zones" : `the ${many}`,
+    each: user ? "each of your zones" : `each ${one}`, any: user ? "any of your zones" : `any ${one}`,
+    every: user ? "every one of your zones" : `every ${one}`,
+    count: n => user ? (n === 1 ? "your zone" : `your ${n} zones`) : `${n} ${n === 1 ? one : many}`};
+}
+function zoneWord(w, n) { const Z = zoneWords(w); return n === 1 ? Z.one : Z.many; }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+// what a zone is called where the page labels it: the user's name for it, else its id
+function zoneLabel(z, w = S.wellData) { return zoneKind(w) === "user" ? String(z.name || z.lithology || z.zone).replace(/\s+/g, " ").trim() || z.zone : z.zone; }
+function zoneList(ids, w = S.wellData) {        // several zones in a line: the user's names, else the ids in runs (Z2–Z4, Z7)
+  if (zoneKind(w) !== "user") return zoneRuns(ids);
+  return ids.map(id => { const z = w.zones.find(x => x.zone === id); return z ? zoneLabel(z, w) : id; }).join(", ");
+}
+function zoneTitle(id, w = S.wellData) {        // "lithology zone Z3"; "your zone Etive A (Z1)"
+  const Z = zoneWords(w), z = w && (w.zones || []).find(x => x.zone === id);
+  return Z.user && z ? `${Z.one} ${zoneLabel(z, w)} (${id})` : `${Z.one} ${id}`;
+}
+function fitText(s, n) { return s.length > n ? `${s.slice(0, Math.max(1, n - 1))}…` : s; }
+// The user's names for the zones, as a text can write them: [[name, id]], longest first. A name counts as written, or in
+// capitals, with any white space between its words; one or two letters without a digit are too easily a word.
+function zoneNames(w = S.wellData) {
+  if (zoneKind(w) !== "user") return [];
+  return w.zones.map(z => [zoneLabel(z, w), z.zone]).filter(([n]) => n.length >= 2 && /[A-Za-z]/.test(n) && !/^Z\d+$/.test(n) && (n.length > 2 || /\d/.test(n)))
+    .sort((a, b) => b[0].length - a[0].length);
+}
+function reEsc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+function namePat(name, f = x => x) {
+  const pat = s => reEsc(f(s)).replace(/\s+/g, "\\s+"), up = name.toUpperCase();
+  return up === name ? pat(name) : `${pat(name)}|${pat(up)}`;
+}
+const NAME_RE = new Map();
+function nameRe(name) {
+  if (!NAME_RE.has(name)) NAME_RE.set(name, new RegExp(`(?<![\\w])(?:${namePat(name)})(?![\\w])`, "g"));
+  const re = NAME_RE.get(name); re.lastIndex = 0; return re;
+}
+// what a text can name: results (E12) and zones, a zone by its id (Z3) and, among a user's zones, by its name too
+// ("Etive A", "Z1 Etive A", "Z1 (Etive A)": one chip, in the text's own words)
+function hlRe() {
+  const names = zoneNames(), key = names.map(([n, id]) => `${n}\u0001${id}`).join("\u0002");
+  if (hlRe.key !== key) {
+    const alt = names.map(([n]) => namePat(n, esc)).join("|");
+    hlRe.key = key;
+    hlRe.ids = new Map([...names].reverse().flatMap(([n, id]) => [[esc(n), id], [esc(n.toUpperCase()), id]]));      // a name two zones carry: the first
+    hlRe.re = alt ? new RegExp(`(\\[?\\bE\\d{1,3}\\b\\]?)|(\\bZ\\d{1,3}\\b)(?:\\s+(?:${alt})(?![\\w])|\\s*\\((?:${alt})\\))?|(?<![\\w&])(${alt})(?![\\w])`, "g") : HL;
+  }
+  return hlRe.re;
+}
 function hl(escaped) {
-  return escaped.replace(HL, (m, e, z) => {
+  return escaped.replace(hlRe(), (m, e, z, n) => {
     if (e) { const id = e.replace(/[\[\]]/g, ""); return `<span class="eid" data-e="${id}" title="Show ${id} in Evidence">${id}</span>`; }
-    if (z) return `<span class="zone" data-z="${z}" title="Show ${z} on the logs">${z}</span>`;
+    const id = z || (n && hlRe.ids.get(n.replace(/\s+/g, " ")));
+    if (id) return `<span class="zone${z ? "" : " named"}" data-z="${id}" title="Show ${esc(zoneTitle(id))} on the logs">${m}</span>`;
     return m;
   });
 }
@@ -1548,16 +1598,17 @@ function irow(f) {
 }
 function iwellHtml(busy) {
   const inp = ipInputs();
-  if (!inp.las) return `<span class="wn subtle">Load a LAS file (step 1) to preview the interpretation on it: the zones you get and the values Petrophys takes for this well.</span>`;
+  if (!inp.las) return `<span class="wn subtle">Load a LAS file (step 1) to preview the interpretation on it: the lithology zones you get and the values Petrophys takes for this well.</span>`;
   if (S.previewErr) return `<span class="wn" style="color:#c0392b">${esc(S.previewErr)}</span>`;
   const p = S.preview;
   if (!p) return `<span class="wn"><span class="spin"></span> Petrophys is interpreting the well…</span>`;
   const iv = p.interval, u = p.unit || "", tot = p.interval_thickness || 0;
   const strip = tot ? p.zones.map(z => `<span title="${esc(z.zone)} ${esc(z.lithology)} ${fmtD(z.top)}–${fmtD(z.base)} ${esc(u)}" style="left:${100 * (z.top - iv.top) / tot}%;width:${Math.max(.4, 100 * (z.base - z.top) / tot)}%;background:${lithColor(z.lithology)}"></span>`).join("") : "";
+  const kind = p.lithology.source === "shale-volume bands" ? "shale-volume zone" : p.lithology.source === "none" ? "zone" : "lithology zone";
   const how = p.lithology.source === "shale-volume bands" ? "zoned by shale-volume bands (no lithology log, none solved)" : p.lithology.source === "mineral solver" ? `zoned by Petrophys's solved lithology (no lithology log; ${p.lithology.domain} domain)` : p.lithology.source === "lithology log" ? `zoned by the lithology log ${p.lithology.curve}` : "";
   return `<div><b>${esc(iv.name)}</b> <span class="subtle">${fmtD(iv.top)}–${fmtD(iv.base)} ${esc(u)} · ${fmtN(iv.samples)} samples</span>${busy ? ' <span class="spin"></span>' : ""}</div>
-    <div class="zs" role="img" aria-label="${p.zones.length} zones over the interval">${strip}</div>
-    <div class="wn"><b>${p.zones.length}</b> zone${p.zones.length === 1 ? "" : "s"}, <b>${fmtD(p.zoned)}</b> of ${fmtD(tot)} ${esc(u)} zoned · minimum ${fmtD(p.min_thickness)} ${esc(u)} · ${esc(how)}</div>`;
+    <div class="zs" role="img" aria-label="${p.zones.length} ${kind}${p.zones.length === 1 ? "" : "s"} over the interval">${strip}</div>
+    <div class="wn"><b>${p.zones.length}</b> ${kind}${p.zones.length === 1 ? "" : "s"}, <b>${fmtD(p.zoned)}</b> of ${fmtD(tot)} ${esc(u)} zoned · minimum ${fmtD(p.min_thickness)} ${esc(u)} · ${esc(how)}</div>`;
 }
 let ipSeq = 0, ipTimer = null;
 function ischedule() { clearTimeout(ipTimer); ipTimer = setTimeout(interpPreview, 650); }
@@ -2159,7 +2210,7 @@ $("#refresh").onclick = loadRuns;
 // ---------- a run: polling ----------
 function resetRun(id) {
   clearTimeout(S.poll); replayStop();
-  Object.assign(S, {job: id, since: 0, events: [], last: null, sig: "", det: {}, open: {}, raw: {}, evMode: "", hlZone: null, wellData: null, tab: S.pinned ? S.tab : "main"});
+  Object.assign(S, {job: id, since: 0, events: [], last: null, sig: "", det: {}, open: {}, raw: {}, evMode: "", hlZone: null, selZones: null, selFrom: null, logs: false, wellData: null, lv: null, follow: true, wasLive: null, tab: S.pinned ? S.tab : "main"});
   $$(".runitem").forEach(x => x.classList.toggle("cur", x.dataset.id === id));
   $("#run").innerHTML = `<div class="empty"><span class="spin"></span></div>`;
 }
@@ -2171,8 +2222,10 @@ function openRun(id) {
 async function tick() {
   const id = S.job;
   try {
-    const j = await api(`/api/job/${id}?since=${S.since}`);
+    const lv = S.lv;                                          // the call in flight: its reasoning from where the page stopped
+    const j = await api(`/api/job/${id}?since=${S.since}&live_from=${lv ? lv.base + lv.text.length : 0}${lv ? `&live_call=${lv.n}` : ""}`);
     if (id !== S.job || R.run) return;
+    takeLive(j.live);
     if (j.events && j.events.length) { S.events.push(...j.events); S.since = j.n_events ?? S.events.length; }
     const finished = !["queued", "running"].includes(j.status);
     if (finished && !S.pinned && S.tab === "main" && j.answer) S.tab = "main";
@@ -2180,7 +2233,7 @@ async function tick() {
     render();
     if (finished) { loadRuns(); loadConfig(); return; }
   } catch (e) { $("#run").innerHTML = `<div class="empty"><div class="errbox">${esc(e.message)}</div></div>`; return; }
-  S.poll = setTimeout(tick, S.last && S.last.live ? 600 : 1500);     // a call streaming: its lines come in as written
+  S.poll = setTimeout(tick, S.last && S.last.live ? 250 : S.last && S.last.status === "running" ? 600 : 1500);     // a call streaming: its reasoning comes in as written
 }
 
 // ---------- replay: a saved run played back from its events (#replay=<id>&speed=N) ----------
@@ -2229,29 +2282,6 @@ function digest(events) {
   }
   return m;
 }
-function phases(j, m) {
-  const finished = !["queued", "running"].includes(j.status);
-  const has = t => m.calls.some(c => c.type === t);
-  const st = j.result && j.result.status;
-  if (finished && (st === "ask_user" || st === "outside")) {      // it ended at the question: read, then asked back
-    const last = st === "outside" ? "Said what it does" : "Asked you";
-    return `<div class="progress">${[["Queue"], ["Interpret the well"], ["Read the question"], [last]].map(([n], i) =>
-      `${i ? `<span class="bar done"></span>` : ""}<span class="ph done"><span class="b">${i === 3 ? "?" : "✓"}</span>${esc(n)}</span>`).join("")}</div>`;
-  }
-  const list = [["Queue", !!m.phase.started || finished], ["Interpret the well", m.calls.length > 0], ["Read the question", has("step") || has("settle") || has("writer")],
-    [`Investigate${m.lastStep ? ` · ${m.lastStep} step${m.lastStep > 1 ? "s" : ""}` : ""}`, has("settle") || has("writer")], ["Settle the claims", has("writer")],
-    ["Write", m.calls.some(c => c.type === "writer" && c.reply)], [m.calls.some(c => c.type === "repair") ? "Check · repair" : "Check", j.status === "done"]];
-  let html = "", marked = false;
-  list.forEach(([name, done], i) => {
-    let cls = done ? "done" : "";
-    if (!done && !marked) { cls = finished ? (j.status === "done" ? "" : j.status === "stopped" ? "halt" : "fail") : "cur"; marked = true; }
-    const badge = cls === "done" ? "✓" : cls === "cur" ? `<span class="spin" style="width:10px;height:10px"></span>` : cls === "fail" ? "!" : cls === "halt" ? "■" : i + 1;
-    if (i) html += `<span class="bar ${done ? "done" : ""}"></span>`;
-    html += `<span class="ph ${cls}"><span class="b">${badge}</span>${esc(name)}</span>`;
-  });
-  return `<div class="progress">${html}</div>`;
-}
-
 // ---------- what the run is doing now, in plain words, and the time it usually takes ----------
 function nowWords(j, m) {
   if (!["queued", "running"].includes(j.status) || R.run) return "";
@@ -2260,7 +2290,7 @@ function nowWords(j, m) {
   let what;
   if (m.phase.stopping) what = m.calls.length ? "Stopping: the model call in flight is being left." : "Stopping: as soon as Petrophys has interpreted the well.";
   else if (j.status === "queued" || !m.phase.started) what = j.queue_position ? `Waiting for a free worker: number ${j.queue_position} in the queue.` : "Waiting for a free worker.";
-  else if (!m.calls.length) what = "Petrophys is interpreting the well: logs, zones and the record (once per well and settings).";
+  else if (!m.calls.length) what = "Petrophys is interpreting the well: logs, lithology zones and the record (once per well and settings).";
   else if (has("repair")) what = "Checking the answer: a number it could not trace to a result is being rewritten.";
   else if (has("writer")) what = m.calls.some(c => c.type === "writer" && c.reply) ? "Checking every number of the answer against the results." : "Writing the answer from the settled claims.";
   else if (has("settle")) what = "Settling the claims: each one against the results it cites.";
@@ -2291,6 +2321,10 @@ function timeLeft(j, m) {                       // from this server's answered r
 
 // ---------- actions in plain words ----------
 const LEDGER = {get: ["Re-read", "led"], find: ["Search", "led"], calc: ["Arithmetic", "led"], guide: ["Guide", "gd"]};
+const LEDGER_ABOUT = {get: "Read again, from a result it held", find: "Searched the results it held for", calc: "Arithmetic on numbers it held", guide: "Read the guide on"};
+// a name written with underscores, as words: hydrocarbon.reservoir_quality_for_hydrocarbons is "reservoir quality for
+// hydrocarbons" (curve names, in capitals, stay as they are)
+const plainName = s => String(s ?? "").replace(/(?<![A-Za-z0-9_.])(?:[a-z][a-z0-9]*\.)*([a-z][a-z0-9]*(?:_[a-z0-9]+)+)(?![A-Za-z0-9_])/g, (m, name) => name.replace(/_/g, " "));
 function groupOf(tool) {
   const c = S.cfg || {}, v = c.verbs || {}, groups = [...new Set(Object.values(v))];
   if (LEDGER[tool]) return {g: LEDGER[tool][0], cls: LEDGER[tool][1]};
@@ -2305,7 +2339,11 @@ function argText(args) {
   if (a.a != null && a.b != null) { out.push(`${list(a.a)} vs ${list(a.b)}`); delete a.a; delete a.b; }
   if (a.x != null && a.y != null) { out.push(`${list(a.y)} on ${list(a.x)}`); delete a.x; delete a.y; }
   for (const k of ["curves", "curve", "key", "name", "condition", "what", "property", "method", "query"]) if (a[k] != null && a[k] !== "") { out.push(list(a[k])); delete a[k]; }
-  if (a.zones != null) { const z = list(a.zones); if (z && !/^all$/i.test(z)) out.push(`in ${z}`); delete a.zones; }
+  if (a.zones != null) {
+    const zs = Array.isArray(a.zones) ? a.zones.map(String) : typeof a.zones === "string" ? [a.zones] : null;
+    const z = zs && zs.length && zs.every(x => /^Z\d+$/.test(x)) ? zoneList(zs) : list(a.zones);      // ids: their runs, or the user's names for them
+    if (z && !/^all$/i.test(z)) out.push(`in ${z}`); delete a.zones;
+  }
   if (a.where) { out.push(`where ${list(a.where)}`); delete a.where; }
   for (const [k, v] of Object.entries(a)) if (v != null && v !== "" && v !== false && !(Array.isArray(v) && !v.length)) out.push(`${k.replace(/_/g, " ")} ${list(v)}`);
   return out.join(" · ");
@@ -2317,7 +2355,13 @@ function action(text) {
   const rest = m[2].trim();
   let label = rest.replace(/^\(|\)$/g, "").replace(/^\s*\(/, "");
   if (rest.startsWith("{")) { try { label = argText(JSON.parse(rest)); } catch (e) { label = rest; } }
-  return {tool: m[1], ...groupOf(m[1]), label: label || m[1].replace(/_/g, " ")};
+  const about = LEDGER_ABOUT[m[1]] || ((S.cfg || {}).tool_about || {})[m[1]] || "";       // what the lookup is, in the toolset's words
+  return {tool: m[1], ...groupOf(m[1]), label: plainName(label) || m[1].replace(/_/g, " "), about};
+}
+// a lookup as a line: what it is, then what it was asked of
+function lookRow(text) {
+  const a = action(text);
+  return `<div class="lk" title="${esc(text)}"><span class="lk-w">${esc(a.about || a.g)}${a.label && !/ (on|for|of)$/.test(a.about) ? ":" : ""}</span> <span class="lk-a">${hl(esc(clip(a.label, 160)))}</span></div>`;
 }
 // a run that ended by asking the user (or by saying a request is outside what it does) is no answer: said so
 function scopePill(j) {                            // the stretch the answer computed on, when not the interval
@@ -2367,14 +2411,6 @@ function more(items, n, key, wrap) {          // the first n items, and a button
   return wrap(shown.join("")) + (shown.length < items.length || (open && items.length > n + 1) ?
     `<button class="morebtn" data-more="${esc(key)}">${open ? "Show less" : `Show ${items.length - n} more`}</button>` : "");
 }
-function claimEdits(edits, key) {
-  if (!edits || !edits.length) return "";
-  const sym = {add: "+", revise: "~", drop: "−"};
-  const items = edits.map(e => `<li><span class="o ${esc(e.op)}">${sym[e.op] || "·"}</span><span>${e.id ? `<span class="cid">${esc(e.id)}</span>` : ""}${e.grade ? `<span class="grade ${esc(gradeCls(e.grade))}">${esc(e.grade)}</span> ` : ""}` +
-    (e.text ? inline(clip(e.text, 300)) : `<span class="subtle">${e.op === "drop" ? "dropped" : "revised"}</span>`) +
-    (e.ev && e.ev.length ? ` <span class="subtle">· cites ${e.ev.map(x => hl(esc(x))).join(" ")}</span>` : "") + `</span></li>`);
-  return more(items, 4, key, h => `<ul class="cl">${h}</ul>`);
-}
 function resultChips(ids, m, calls, key) {
   if (!ids.length) return "";
   const items = ids.map(id => {
@@ -2401,7 +2437,7 @@ function render() {
   const i = j.inputs || {};
   const calls = new Map(((res && res.opened) || []).map(o => [o.id, o.call]));
   const nRes = new Set([...m.results.keys(), ...calls.keys()]).size;
-  const tabs = [["main", "Interpretation"], ["well", "Well logs"], ["evidence", `Evidence${nRes ? ` · ${nRes}` : ""}`], ["story", "Investigation log"], ["details", "Details"]];
+  const tabs = [["main", "Interpretation"], ["well", "Well logs"], ["evidence", `Evidence${nRes ? ` · ${nRes}` : ""}`], ["details", "Details"]];
   const qpos = j.queue_position ? `<span class="pill"><span class="k">queue</span>${j.queue_position}</span>` : "";
   const no = turnNo(j);
   let html = `<div id="turns">${turnsHtml(j)}</div><div class="runhead">${no ? `<div class="qno">Question ${no} of this conversation</div>` : ""}<h1>${esc(i.question)}</h1><div class="meta">
@@ -2414,23 +2450,35 @@ function render() {
     ${R.run ? `<span class="hint" style="margin:0">Replay at ${R.speed}× · ${fmtS(R.t)} of ${fmtS(replayEnd())}</span><button class="link" id="stopreplay">Show the run</button>` : ""}
     ${finished && !R.run ? `<a class="link" href="/api/run/${esc(j.id)}/answer.md" target="_blank">answer.md</a><a class="link" href="/api/run/${esc(j.id)}/trace.json" target="_blank">trace.json</a>` : ""}
     <button class="link" id="reuse">Ask again or edit →</button></div>
-    ${settingsLine(j, m)}${phases(j, m)}<div class="nowline" id="nowline">${nowWords(j, m)}</div></div>
+    ${settingsLine(j, m)}<div class="nowline" id="nowline">${nowWords(j, m)}</div></div>
     <div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${esc(l)}</button>`).join("")}</div><div class="pane">`;
   if (S.tab === "main" || S.tab === "answer") html += mainPane(j, m, res, finished, calls);
-  else if (S.tab === "story") html += storyPane(j, m, res, finished, calls);
   else if (S.tab === "evidence") html += evidencePane(m, res, finished, calls);
   else if (S.tab === "well") html += wellPane(m, res, finished);
   else html += detailsPane(j, res, m);
   html += `</div>`;
+  const lc = $("#livecard"), box = lc ? lc.getBoundingClientRect() : null;
+  const following = !box || (box.top < window.innerHeight && box.bottom > 0);     // the reader has the step in flight on screen (or none was shown yet)
   $("#run").innerHTML = html;
   window.scrollTo(0, scroll);
   wire(j); turnsWire(); convLoad(j);
+  streamWire(finished, following);
+  logsFit();
+  if (!finished) S.wasLive = j.id;
+  else if (S.wasLive === j.id) { S.wasLive = null; if (following && (S.tab === "main" || S.tab === "answer")) window.scrollTo(0, 0); }     // it finished while followed: the answer, at the top
 }
 function rerender() { S.sig = ""; render(); }
 function wire(j) {
   $$(".tabs button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.pinned = true; rerender(); });
   $$("#run .eid, #run .evchip[data-e]").forEach(x => x.onclick = e => { e.stopPropagation(); openEvidence(x.dataset.e, x.closest("[data-claim]")); });
-  $$("#run .zone[data-z], #run .zstrip [data-z]").forEach(x => x.onclick = e => { e.stopPropagation(); S.hlZone = x.dataset.z; S.tab = "well"; S.pinned = true; rerender(); window.scrollTo(0, 0); });
+  $$("#run .zone[data-z], #run .zstrip [data-z]").forEach(x => x.onclick = e => { e.stopPropagation();
+    const from = x.closest(".learn[id], .find[id], .scard[id]");
+    if (S.tab === "main" && showOnLogs([x.dataset.z], from ? from.id : "")) return;          // on the logs beside the conversation
+    S.hlZone = x.dataset.z; S.selZones = null; S.tab = "well"; S.pinned = true; rerender(); window.scrollTo(0, 0); });
+  $$("[data-onlogs]").forEach(b => b.onclick = e => { e.stopPropagation(); showOnLogs(b.dataset.onlogs ? b.dataset.onlogs.split(",") : [], b.dataset.from || ""); });
+  $$("[data-logsclose]").forEach(b => b.onclick = closeLogs);
+  $$("[data-clearsel]").forEach(b => b.onclick = () => { S.selZones = null; S.hlZone = null; S.selFrom = null; rerender(); });
+
   $$("[data-toggle]").forEach(x => x.onclick = e => {
     if (e.target.closest(".eid, .zone, .evchip, a, button:not([data-toggle])")) return;
     const open = x.closest(".sbody").classList.contains("open"); S.det[x.dataset.toggle] = !open; rerender(); });
@@ -2440,6 +2488,13 @@ function wire(j) {
   $$("[data-secfold]").forEach(b => b.onclick = e => { if (e.target.closest(".eid, .zone, .numref")) return; S.det[b.dataset.secfold] = !S.det[b.dataset.secfold]; rerender(); });
   $$("[data-foldall]").forEach(b => b.onclick = () => { for (const k of b.dataset.foldall.split(",")) S.det[k] = !!b.dataset.open; rerender(); });
   $$("[data-more]").forEach(b => b.onclick = () => { S.det[b.dataset.more] = !S.det[b.dataset.more]; rerender(); });
+  $$("[data-stepcard]").forEach(b => b.onclick = () => { S.det[`st:${b.dataset.stepcard}`] = b.dataset.open !== "1"; rerender(); });
+  $$("[data-step]").forEach(b => b.onclick = () => {
+    const k = b.dataset.step;
+    if (!b.classList.contains("live")) { S.det[`st:${k}`] = true; rerender(); }
+    const el = document.getElementById(`card-${k}`) || $("#livecard");
+    if (el) el.scrollIntoView({behavior: "smooth", block: "start"});
+  });
   $$("[data-lithok]").forEach(b => b.onclick = () => { S.det["w:lithok"] = true; rerender(); });
   $$("[data-lv]").forEach(b => b.onclick = () => openViewer(j.id));
   $$("[data-rerun]").forEach(b => b.onclick = () => rerunWith(j, JSON.parse(b.dataset.rerun)));
@@ -2534,7 +2589,8 @@ function answerSections(text) {
     if (!cur) { cur = {head: "", body: ""}; secs.push(cur); }
     cur.body += l + "\n";
   }
-  return {title, secs: secs.filter(s => s.head || s.body.trim())};
+  const says = s => s.body.replace(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/gm, "").trim();      // a rule alone (---) says nothing
+  return {title, secs: secs.filter(s => s.head || says(s))};
 }
 // ---------- how it was computed: the answer's lineage (EvidenceGraph.trail), from the measured logs ----------
 const TOOL_WORDS = {stats: "statistics", runs: "depth runs", compare: "comparison", overlap: "overlap", profile: "depth profile",
@@ -2753,9 +2809,15 @@ function turnNo(j) {
   const tn = j.conversation && j.conversation.turn;
   return tn && tn > 1 ? tn : 0;
 }
+// the paragraphs of a section from its first words on: a heading, a bold label or a rule before them does not lead
+function leadParas(body) {
+  const paras = String(body || "").trim().split(/\n\s*\n/);
+  while (paras.length > 1 && /^(#{1,6}\s.*|\*\*[^*\n]+\*\*:?|-{3,}|\*{3,}|_{3,})$/.test(paras[0].trim())) paras.shift();
+  return paras;
+}
 function gist(answer) {                      // the answer's first sentence, as plain text
   const a = answerSections(answer), k = a.secs.find(x => /^answer\b/i.test(x.head)) || a.secs[0];
-  const para = k ? k.body.trim().split(/\n\s*\n/)[0].replace(/\s+/g, " ") : "";
+  const para = k ? leadParas(k.body)[0].replace(/\s+/g, " ") : "";
   return para.split(/(?<=[.!?])\s+(?=[A-Z(*])/)[0].replace(/\*\*|__|`/g, "").replace(/^(#+|[-*+]|\d+[.)])\s+/, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
 }
 function turnHtml(t, later) {
@@ -2826,7 +2888,7 @@ function numSources(s) {
   for (const [id, r] of m.results) scan(id, calls.get(id) || r.title, r.text);
   if (res && res.zone_table) scan("zone table", "the zone table the harness composed", res.zone_table);
   const w = m.well;
-  if (w) scan("interval", "the interval and its zones", [`interval ${w.top} - ${w.base} ${w.unit}, ${w.samples} samples`,
+  if (w) scan("interval", `the interval and ${zoneWords(w).user ? "your zones" : `its ${zoneWords(w).many}`}`, [`interval ${w.top} - ${w.base} ${w.unit}, ${w.samples} samples`,
     ...w.zones.map(z => `${z.zone} ${z.lithology} ${z.top} - ${z.base} ${w.unit}, thickness ${z.thickness}`)].join("\n"));
   out.sort((a, b) => b.exact - a.exact);
   return out;
@@ -2855,22 +2917,6 @@ document.addEventListener("click", e => { const p = $("#pop"); if (p && !p.conta
 document.addEventListener("keydown", e => { if (e.key === "Escape") closePop(); });
 
 // ---------- how the answer was reached ----------
-const ICONS = {
-  pp: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 3v14M8 3c-1.5 2 1.5 4 0 6s1.5 4 0 6v2M12 3v14M16 3c1.2 2.5-1.2 5 0 7.5S16 15 16 17"/></svg>',
-  read: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 5h14M3 10h9M3 15h6"/><circle cx="15" cy="14" r="2.6"/><path d="m17 16 1.5 1.5"/></svg>',
-  look: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10Z"/><circle cx="10" cy="10" r="2.5"/></svg>',
-  step: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5"/><path d="m12.5 12.5 4.5 4.5"/></svg>',
-  settle: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 5h12M4 10h12M4 15h7"/><path d="m13 15 1.6 1.6L18 13"/></svg>',
-  writer: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M13.5 3.5 16.5 6.5 7 16l-3.5.5L4 13Z"/></svg>',
-  check: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m4 10.5 4 4 8-9"/></svg>',
-  repair: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M16 4a4 4 0 0 0-5.3 5.3L3.5 16.5l1 1 7.2-7.2A4 4 0 0 0 17 5l-2.3 2.3-2-2L15 3Z"/></svg>',
-  fail: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 5v6M10 14.5v.5"/></svg>',
-};
-function callMeta(calls) {
-  const secs = calls.reduce((s, c) => s + ((c.reply && c.reply.seconds) || 0), 0);
-  const t0 = calls.length ? calls[0].t : null;
-  return [t0 != null ? `at ${fmtS(t0)}` : "", secs ? `${secs.toFixed(0)} s` : ""].filter(Boolean).join(" · ");
-}
 const MINI = {
   eye: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="2"/></svg>',
   doc: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 1.5h5l3 3v10H4Z"/><path d="M6 8h4M6 11h4"/></svg>',
@@ -2880,208 +2926,30 @@ const MINI = {
   bulb: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 12.5h4M6.5 14.5h3M8 1.5a4.5 4.5 0 0 0-2.5 8.2V11h5V9.7A4.5 4.5 0 0 0 8 1.5Z"/></svg>',
   flag: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3.5 14.5V2M3.5 2.5h8l-1.8 3 1.8 3h-8"/></svg>',
 };
-// a stage of the run as a card; a folded one (opt.key) shows its headline and counts, its parts on a click
-function card(kind, label, headline, parts, meta, live, plain, opt = {}) {
-  const fold = !!opt.key && parts.length > 0;
-  const open = !fold || live || (S.det[opt.key] ?? !!opt.open);
-  const tog = fold ? ` data-toggle="${esc(opt.key)}"` : "";
-  return `<div class="sc k-${kind}${live ? " live" : ""}"${opt.id ? ` id="${opt.id}"` : ""}><div class="ic">${ICONS[kind] || ICONS.step}</div><div class="sbody${fold && open ? " open" : ""}">
-    <div class="shead${fold ? " tog" : ""}"${tog}><span class="st">${label}${fold ? `<span class="chev">▶</span>` : ""}</span>${meta ? `<span class="meta2">${meta}</span>` : ""}</div>
-    ${headline ? `<div class="sline${plain ? " q" : ""}${fold && !open ? " clamp2" : ""}"${tog}${fold ? ' style="cursor:pointer"' : ""}>${headline}</div>` : ""}
-    ${opt.counts ? `<div class="scount">${opt.counts}</div>` : ""}
-    ${open && parts.length ? `<div class="sparts">${parts.map(([l, v]) => `<div class="spart"><span class="lb">${l}</span><div class="vl">${v}</div></div>`).join("")}</div>` : opt.counts ? "" : `<div style="height:12px"></div>`}
-    ${live ? `<div class="sparts" style="padding-top:0"><div class="thinking"><span class="spin"></span>Waiting for the model…</div></div>` : ""}</div></div>`;
-}
-const cnt = (icon, n, label, cls = "") => n ? `<span class="${cls}">${icon || ""}${n} ${label}</span>` : "";
-function editCounts(edits) {
-  const by = op => (edits || []).filter(e => e.op === op).length;
-  return cnt("", by("add"), "added", "ca") + cnt("", by("revise"), "revised", "cr") + cnt("", by("drop"), "dropped", "cd");
-}
-function zoneStrip(zones, top, base, unit) {
+function zoneStrip(zones, top, base, unit, w = S.wellData) {
   if (!zones || !zones.length) return "";
+  const Z = zoneWords(w), out = `outside ${Z.the}`;
   const zs = [...zones].sort((a, b) => a.top - b.top);
   const t0 = top ?? zs[0].top, t1 = base ?? zs[zs.length - 1].base, span = (t1 - t0) || 1;
   let html = "", at = t0;
   for (const z of zs) {
-    if (z.top > at + span * 0.002) html += `<span style="flex:${z.top - at} 0 0;background:transparent;cursor:default" title="outside the zones"></span>`;
-    const w = Math.max(z.base - z.top, span * 0.006);
-    html += `<span data-z="${z.zone}" style="flex:${w} 0 0;background:${lithColor(z.lithology)}" title="${z.zone} · ${esc(z.lithology)} · ${fmtD(z.top)}–${fmtD(z.base)} ${esc(unit || "")}">${w / span > 0.05 ? z.zone : ""}</span>`;
+    if (z.top > at + span * 0.002) html += `<span style="flex:${z.top - at} 0 0;background:transparent;cursor:default" title="${out}"></span>`;
+    const wd = Math.max(z.base - z.top, span * 0.006), lab = zoneLabel(z, w);
+    html += `<span data-z="${z.zone}" style="flex:${wd} 0 0;background:${lithColor(z.lithology)}" title="${esc(lab)}${Z.user ? ` (${z.zone})` : ` · ${esc(z.lithology)}`} · ${fmtD(z.top)}–${fmtD(z.base)} ${esc(unit || "")}">${wd / span > Math.max(0.05, 0.017 * lab.length) ? esc(lab) : ""}</span>`;
     at = Math.max(at, z.base);
   }
-  if (t1 > at + span * 0.002) html += `<span style="flex:${t1 - at} 0 0;background:transparent;cursor:default" title="outside the zones"></span>`;
+  if (t1 > at + span * 0.002) html += `<span style="flex:${t1 - at} 0 0;background:transparent;cursor:default" title="${out}"></span>`;
   return `<div class="zstrip">${html}</div><div class="zaxis"><span>${fmtD(t0)} ${esc(unit || "")}</span><span>${fmtD(t1)} ${esc(unit || "")}</span></div>`;
 }
-function journey(nodes) {
-  return `<div class="journey">${nodes.map((n, i) => `${i ? `<span class="jline"></span>` : ""}<button class="jn k-${n.kind}${n.live ? " live" : ""}" data-jump="${n.id}" title="${esc(n.title || n.label)}">
-    <span class="jc">${n.icon || esc(n.num)}</span><span class="jl">${esc(n.label)}</span><span class="jm">${n.res ? `<span class="r">${MINI.doc}${n.res}</span>` : ""}${n.add ? `<span class="a">+${n.add}</span>` : ""}${n.rev ? `<span class="v">${MINI.pen}${n.rev}</span>` : ""}</span></button>`).join("")}</div>`;
-}
-// ---------- what a stage produced, as labelled parts: the Investigation log's cards and the work lines both show them ----------
 function stepMain(k, m) {                         // the call a step's card speaks for (a question sent on from a look has two step_1 calls: the later one)
   const cs = m.calls.filter(c => c.type === "step" && c.number === k);
   return [...cs].reverse().find(c => c.stage === `step_${k}` && c.reply && !c.reply.empty && !c.reply.unreadable) || cs.find(c => c.reply && (c.reply.focus !== undefined)) || cs[0];
-}
-function stepStage(k, m, res, calls, finished, claimsWord) {
-  const cs = m.calls.filter(c => c.type === "step" && c.number === k);
-  const main = stepMain(k, m);
-  const rep = (main && main.reply) || {};
-  const rec = res && res.steps.find(s => s.step === k);
-  const parts = [];
-  if (rep.asks) parts.push(["The question asks", inline(rep.asks)]);
-  const asked = m.calls.find(c => c.stage === `step_${k}_points` && c.reply && c.reply.points);
-  const points = (rep.points && rep.points.length && rep.points) || (asked && asked.reply.points) || (k === 1 && res && res.points.length ? res.points : null);
-  if (points) parts.push(["Points to settle", `<ol class="points2">${points.map(p => `<li>${inline(p)}</li>`).join("")}</ol>`]);
-  const actions = rec ? rec.actions : (rep.next || []);
-  if (actions.length) parts.push([rec ? "Looked at" : "Asks for", more(actions.map(a => pill(a)), 6, `act-${k}`, h => `<div class="apills">${h}</div>`)]);
-  const opened = [...m.resultStep].filter(([, s]) => s === k).map(([id]) => id);
-  if (opened.length) parts.push(["Results", resultChips(opened, m, calls, `res-${k}`)]);
-  const edits = rep.edits && rep.edits.length ? rep.edits : (rec ? rec.edits : []);
-  if (edits && edits.length) parts.push([claimsWord, claimEdits(edits, `ed-${k}`)]);
-  const warns = [];
-  if (rec && rec.edit_msgs && rec.edit_msgs.length) warns.push(...rec.edit_msgs);
-  const fixed = rec && rec.repaired ? {"salvage": "The reply was not one complete JSON object; the harness read the edits and actions it holds.",
-    "salvage, incomplete": "The reply was not complete JSON, nor was its fixed form; the harness read what it could recover.",
-    "fix": "The reply was not valid JSON; the model's fixed reply was read."}[rec.repaired] : "";
-  if (fixed) warns.push(fixed); else if (rec && rec.error) warns.push(rec.error);
-  else if (rep.salvaged && !rec) warns.push("The reply was not one complete JSON object; the harness read the edits and actions it holds.");
-  else if (rep.unreadable && !(rec && rec.focus !== undefined)) warns.push(`The reply could not be read as JSON${finished ? "" : "; the harness asks the model to fix it"}.`);
-  if (warns.length) parts.push(["Harness notes", `<div class="warnline">${warns.map(esc).join("\n")}</div>`]);
-  if (rec && rec.stopped) parts.push(["Stopped", esc(rec.stopped)]);
-  const done = rep.done || (rec && rec.done);
-  const counts = (points ? cnt(MINI.flag, points.length, points.length === 1 ? "point to settle" : "points to settle") : "") + cnt(MINI.eye, actions.length, "looked at") +
-    cnt(MINI.doc, opened.length, opened.length === 1 ? "result" : "results") + editCounts(edits) + cnt(MINI.warn, warns.length, warns.length === 1 ? "harness note" : "harness notes", "cw") +
-    (done ? `<span class="cdone">${MINI.ok}points settled</span>` : "");
-  return {cs, main, parts, counts, focus: (rec && rec.focus) || rep.focus, opened, edits};
 }
 // what the checker found in a round, as labelled parts
 function checkerFound(r) {
   return [["Numbers no result shows", r.unsupported], ["Words about the process", r.process], ["Statements the record contradicts", r.contradictions], ["Working notes", r.leaks]]
     .filter(([, v]) => v && v.length).map(([l, v]) => [l, `<div class="warnline">${v.map(esc).join(l.startsWith("Numbers") ? ", " : "\n")}</div>`]);
 }
-// a call's reasoning: its last lines that say something, the whole of it on a click (the model's working notes, never checked)
-function thinkPart(c) {
-  const r = (c && c.reply) || {};
-  if (!r.thinking) return "";
-  const key = `w:th-${c.n}`, full = !!S.det[key], tail = thinkTail(r.thinking, 3);
-  return (full ? `<div class="wthink full">${esc(r.thinking)}</div>` : tail.length ? `<div class="wthink">${tail.map(l => `<div>${esc(clip(l, 260))}</div>`).join("")}</div>` : "") +
-    `<button class="morebtn wmore" data-more="${key}">${full ? "Show the last lines" : `All of its reasoning (${fmtN(r.thinking_chars || r.thinking.length)} characters)`}</button>`;
-}
-function storyPane(j, m, res, finished, calls) {
-  const live = c => !finished && c && !c.reply;
-  const out = [], nodes = [], stepKeys = [];
-  // the well
-  if (m.phase.interpreting || m.well) {
-    const w = m.well, parts = [];
-    let head, counts = "";
-    if (w && !w.error) {
-      const cs = w.tracks.flatMap(t => t.curves);
-      const las = cs.filter(c => c.source === "LAS").map(c => c.name), pp = cs.filter(c => c.source !== "LAS").map(c => c.name).concat(w.flags.map(f => f.name));
-      const chips = names => names.map(n => `<span class="chip">${esc(n)}</span>`).join(" ");
-      head = `Petrophys interpreted ${esc(fmtD(w.top))}–${esc(fmtD(w.base))} ${esc(w.unit)}: ${w.zones.length} lithology zone${w.zones.length === 1 ? "" : "s"}.${zoneStrip(w.zones, w.top, w.base, w.unit)}`;
-      counts = cnt(MINI.doc, las.length, "logs measured") + cnt(MINI.pen, pp.length, "curves computed by Petrophys") + `<span style="cursor:pointer" data-goto="well">See the logs →</span>`;
-      parts.push(["Measured", chips(las) || `<span class="subtle">none plotted</span>`], ["Computed", chips(pp)]);
-    } else head = w && w.error ? `Petrophys interpreted the well (the plot could not be drawn: ${esc(w.error)}).` : m.calls.length || finished ? "Petrophys interpreted the well." : "Petrophys is interpreting the well…";
-    const lv = !w && !m.calls.length && !finished;
-    out.push(card("pp", "The well", head, parts, m.phase.interpreting ? `at ${fmtS(m.phase.interpreting.t)}` : "", lv, false, {key: "st-well", counts, id: "st-well"}));
-    nodes.push({kind: "pp", label: "Well", id: "st-well", icon: ICONS.pp, live: lv});
-  }
-  // the question as read
-  const reads = m.calls.filter(c => c.type === "read");
-  if (reads.length) {
-    const r = [...reads].reverse().find(c => c.reply && c.reply.topics) || reads[reads.length - 1];
-    const rep = r.reply || {}, parts = [];
-    if (rep.named && rep.named.length) parts.push(["It names", rep.named.map(n => `<span class="chip sans">${esc(n)}</span>`).join(" ")]);
-    const route = (res && res.route) || (rep.depth === "direct" ? "direct" : rep.depth ? "investigation" : "");
-    if (route) parts.push(["Read as", esc(routeText(route))]);
-    if (res && res.absent && res.absent.length) parts.push(["Not in this well", res.absent.map(a => esc(a.name)).join(", ")]);
-    if (rep.unreadable) parts.push(["Reply", `<div class="warnline">The reply could not be read${reads.length > 1 ? "" : "; it is asked once more"}.</div>`]);
-    const rth = thinkPart(r);
-    if (rth) parts.push(["Reasoning", rth]);
-    const lv = live(reads[reads.length - 1]);
-    out.push(card("read", "Reading the question", rep.topics ? topicsHtml(rep.topics) : "", parts, callMeta(reads), lv, false, {id: "st-read"}));
-    nodes.push({kind: "read", label: "Read", id: "st-read", icon: ICONS.read, live: lv});
-  }
-  // the first look
-  const firstLook = [...m.resultStep].filter(([, k]) => k === 0).map(([id]) => id);
-  if (firstLook.length) {
-    out.push(card("look", "First look", "The key curves of the topics, zone by zone, opened before the first step.",
-      [["Opened", resultChips(firstLook, m, calls, "fl")]], "", false, true, {key: "st-look", counts: cnt(MINI.doc, firstLook.length, firstLook.length === 1 ? "result" : "results"), id: "st-look"}));
-    nodes.push({kind: "look", label: "First look", id: "st-look", icon: ICONS.look, res: firstLook.length});
-  }
-  // the steps
-  const steps = [...new Set(m.calls.filter(c => c.type === "step").map(c => c.number))].sort((a, b) => a - b);
-  for (const k of steps) {
-    const st = stepStage(k, m, res, calls, finished, "Claims");
-    const th = thinkPart(st.main);
-    if (th) st.parts.push(["Reasoning", th]);
-    const lv = live(st.cs[st.cs.length - 1]);
-    stepKeys.push(`st-step-${k}`);
-    out.push(card("step", `Step ${k}`, st.focus ? inline(st.focus) : "", st.parts, callMeta(st.cs), lv, false, {key: `st-step-${k}`, counts: st.counts, id: `st-step-${k}`, open: !finished && k === steps[steps.length - 1]}));
-    nodes.push({kind: "step", label: `Step ${k}`, num: k, id: `st-step-${k}`, title: st.focus || "", res: st.opened.length, add: (st.edits || []).filter(e => e.op === "add").length, rev: (st.edits || []).filter(e => e.op === "revise").length, live: lv});
-  }
-  // settle
-  const settles = m.calls.filter(c => c.type === "settle");
-  if (settles.length) {
-    const rep = settles[0].reply || {}, st = res && res.settle;
-    const head = st ? `With every result in view, the claims were made final: ${fmtN(st.claims_after)} claim${st.claims_after === 1 ? "" : "s"}.` : "With every result in view, the claims are made final.";
-    const parts = rep.edits && rep.edits.length ? [["Claims", claimEdits(rep.edits, "ed-settle")]] : [];
-    const sth = thinkPart(settles[0]);
-    if (sth) parts.push(["Reasoning", sth]);
-    const lv = live(settles[settles.length - 1]);
-    out.push(card("settle", "Settle", head, parts, callMeta(settles), lv, false, {key: "st-settle", id: "st-settle", counts: rep.edits ? (rep.edits.length ? editCounts(rep.edits) : `<span>no edits</span>`) : ""}));
-    nodes.push({kind: "settle", label: "Settle", id: "st-settle", icon: ICONS.settle, add: (rep.edits || []).filter(e => e.op === "add").length, rev: (rep.edits || []).filter(e => e.op === "revise").length, live: lv});
-  }
-  // the writer
-  const writers = m.calls.filter(c => c.type === "writer");
-  if (writers.length) {
-    const last = [...writers].reverse().find(c => c.reply) || writers[writers.length - 1];
-    const rep = last.reply || {};
-    const parts = rep.draft != null ? [["Draft", `<pre class="rawpre">${esc(rep.draft)}${rep.chars > rep.draft.length ? "\n…" : ""}</pre>`]] : [];
-    const wth = thinkPart(last);
-    if (wth) parts.push(["Reasoning", wth]);
-    const lv = live(writers[writers.length - 1]);
-    out.push(card("writer", "Writing the answer", "Concluded once, from the claims, every opened result (they decide where the two differ) and a card of what each curve is.", parts, callMeta(writers), lv, true,
-      {key: "st-writer", id: "st-writer", counts: rep.chars ? cnt(MINI.pen, fmtN(rep.chars), "characters drafted") : ""}));
-    nodes.push({kind: "writer", label: "Write", id: "st-writer", icon: ICONS.writer, live: lv});
-  }
-  // the checker and its repairs
-  const vr = (res && res.verify_rounds) || [];
-  const findings = checkerFound;
-  const nfind = r => r ? ["unsupported", "process", "contradictions", "leaks"].reduce((a, k) => a + ((r[k] || []).length), 0) : 0;
-  const rounds = [...new Set(m.calls.filter(c => c.type === "repair").map(c => c.number))];
-  for (const n of rounds) {
-    const cs = m.calls.filter(c => c.type === "repair" && c.number === n);
-    const r = vr[n - 1];
-    const parts = r ? findings(r) : [["Findings", `<pre class="rawpre">${esc(cs[0].findings || "")}</pre>`]];
-    const rep = cs[cs.length - 1].reply;
-    if (rep && rep.draft != null) parts.push(["Repaired", `<pre class="rawpre">${esc(rep.draft)}</pre>`]);
-    const pth = thinkPart(cs[cs.length - 1]);
-    if (pth) parts.push(["Reasoning", pth]);
-    const lv = live(cs[cs.length - 1]);
-    out.push(card("repair", `Check · repair ${n}`, "The checker found something to fix and sent the draft back to the writer.", parts, callMeta(cs), lv, true,
-      {key: `st-repair-${n}`, id: `st-repair-${n}`, counts: cnt(MINI.warn, nfind(r), nfind(r) === 1 ? "finding" : "findings", "cw")}));
-    nodes.push({kind: "repair", label: `Repair ${n}`, id: `st-repair-${n}`, icon: ICONS.repair, live: lv});
-  }
-  if (finished) {
-    const ok = j.status === "done", ck = checkerState(res);
-    if (ok) {
-      out.push(card(ck.clean ? "check" : "repair", "Check", ck.clean ? "Every number in the answer appears in a result the investigation opened." : "The checker's last findings stand.",
-        ck.clean || !ck.last ? [] : findings(ck.last), `at ${fmtS(j.elapsed)}`, false, true, {id: "st-check"}));
-      nodes.push({kind: ck.clean ? "check" : "repair", label: "Check", id: "st-check", icon: ck.clean ? MINI.ok : ICONS.repair});
-    } else out.push(`<div class="sc k-fail"><div class="ic">${ICONS.fail}</div><div>${errorBox(j, j.result)}</div></div>`);
-  } else if (!m.phase.started) out.push(card("read", "Waiting", j.queue_position ? `Number ${j.queue_position} in the queue: the question starts when a worker is free.` : "Waiting for a free worker.", [], "", false, true));
-  let top = "";
-  if (finished && res) {
-    const ck = checkerState(res), topics = (res.read && res.read.topics) || [];
-    top += `<div class="glance">
-      <div class="gbox"><div class="gl">The question, read as</div><div class="gv">${topicsHtml(topics)}</div></div>
-      <div class="gbox"><div class="gl">The investigation</div><div class="gv tiles2"><span class="stat"><b>${res.steps.length}</b>steps</span><span class="stat"><b>${res.opened.length}</b>results</span><span class="stat"><b>${res.claims.length}</b>claims</span></div>${res.claims.length ? gradeBar(res.claims) : ""}</div>
-      <div class="gbox ${ck.clean ? "ok" : "warn"}"><div class="ckicon">${ck.clean ? MINI.ok : MINI.warn}</div><div class="gv">${ck.clean ? `Every number checked against the results${ck.repairs ? `, after ${ck.repairs} repair${ck.repairs > 1 ? "s" : ""}` : ""}.` : "The checker's last findings stand."}</div></div></div>`;
-  }
-  if (nodes.length) top += journey(nodes);
-  if (stepKeys.length) top += `<div class="expandall"><button class="link" data-foldall="${stepKeys.join(",")}" data-open="1">Open every step</button><button class="link" data-foldall="${stepKeys.join(",")}" data-open="">Fold every step</button></div>`;
-  return top + `<div class="story">${out.join("")}</div>`;
-}
-
 // ---------- the evidence: claims and the results they cite ----------
 function resultHtml(text) {
   const lines = String(text || "").split("\n");
@@ -3200,6 +3068,10 @@ const TRACK_COLORS = {"Gamma ray": ["#2b7536", "#6b7280"], "Resistivity": ["#b42
   "Sonic": ["#6b4fa0"], "Shale volume": ["#7a5c2e"], "Porosity": ["#285aa6", "#6b7280"], "Water saturation": ["#1f5fa8"], "Permeability": ["#b84e12"]};
 const FILLS = {VCL: [[0, 1], "left", "#cdb98f"], PHIE: [[0.5, 0], "right", "#9cc3e6"], SW: [[1, 0], "left", "#9bd39b"]};
 const TW = {track: 130, log: 142, depth: 58, lith: 84, flag: 22};
+function lithW(w, runs = 48) {                  // the lithology column: the runs' colours, then the zones (wider for a user's names)
+  if (zoneKind(w) !== "user") return TW.lith;
+  return runs + 4 + Math.round(Math.max(32, Math.min(124, Math.max(...w.zones.map(z => zoneLabel(z, w).length), 2) * 6 + 12)));
+}
 function niceStep(span, n) { const raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))); return [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= raw) || 10 * p; }
 function fmtV(v) { if (v == null) return "–"; const a = Math.abs(v); return a >= 1000 ? v.toFixed(0) : a >= 100 ? v.toFixed(1) : a >= 1 ? v.toFixed(2) : a >= 0.01 ? v.toFixed(3) : v.toPrecision(2); }
 const ZOOMS = [1, 1.5, 2, 3, 4, 6, 8];          // a plot's depth zoom: its height against the fitted one
@@ -3212,11 +3084,11 @@ function setPlotZoom(p, how) {                  // out, fit or in; the depth at 
   const now = $(`#${p}scroll`); if (now) now.scrollTop = Math.max(0, mid * now.scrollHeight - now.clientHeight / 2);
 }
 // the log plot: o.p (an id prefix), o.H (height), o.only (track titles to show; all when absent), o.flags (flag names
-// to show; all when absent), o.key (zones to mark), o.width (the width to fill)
+// to show; all when absent), o.key (zones to mark), o.strong (mark them as a picked zone is), o.width (the width to fill)
 function plotHtml(w, o) {
   const tracks = o.only ? w.tracks.filter(t => o.only.includes(t.title)) : w.tracks;
   const flags = o.flags ? w.flags.filter(f => o.flags.includes(f.name)) : w.flags;
-  const tw = {...TW};
+  const tw = {...TW, lith: lithW(w)}, Z = zoneWords(w);
   const avail = (o.width || 1100) - 4 - tw.depth - tw.lith - tw.flag * flags.length;
   const nlog = tracks.filter(t => t.log).length, unit = avail / Math.max(1, tracks.length + 0.1 * nlog);
   tw.track = Math.round(Math.max(80, Math.min(170, unit))); tw.log = Math.round(Math.max(86, Math.min(185, unit * 1.1)));
@@ -3225,13 +3097,13 @@ function plotHtml(w, o) {
   for (let d = Math.ceil(w.top / st) * st; d <= w.base + 1e-9; d += st) ticks.push(+d.toFixed(6));
   const key = new Set(o.key || []);
   let heads = `<div class="wp-h" style="width:${tw.depth}px"><div class="tt2">Depth</div><div class="subtle" style="font-size:10.5px">${esc(w.unit)}</div></div>
-    <div class="wp-h" style="width:${tw.lith}px"><div class="tt2">Lithology</div><div class="subtle lc" title="${esc(w.lithology_curve ? `the lithology log ${w.lithology_curve}` : lithOf(w).source === "mineral solver" ? `Petrophys's mineral solver, ${lithOf(w).domain} domain` : w.zone_bands ? "shale-volume bands" : "")}">${w.lithology_curve ? esc(w.lithology_curve) : lithOf(w).source === "mineral solver" ? `${esc(lithOf(w).curve)} (solved)` : w.zone_bands ? "VCL bands" : "–"}</div><div class="subtle" style="font-size:10.5px">and zones</div></div>`;
+    <div class="wp-h" style="width:${tw.lith}px"><div class="tt2">Lithology</div><div class="subtle lc" title="${esc(w.lithology_curve ? `the lithology log ${w.lithology_curve}` : lithOf(w).source === "mineral solver" ? `Petrophys's mineral solver, ${lithOf(w).domain} domain` : w.zone_bands ? "shale-volume bands" : "")}">${w.lithology_curve ? esc(w.lithology_curve) : lithOf(w).source === "mineral solver" ? `${esc(lithOf(w).curve)} (solved)` : w.zone_bands ? "VCL bands" : "–"}</div><div class="subtle" style="font-size:10.5px">${Z.user ? "and your zones" : Z.kind === "lithology" ? "and its zones" : `and ${Z.many}`}</div></div>`;
   let bodies = `<svg width="${tw.depth}" height="${H}">${ticks.map(d => `<line x1="${tw.depth - 6}" x2="${tw.depth}" y1="${y(d)}" y2="${y(d)}" stroke="var(--faint)"/><text x="${tw.depth - 9}" y="${y(d) + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)" font-family="var(--mono)">${fmtD(d)}</text>`).join("")}</svg>`;
-  const LW = 48;
+  const LW = 48, fitN = Math.max(2, Math.floor((tw.lith - LW - 10) / 6));
   bodies += `<svg width="${tw.lith}" height="${H}">${w.lithology.map(r => `<rect x="0" y="${y(r.top)}" width="${LW}" height="${Math.max(0.5, y(r.base) - y(r.top))}" fill="${lithColor(r.lithology)}"><title>${esc(r.lithology)} ${fmtD(r.top)}–${fmtD(r.base)}</title></rect>`).join("")}
-    ${w.zones.map(z => { const y0 = y(z.top), y1 = y(z.base), on = S.hlZone === z.zone, k = key.has(z.zone);
+    ${w.zones.map(z => { const y0 = y(z.top), y1 = y(z.base), k = key.has(z.zone), on = S.hlZone === z.zone || (!!o.strong && k);
       return `<g data-z="${z.zone}" style="cursor:pointer"><rect x="${LW + 2}" y="${y0}" width="${tw.lith - LW - 4}" height="${Math.max(1, y1 - y0)}" rx="3" fill="${on ? "var(--accent-soft)" : k ? "var(--navy-soft)" : "var(--surface-2)"}" stroke="${on ? "var(--accent)" : k ? "var(--navy)" : "var(--line)"}"/>
-      ${y1 - y0 > 13 ? `<text x="${(LW + tw.lith) / 2 + 1}" y="${(y0 + y1) / 2 + 4}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--navy)" font-family="var(--mono)">${z.zone}</text>` : ""}<title>${z.zone} ${esc(z.lithology)} ${fmtD(z.top)}–${fmtD(z.base)}</title></g>`; }).join("")}</svg>`;
+      ${y1 - y0 > 13 ? `<text x="${(LW + tw.lith) / 2 + 1}" y="${(y0 + y1) / 2 + 4}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--navy)" font-family="var(${Z.user ? "--sans" : "--mono"})">${esc(fitText(zoneLabel(z, w), fitN))}</text>` : ""}<title>${esc(cap(zoneTitle(z.zone, w)))}${Z.user ? "" : ` ${esc(z.lithology)}`} ${fmtD(z.top)}–${fmtD(z.base)}</title></g>`; }).join("")}</svg>`;
   for (const t of tracks) {
     const W = t.log ? tw.log : tw.track, cols = TRACK_COLORS[t.title] || ["#1c2433", "#6b7280", "#8f5300"], cid = `${o.p}cp-${t.title.replace(/\W/g, "")}`;
     heads += `<div class="wp-h" style="width:${W}px"><div class="tt2" title="${esc(t.title)}">${esc(t.title)}</div>${t.curves.map((c, i) => `<div class="cv${i ? " dash" : ""}" style="border-color:${cols[i % cols.length]};color:${cols[i % cols.length]}" title="${esc([c.name, c.about, c.unit, c.source === "LAS" ? "measured (LAS)" : "computed by Petrophys"].filter(Boolean).join(" · "))}"><div class="cn">${esc(c.name)}<span class="src ${c.source === "LAS" ? "l" : "p"}">${c.source === "LAS" ? "LAS" : "PP"}</span>${c.unit ? ` <small>${esc(c.unit)}</small>` : ""}</div><div class="cs"><span>${fmtV(c.scale[0])}</span><span>${fmtV(c.scale[1])}</span></div></div>`).join("")}</div>`;
@@ -3262,10 +3134,10 @@ function plotHtml(w, o) {
     const dy = w.step / span * H;
     bodies += `<svg width="${tw.flag}" height="${H}">${f.values.map((v, k) => v > 0 ? `<rect x="3" y="${(y(w.depth[k]) - dy / 2).toFixed(1)}" width="${tw.flag - 6}" height="${Math.max(1, dy).toFixed(1)}" fill="${/PAY/.test(f.name) ? "#2b7536" : /RES/.test(f.name) ? "#4f9a5a" : "#8bbf93"}"/>` : "").join("")}</svg>`;
   }
-  const bands = w.zones.filter(z => key.has(z.zone) && z.zone !== S.hlZone).map(z => `<div class="zb key" style="top:${y(z.top)}px;height:${Math.max(2, y(z.base) - y(z.top))}px"></div>`).join("");
+  const bands = w.zones.filter(z => key.has(z.zone) && z.zone !== S.hlZone).map(z => `<div class="zb${o.strong ? "" : " key"}" style="top:${y(z.top)}px;height:${Math.max(2, y(z.base) - y(z.top))}px"></div>`).join("");
   const hz = w.zones.find(z => z.zone === S.hlZone);
   const pz = plotZoom(o.p), at = ZOOMS.indexOf(pz);
-  return `<div class="wp"><div class="wp-in"><div class="wp-top"><div class="wp-read" id="${o.p}read"><span>Move over the logs to read the values at a depth; click a zone to pick it.</span></div>
+  return `<div class="wp"><div class="wp-in"><div class="wp-top"><div class="wp-read" id="${o.p}read"><span>Move over the logs to read the values at a depth; click ${Z.a} to pick it.</span></div>
     <div class="wp-btns"><button data-pz="out" data-p="${o.p}" title="Zoom out on depth"${at <= 0 ? " disabled" : ""}>−</button><button data-pz="fit" data-p="${o.p}" title="${pz === 1 ? "The whole interval is in view" : "Back to the whole interval"}">Zoom${pz === 1 ? "" : ` ${pz}×`}</button><button data-pz="in" data-p="${o.p}" title="Zoom in on depth (then scroll the plot)"${at >= ZOOMS.length - 1 ? " disabled" : ""}>+</button>
       <button class="wp-exp" data-lv="1" title="Open the log viewer full screen: zoom to any depth in full detail, choose the curves and their scales">⤢ Expand</button></div></div>
     <div class="wp-heads">${heads}</div><div class="wp-scroll" id="${o.p}scroll"${o.frame ? ` style="max-height:${o.frame}px"` : ""}><div class="wp-body" id="${o.p}body" data-h="${H}" style="height:${H}px">${bodies}${bands}
@@ -3275,8 +3147,10 @@ function zoneTable(w, key, opt = {}) {
   const k = new Set(key || []);
   const flagNames = w.flags.map(f => f.name).filter(f => !opt.flags || opt.flags.includes(f));
   const cols = [...w.means.map(c => [c, `${c} mean`]), ...w.medians.map(c => [c, `${c} median`]), ...flagNames.map(f => [f, `${f} %`])].filter(([c]) => w.zones.some(z => z.stats && z.stats[c] != null));
-  return `<div class="tblwrap"><table class="t ztable"><thead><tr><th>Zone</th><th>Lithology</th><th class="num">Top</th><th class="num">Base</th><th class="num">Thick&shy;ness</th>${opt.samples ? `<th class="num">Samples</th>` : ""}${cols.map(([, l]) => `<th class="num">${esc(l)}</th>`).join("")}</tr></thead><tbody>
-    ${w.zones.map(z => `<tr data-z="${z.zone}" class="${S.hlZone === z.zone ? "on" : k.has(z.zone) ? "key" : ""}"><td class="nw"><span class="zone">${z.zone}</span></td><td class="nw"><span class="swatch" style="background:${lithColor(z.lithology)}"></span>${esc(z.lithology)}</td><td class="num">${fmtD(z.top)}</td><td class="num">${fmtD(z.base)}</td><td class="num">${fmtV(z.thickness)}</td>${opt.samples ? `<td class="num">${fmtN(z.samples)}</td>` : ""}${cols.map(([c]) => `<td class="num">${z.stats && z.stats[c] != null ? fmtV(z.stats[c]) : "–"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  const Z = zoneWords(w);                      // a user's zones: the name is the zone (no lithology of its own)
+  return `<div class="tblwrap"><table class="t ztable"><thead><tr>${Z.user ? "<th>Your zone</th>" : `<th>${esc(cap(Z.one))}</th><th>Lithology</th>`}<th class="num">Top</th><th class="num">Base</th><th class="num">Thick&shy;ness</th>${opt.samples ? `<th class="num">Samples</th>` : ""}${cols.map(([, l]) => `<th class="num">${esc(l)}</th>`).join("")}</tr></thead><tbody>
+    ${w.zones.map(z => `<tr data-z="${z.zone}" class="${S.hlZone === z.zone ? "on" : k.has(z.zone) ? "key" : ""}">${Z.user ? `<td class="nw"><span class="swatch" style="background:${lithColor(z.lithology)}"></span><span class="zone named">${esc(zoneLabel(z, w))}</span> <span class="subtle mono" style="font-size:11px">${z.zone}</span></td>`
+      : `<td class="nw"><span class="zone">${z.zone}</span></td><td class="nw"><span class="swatch" style="background:${lithColor(z.lithology)}"></span>${esc(z.lithology)}</td>`}<td class="num">${fmtD(z.top)}</td><td class="num">${fmtD(z.base)}</td><td class="num">${fmtV(z.thickness)}</td>${opt.samples ? `<td class="num">${fmtN(z.samples)}</td>` : ""}${cols.map(([c]) => `<td class="num">${z.stats && z.stats[c] != null ? fmtV(z.stats[c]) : "–"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 // ---------- the log viewer: the interval's logs full screen, as a log-viewing program shows them ----------
 // Zoom and pan on depth (the curves come back at the window's own detail), the curves and tracks chosen by the user,
@@ -3309,7 +3183,7 @@ function lvFrame() {                                  // the viewer's fixed part
       <div class="seg"><button data-lvz="out" title="Zoom out (−)">−</button><button data-lvz="fit" title="Back to all of it">Zoom</button><button data-lvz="in" title="Zoom in (+)">+</button></div>
       <div class="seg" title="Show every curve, only those measured (in the LAS file), or only those Petrophys computed">${[["all", "All curves"], ["LAS", "Measured · LAS"], ["Petrophys", "Computed · Petrophys"]].map(([k, l]) => `<button data-lvs0="${k}" class="${L.source === k ? "on" : ""}">${l}</button>`).join("")}</div>
       <button class="btn small" id="lvpanel">${L.panel ? "Hide" : "Show"} curves</button><button class="btn small" id="lvclose" title="Close (Esc)">Close ✕</button></div>
-    <div class="lv-read" id="lvread"><span>Scroll or drag to move along depth; Ctrl + scroll, or + and −, to zoom; double-click to zoom in; click a zone to zoom to it. <span class="lv-tag las">LAS</span> measured, in the LAS file · <span class="lv-tag pp">PP</span> computed by Petrophys.</span></div>
+    <div class="lv-read" id="lvread"><span>Scroll or drag to move along depth; Ctrl + scroll, or + and −, to zoom; double-click to zoom in; click ${zoneWords(m).a} to zoom to it. <span class="lv-tag las">LAS</span> measured, in the LAS file · <span class="lv-tag pp">PP</span> computed by Petrophys.</span></div>
     <div class="lv-main"><canvas id="lvover" class="lv-over" width="44"></canvas>
       <div class="lv-plot"><div class="lv-heads" id="lvheads"></div><div class="lv-body" id="lvbody"><canvas id="lvc"></canvas></div></div>
       <div class="lv-side" id="lvside"${L.panel ? "" : " hidden"}></div></div>`;
@@ -3345,14 +3219,14 @@ function lvFetch(now) {                               // the curves for the wind
   }, now ? 0 : 140);
 }
 function lvLayout() {                                 // the columns across the canvas: depth, lithology and zones, the tracks, the flags
-  const W = $("#lvbody").clientWidth, dep = 64, lith = 92, fw = 18, ts = lvTracks(), fs = lvFlags(), n = ts.length;
+  const W = $("#lvbody").clientWidth, dep = 64, lith = zoneKind(L.meta) === "user" ? lithW(L.meta, 44) : 92, fw = 18, ts = lvTracks(), fs = lvFlags(), n = ts.length;
   const tw = Math.max(96, Math.floor((W - dep - lith - fw * fs.length) / Math.max(1, n)));
   let x = dep + lith;
   return {W: Math.max(W, dep + lith + tw * n + fw * fs.length), dep, lith, fw, tw, ts, fs, tracks: ts.map(() => (x += tw) - tw), flags: fs.map(() => (x += fw) - fw)};
 }
 function lvHeads() {
   const g = lvLayout();
-  $("#lvheads").innerHTML = `<div class="lvh" style="width:${g.dep}px"><b>Depth</b><small>${esc(L.meta.unit)}</small></div><div class="lvh" style="width:${g.lith}px"><b>Lithology</b><small>and zones</small></div>` +
+  $("#lvheads").innerHTML = `<div class="lvh" style="width:${g.dep}px"><b>Depth</b><small>${esc(L.meta.unit)}</small></div><div class="lvh" style="width:${g.lith}px"><b>Lithology</b><small>${zoneKind(L.meta) === "user" ? "and your zones" : zoneKind(L.meta) === "lithology" ? "and its zones" : `and ${zoneWord(L.meta, 2)}`}</small></div>` +
     g.ts.map(t => `<div class="lvh" style="width:${g.tw}px"><b title="${esc(t.title)}">${esc(t.title)}</b>${t.curves.map(c => { const u = lvCurve(c.name), las = u.source === "LAS";
       return `<div class="lvcv" style="color:${c.color}" title="${esc([c.name, u.about, u.unit, las ? "measured: in the LAS file" : "computed by Petrophys"].filter(Boolean).join(" · "))}"><span>${fmtV(c.scale[0])}</span><b><span class="lv-tag ${las ? "las" : "pp"}">${las ? "LAS" : "PP"}</span>${esc(c.name)}</b><span>${fmtV(c.scale[1])}</span></div>`; }).join("")}<small>${t.log ? "log scale" : "linear"}${t.curves[0] && lvCurve(t.curves[0].name).unit ? ` · ${esc(lvCurve(t.curves[0].name).unit)}` : ""}</small></div>`).join("") +
     g.fs.map(f => `<div class="lvh lvf" style="width:${g.fw}px" title="${esc(f)} · flag computed by Petrophys"><span>${esc(f)}</span></div>`).join("");
@@ -3372,12 +3246,13 @@ function lvDraw() {
   for (const d of ticks) { c.fillText(fmtD(d), g.dep - 9, y(d)); c.strokeStyle = faint; c.beginPath(); c.moveTo(g.dep - 6, y(d)); c.lineTo(g.dep, y(d)); c.stroke(); }
   const LW = 44;                                       // lithology runs, then the zones beside them
   for (const r of m.lithology) { if (r.base < L.top || r.top > L.base) continue; c.fillStyle = lithColor(r.lithology); c.fillRect(g.dep, y(r.top), LW, Math.max(0.6, y(r.base) - y(r.top))); }
-  c.textAlign = "center"; c.font = `700 10px ${lvCss("--mono") || "monospace"}`;
+  const named = zoneKind(m) === "user", fitN = Math.max(2, Math.floor((g.lith - LW - 10) / 6));
+  c.textAlign = "center"; c.font = `700 10px ${lvCss(named ? "--sans" : "--mono") || "monospace"}`;
   for (const z of m.zones) {
     if (z.base < L.top || z.top > L.base) continue;
     const y0 = y(z.top), y1 = y(z.base);
     c.fillStyle = lvCss("--surface-2"); c.strokeStyle = lvCss("--line"); c.beginPath(); c.rect(g.dep + LW + 2, y0, g.lith - LW - 4, Math.max(1, y1 - y0)); c.fill(); c.stroke();
-    if (y1 - y0 > 13) { c.fillStyle = navy; c.fillText(z.zone, g.dep + LW + (g.lith - LW) / 2, Math.max(8, Math.min(H - 8, (Math.max(0, y0) + Math.min(H, y1)) / 2))); }
+    if (y1 - y0 > 13) { c.fillStyle = navy; c.fillText(fitText(zoneLabel(z, m), fitN), g.dep + LW + (g.lith - LW) / 2, Math.max(8, Math.min(H - 8, (Math.max(0, y0) + Math.min(H, y1)) / 2))); }
   }
   const D = L.data, dep = D ? D.depth : [];
   g.ts.forEach((t, i) => {
@@ -3428,10 +3303,10 @@ function lvAt(ev) { const r = $("#lvc").getBoundingClientRect(); return L.top + 
 function lvRead(d) {                                  // the values at the nearest sample
   const D = L.data, m = L.meta; if (!D || !D.depth.length) return;
   let lo = 0, hi = D.depth.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (D.depth[mid] < d) lo = mid; else hi = mid; }
-  const k = Math.abs(D.depth[lo] - d) <= Math.abs(D.depth[hi] - d) ? lo : hi, z = m.zones.find(q => d >= q.top && d <= q.base);
+  const k = Math.abs(D.depth[lo] - d) <= Math.abs(D.depth[hi] - d) ? lo : hi, z = m.zones.find(q => d >= q.top && d <= q.base), Z = zoneWords(m);
   const vals = lvTracks().flatMap(t => t.curves).map(cu => `<span class="rv1">${esc(cu.name)} <b>${fmtV((D.values[cu.name] || [])[k])}</b>${lvCurve(cu.name).unit ? ` <small>${esc(lvCurve(cu.name).unit)}</small>` : ""}</span>`);
   const fl = lvFlags().filter(f => (D.values[f] || [])[k] > 0).map(esc);
-  $("#lvread").innerHTML = `<span class="rv1"><b>${fmtD(D.depth[k])} ${esc(m.unit)}</b></span>${z ? `<span class="rv1"><span class="zone">${z.zone}</span> ${esc(z.lithology)}</span>` : `<span class="rv1 subtle">outside the zones</span>`}${vals.join("")}${fl.length ? `<span class="rv1">flags <b>${fl.join(", ")}</b></span>` : ""}`;
+  $("#lvread").innerHTML = `<span class="rv1"><b>${fmtD(D.depth[k])} ${esc(m.unit)}</b></span>${z ? `<span class="rv1"><span class="zone${Z.user ? " named" : ""}">${esc(zoneLabel(z, m))}</span> ${Z.user ? z.zone : esc(z.lithology)}</span>` : `<span class="rv1 subtle">outside ${Z.the}</span>`}${vals.join("")}${fl.length ? `<span class="rv1">flags <b>${fl.join(", ")}</b></span>` : ""}`;
 }
 function lvWire() {
   const cv = $("#lvc"), ov = $("#lvover"); cv.style.cursor = "grab";
@@ -3489,17 +3364,17 @@ function wellPane(m, res, finished) {
   if (!w) return `<div class="card"><div class="cb"><div class="thinking">${finished ? "This run has no plot of the well (it was asked before the plot existed, or failed before Petrophys read the well)." : `<span class="spin"></span>The logs appear here once Petrophys has interpreted the well.`}</div></div></div>`;
   if (w.error) return `<div class="errbox">The plot could not be drawn: ${esc(w.error)}</div>`;
   S.wellData = w;
-  const zoom = plotZoom("wp"), iv = res && res.interval;
-  let html = `<div class="wtools"><div><b>${esc((iv && iv.name) || "The interval")}</b> <span class="subtle">${esc(fmtD(w.top))}–${esc(fmtD(w.base))} ${esc(w.unit)} · ${fmtN(w.samples)} samples · ${w.zones.length} zones ${esc(res ? lithText(res.lithology) : "")}</span></div>
+  const zoom = plotZoom("wp"), iv = res && res.interval, Z = zoneWords(w);
+  let html = `<div class="wtools"><div><b>${esc((iv && iv.name) || "The interval")}</b> <span class="subtle">${esc(fmtD(w.top))}–${esc(fmtD(w.base))} ${esc(w.unit)} · ${fmtN(w.samples)} samples · ${esc(Z.count(w.zones.length))}${Z.user ? esc(zonesFile(w)) : res ? esc(`, ${lithText(res.lithology)}`) : ""}</span></div>
     <span class="grow"></span><button class="btn" data-lv="1" title="Full screen: zoom and move along depth, choose the curves and their scales">Open the log viewer ⤢</button></div>` + plotLegend();
   html += plotHtml(w, {p: "wp", H: Math.round(680 * zoom), width: ($("#run") && $("#run").clientWidth) || 1100});
   const liths = [...new Set(w.lithology.map(r => r.lithology))];
   html += `<div class="legend2" style="margin-top:8px"><b style="color:var(--ink-2)">Lithology</b>${liths.map(l => `<span><span class="swatch" style="background:${lithColor(l)}"></span>${esc(l)}</span>`).join("")}</div>`;
   if (m.display && m.display.file && S.job) html += `<details class="basis"${S.det.pview ? " open" : ""} data-k="pview"><summary><span class="caret">▶</span> The interval as Petrophys displays it</summary>
-    <div class="bnote">The standard log display of the interval, drawn by Petrophys (its log viewer), with the zones as the lithology track.</div>
+    <div class="bnote">The standard log display of the interval, drawn by Petrophys (its log viewer), with ${Z.the} as the lithology track.</div>
     <img src="/api/run/${esc(S.job)}/figures/${esc(m.display.file)}" alt="The interval's log display by Petrophys" loading="lazy" style="display:block;max-width:100%;height:auto;margin:0 auto"></details>`;
-  html += `<h3 class="sec">The zones</h3>` + zoneTable(w, [], {samples: true}) +
-    `<div class="wnote">The curves as Petrophys interpreted this interval. The zone values here are plain means of each zone's samples (permeability: the median), for orientation; the answer's numbers come from the results in Evidence, which the model opened with its tools.</div>`;
+  html += `<h3 class="sec">${esc(cap(Z.the))}</h3>` + zoneTable(w, [], {samples: true}) +
+    `<div class="wnote">The curves as Petrophys interpreted this interval. The values here are plain means of the samples in ${Z.each} (permeability: the median), for orientation; the answer's numbers come from the results in Evidence, which the model opened with its tools.</div>`;
   return html;
 }
 function plotLegend() {
@@ -3512,25 +3387,25 @@ function wirePlot(p) {
   const xh = $(`#${p}xh`), read = $(`#${p}read`);
   const at = ev => { const r = body.getBoundingClientRect(); return w.top + (ev.clientY - r.top) / H * span; };
   const index = d => { let lo = 0, hi = w.depth.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (w.depth[mid] < d) lo = mid; else hi = mid; } return Math.abs(w.depth[lo] - d) <= Math.abs(w.depth[hi] - d) ? lo : hi; };
-  const zoneAt = d => w.zones.find(z => d >= z.top && d <= z.base);
+  const zoneAt = d => w.zones.find(z => d >= z.top && d <= z.base), Z = zoneWords(w);
   body.onmousemove = ev => {
     const d = at(ev), k = index(d), z = zoneAt(d);
     xh.style.display = "block"; xh.style.top = `${(w.depth[k] - w.top) / span * H}px`;
     const vals = w.tracks.flatMap(t => t.curves).map(c => `<span class="rv1">${esc(c.name)} <b>${fmtV(c.values[k])}</b>${c.unit ? ` <small>${esc(c.unit)}</small>` : ""}</span>`);
     const fl = w.flags.filter(f => f.values[k] > 0).map(f => esc(f.name));
-    read.innerHTML = `<span class="rv1"><b>${fmtD(w.depth[k])} ${esc(w.unit)}</b></span>${z ? `<span class="rv1"><span class="zone">${z.zone}</span> ${esc(z.lithology)}</span>` : `<span class="rv1 subtle">outside the zones</span>`}${vals.join("")}${fl.length ? `<span class="rv1">flags <b>${fl.join(", ")}</b></span>` : ""}`;
+    read.innerHTML = `<span class="rv1"><b>${fmtD(w.depth[k])} ${esc(w.unit)}</b></span>${z ? `<span class="rv1"><span class="zone${Z.user ? " named" : ""}">${esc(zoneLabel(z, w))}</span> ${Z.user ? z.zone : esc(z.lithology)}</span>` : `<span class="rv1 subtle">outside ${Z.the}</span>`}${vals.join("")}${fl.length ? `<span class="rv1">flags <b>${fl.join(", ")}</b></span>` : ""}`;
   };
   body.onmouseleave = () => { xh.style.display = "none"; };
   body.onclick = ev => { const z = zoneAt(at(ev)); S.hlZone = z ? (S.hlZone === z.zone ? null : z.zone) : null; rerender(); };
   scrollToZone(p);
 }
 function wireWell() {
-  for (const p of ["wp", "sp"]) wirePlot(p);
+  for (const p of ["wp", "sp", "lp"]) wirePlot(p);
   $$(".ztable tr[data-z]").forEach(tr => tr.onclick = () => { S.hlZone = S.hlZone === tr.dataset.z ? null : tr.dataset.z; rerender(); });
   $$("[data-pz]").forEach(b => b.onclick = ev => { ev.stopPropagation(); setPlotZoom(b.dataset.p, b.dataset.pz); });
 }
-function scrollToZone(p) {
-  const w = S.wellData, sc = $(`#${p}scroll`), body = $(`#${p}body`), z = w && w.zones.find(x => x.zone === S.hlZone);
+function scrollToZone(p, zone) {
+  const w = S.wellData, sc = $(`#${p}scroll`), body = $(`#${p}body`), z = w && w.zones.find(x => x.zone === (zone || S.hlZone));
   if (!sc || !z || !body) return;
   const H = +body.dataset.h, y0 = (z.top - w.top) / ((w.base - w.top) || 1) * H;
   if (y0 < sc.scrollTop || y0 > sc.scrollTop + sc.clientHeight - 40) sc.scrollTop = Math.max(0, y0 - 60);
@@ -3553,31 +3428,38 @@ function curvesIn(text, w) {
   };
   return have.map(c => [c, at(c)]).filter(([, i]) => i < 1e9).sort((a, b) => a[1] - b[1]).map(([c]) => c);
 }
-function zonesIn(text) {
-  const out = new Set();
-  for (const m of String(text || "").matchAll(/\bZ(\d{1,3})\s*(?:[–—-]|to)\s*Z(\d{1,3})\b/g)) for (let k = +m[1]; k <= +m[2] && k - +m[1] < 60; k++) out.add(`Z${k}`);
-  for (const m of String(text || "").matchAll(/\bZ\d{1,3}\b/g)) out.add(m[0]);
+function zonesIn(text) {                        // the zones a text names: ids (and runs of them), and a user's names
+  const out = new Set(), t = String(text || "");
+  for (const m of t.matchAll(/\bZ(\d{1,3})\s*(?:[–—-]|to)\s*Z(\d{1,3})\b/g)) for (let k = +m[1]; k <= +m[2] && k - +m[1] < 60; k++) out.add(`Z${k}`);
+  for (const m of t.matchAll(/\bZ\d{1,3}\b/g)) out.add(m[0]);
+  for (const [name, id] of zoneNames()) if (nameRe(name).test(t)) out.add(id);
   return out;
+}
+function knownZones(text) {
+  const w = S.wellData, named = zonesIn(text);
+  return w && named.size ? w.zones.filter(z => named.has(z.zone)).map(z => z.zone) : [];
 }
 function zoneBars(w, c, hl) {
   const zs = w.zones.filter(z => z.stats && z.stats[c] != null);
   if (!zs.length) return "";
   const flag = w.flags.some(f => f.name === c), log = w.medians.includes(c), cut = w.cutoffs ? w.cutoffs[c] : null;
   const vals = zs.map(z => z.stats[c]);
-  if (vals.every(v => v === 0)) return `<div class="zb2 flat"><b>${esc(c)}</b> ${flag ? "is set in no sample of any zone (0%)" : "is 0 in every zone"}</div>`;
+  const Z = zoneWords(w);
+  if (vals.every(v => v === 0)) return `<div class="zb2 flat"><b>${esc(c)}</b> ${flag ? `is set in no sample of ${Z.any} (0%)` : `is 0 in ${Z.every}`}</div>`;
   let lo = 0, hi;
   if (flag) hi = 100;
   else if (log) { const pos = vals.filter(v => v > 0); lo = Math.pow(10, Math.floor(Math.log10(Math.min(...pos, cut || Infinity) || 0.01))); hi = Math.pow(10, Math.ceil(Math.log10(Math.max(...pos, cut || 0, lo * 10)))); }
   else { const top = Math.max(...vals, cut || 0); hi = top <= 1 && (c === "SW" || c === "VCL") ? 1 : top * 1.15 || 1; }
-  const L = 48, BW = 230, R = 56, row = 22, top0 = 8, Hh = top0 + zs.length * row + 18;
+  const L = Z.user ? Math.round(Math.max(48, Math.min(150, Math.max(...zs.map(z => zoneLabel(z, w).length)) * 6.2 + 22))) : 48;      // room for a user's names
+  const BW = 230, R = 56, row = 22, top0 = 8, Hh = top0 + zs.length * row + 18, fitN = Math.max(2, Math.floor((L - 18) / 6.2));
   const x = v => log ? (v > 0 ? (Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo)) * BW : 0) : (v - lo) / (hi - lo) * BW;
   const col = flag ? "#2b7536" : CURVE_COLOR[c] || "var(--navy)";
   const any = zs.some(z => hl.has(z.zone));
   let svg = zs.map((z, i) => {
     const yy = top0 + i * row, v = z.stats[c], on = !any || hl.has(z.zone);
-    return `<g><rect x="0" y="${yy + 5}" width="9" height="9" rx="2" fill="${lithColor(z.lithology)}" stroke="rgba(0,0,0,.15)"/><text x="14" y="${yy + 14}" font-size="11" font-family="var(--mono)" font-weight="${on && any ? 700 : 500}" fill="${on ? "var(--ink)" : "var(--faint)"}">${z.zone}</text>
+    return `<g><rect x="0" y="${yy + 5}" width="9" height="9" rx="2" fill="${lithColor(z.lithology)}" stroke="rgba(0,0,0,.15)"/><text x="14" y="${yy + 14}" font-size="11" font-family="var(${Z.user ? "--sans" : "--mono"})" font-weight="${on && any ? 700 : 500}" fill="${on ? "var(--ink)" : "var(--faint)"}">${esc(fitText(zoneLabel(z, w), fitN))}</text>
       <rect x="${L}" y="${yy + 3}" width="${Math.max(1.5, Math.min(BW, x(v)))}" height="${row - 7}" rx="3" fill="${on ? col : "var(--line)"}"/>
-      <text x="${L + Math.min(BW, x(v)) + 5}" y="${yy + 14}" font-size="11" fill="${on ? "var(--ink-2)" : "var(--faint)"}" font-variant-numeric="tabular-nums">${fmtV(v)}${flag ? "%" : ""}</text><title>${z.zone} ${esc(z.lithology)}: ${c} ${fmtV(v)}${flag ? "% of samples set" : log ? " (median)" : " (mean)"}</title></g>`;
+      <text x="${L + Math.min(BW, x(v)) + 5}" y="${yy + 14}" font-size="11" fill="${on ? "var(--ink-2)" : "var(--faint)"}" font-variant-numeric="tabular-nums">${fmtV(v)}${flag ? "%" : ""}</text><title>${esc(cap(zoneTitle(z.zone, w)))}${Z.user ? "" : ` ${esc(z.lithology)}`}: ${c} ${fmtV(v)}${flag ? "% of samples set" : log ? " (median)" : " (mean)"}</title></g>`;
   }).join("");
   if (cut != null && cut >= lo && cut <= hi) {
     const cx = L + x(cut);
@@ -3585,8 +3467,8 @@ function zoneBars(w, c, hl) {
   }
   svg += `<line x1="${L}" x2="${L}" y1="${top0 - 2}" y2="${top0 + zs.length * row}" stroke="var(--line)"/>`;
   const what = flag ? "% of samples set" : log ? "median" : "mean";
-  return `<figure class="zb2"><figcaption><b>${esc(c)}</b> ${what} by zone${cut != null ? ` <span class="subtle">· net-pay cutoff ${fmtV(cut)}</span>` : ""}</figcaption>
-    <svg viewBox="0 0 ${L + BW + R} ${Hh}" width="100%" style="max-width:${L + BW + R + 40}px" role="img" aria-label="${esc(c)} ${what} for each zone">${svg}</svg></figure>`;
+  return `<figure class="zb2"><figcaption><b>${esc(c)}</b> ${what} ${Z.user ? `in ${Z.each}` : `by ${Z.one}`}${cut != null ? ` <span class="subtle">· net-pay cutoff ${fmtV(cut)}</span>` : ""}</figcaption>
+    <svg viewBox="0 0 ${L + BW + R} ${Hh}" width="100%" style="max-width:${L + BW + R + 40}px" role="img" aria-label="${esc(c)} ${what} for ${Z.each}">${svg}</svg></figure>`;
 }
 function splitLead(text) {
   let t = String(text || "").replace(/^\s*(finding|hypothesis|claim|reading)\s*:\s*/i, "").trim();
@@ -3594,36 +3476,35 @@ function splitLead(text) {
   const m = /^([\s\S]{20,320}?[.!?])(\s+[A-Z(]|\s*$)/.exec(t);
   return m ? [m[1], t.slice(m[1].length).trim()] : [t, ""];
 }
-function liveFindings(m) {                       // while the run goes on: the readings the steps have added
-  const out = [];
-  for (const c of m.calls) if (c.type === "step" && c.reply && c.reply.edits) for (const e of c.reply.edits) if (e.op === "add" && e.text) out.push({point: e.point, text: e.text, grade: e.grade, live: true});
-  return out;
-}
-function finding(c, w, calls, m, shown) {
-  const [lead, rest] = splitLead(c.text);
-  const key = `f-${c.id || c.text.slice(0, 24)}`, open = !!S.det[key];
-  const hl = zonesIn(c.text);
-  const want = curvesIn(`${c.text} ${c.means || ""}`, w).filter(cv => !shown || !shown.has(`${cv}|${[...hl].sort()}`)).slice(0, 3);
-  if (shown) for (const cv of want) shown.add(`${cv}|${[...hl].sort()}`);       // a chart once in a part
-  const charts = want.map(cv => zoneBars(w, cv, hl)).filter(Boolean);
-  const evs = (c.ev || []).filter(e => /^E\d+$/.test(e));
-  const box = (cls, icon, head, text) => text ? `<div class="cbx ${cls}"><div class="cbh">${icon}${head}</div><div class="${open ? "" : "clamp2"}">${inline(text)}</div></div>` : "";
-  return `<div class="find g-${esc(gradeCls(c.grade))}">
-    <div class="fhead"><span class="conf c-${esc(gradeCls(c.grade))}">${esc(CONF[c.grade] || c.grade || "")}</span>${c.live ? `<span class="subtle">a working reading</span>` : ""}</div>
-    <p class="flead">${inline(lead)}</p>${rest ? `<p class="frest${open ? "" : " clamp2"}">${inline(rest)}</p>` : ""}
-    ${charts.length ? `<div class="fcharts">${charts.join("")}</div>` : ""}
-    ${c.means || c.weak ? `<div class="cboxes">${box("means", MINI.bulb, "Why it matters", c.means)}${box("weak", MINI.warn, "What could change it", c.weak)}</div>` : ""}
-    <div class="ffoot">${rest || c.means || c.weak ? `<button class="readmore" data-more="${esc(key)}">${open ? "Show less" : "Read in full"}</button>` : ""}
-      ${evs.length ? `<span class="grow"></span><button class="link" data-goclaim="${esc(c.id)}">${MINI.doc} Rests on ${evs.length} computed result${evs.length === 1 ? "" : "s"} →</button>` : ""}</div></div>`;
-}
-// ---------- the work, as it happens: each model call on a line, with the last lines of its reasoning ----------
-// The reasoning is the model's own working notes for the call (the server's reasoning text): shown as it is, never
-// checked; the answer's numbers are the checked part.
-const THINK_SKIP = /^(?:let me (?:write|output|produce|format|reply|respond|now)|let's (?:write|output|produce)|now (?:i'll|i will|let me) (?:write|output|produce)|now,? (?:write |output |produce )?(?:the |valid )?json\b|i'?ll (?:write|output|produce|reply|respond|return)|(?:reply|respond|return|output|answer) (?:with )?(?:only\b|(?:the |valid )?json\b)|only (?:the )?json\b|(?:the )?(?:final )?(?:json|output|answer) ?(?:is|:)?\s*$|\[… [\d,]+ characters left out …\])/i;
-function thinkTail(text, n) {                     // the last n lines of a call's reasoning that say something
-  const lines = String(text || "").split(/\n+/).map(l => l.trim())
-    .filter(l => l && !/^[{}\[\]"`]/.test(l) && !/^[-=*_#]{3,}$/.test(l) && !THINK_SKIP.test(l));
-  return lines.slice(-n);
+// ---------- what it found: the answer's findings as one list, 1 to N ----------
+// Each leads with what the model says it means (else its first sentence); the numbers behind it, what could change it and
+// the values of the zones it names open on a click. The model's own id of a finding (C3) is in its detail, for where the
+// steps name it.
+function foundHtml(res, w) {
+  const claims = (res && res.claims) || [], Z = zoneWords(w);
+  if (!claims.length) return "";
+  const rows = claims.map((c, i) => {
+    const cid = String(c.id || i + 1).replace(/[^\w-]/g, ""), id = `fd-${cid}`, open = !!S.det[id], chart = !!S.det[`fc-${cid}`];
+    const L = leadOf(c.text, c.means);
+    const extra = [...L.extra, c.weak ? ["What could change it", c.weak] : null].filter(Boolean);
+    const more = extra.length ? extra[0][0] : L.sub || L.long ? "In full" : "";
+    const said = `${c.text} ${c.means || ""}`, zs = knownZones(said), hl = new Set(zs);
+    const curves = w ? curvesIn(said, w).slice(0, 3) : [];
+    const only = w && zs.length >= 2 ? {...w, zones: w.zones.filter(z => hl.has(z.zone))} : w;      // the zones it names (every zone when it names fewer than two)
+    const evs = (c.ev || []).filter(x => /^E\d+$/.test(x));
+    const shown = S.logs && S.selFrom === id;
+    return `<div class="learn found${shown ? " shown" : ""}" id="${id}"><span class="ln">${i + 1}</span><div><div class="lead${L.long && !open ? " clamp3" : ""}">${inline(L.head)}</div>${L.sub ? `<div class="lsub${open ? "" : " clamp2"}">${inline(L.sub)}</div>` : ""}
+      <div class="lmeta">${c.grade ? `<span class="conf c-${esc(gradeCls(c.grade))}">${esc(CONF[c.grade] || c.grade)}</span>` : ""}
+        ${more ? `<button class="link" data-more="${id}">${open ? "Hide the detail" : more}</button>` : ""}
+        ${curves.length ? `<button class="link" data-more="fc-${cid}">${chart ? "Hide the values" : Z.user ? "Values in your zones" : `Values by ${Z.one}`}</button>` : ""}
+        ${zs.length ? `<button class="link" data-onlogs="${zs.join(",")}" data-from="${id}">${shown ? "On the logs now" : "Show on the logs"}</button>` : ""}
+        ${evs.length ? `<span class="subtle">rests on ${evs.map(x => `<span class="eid" data-e="${x}">${x}</span>`).join(" ")}</span>` : ""}</div>
+      ${open && extra.length ? `<div class="lmore">${extra.map(([h, x]) => `<div><b>${h}:</b> ${inline(x)}</div>`).join("")}${c.id ? `<div class="subtle">The steps name this finding ${esc(c.id)}.</div>` : ""}</div>` : ""}
+      ${chart && curves.length ? `<div class="fcharts">${curves.map(cv => zoneBars(only, cv, hl)).filter(Boolean).join("")}</div>` : ""}</div></div>`;
+  }).join("");
+  return `<section class="chap" id="found"><h2 class="ch2">What it found</h2>
+    <p class="lede2">The ${claims.length === 1 ? "finding" : `${claims.length} findings`} the answer rests on, in the model's words, each from results Petrophys computed. A finding opens to its numbers and to what could change it; ${Z.user ? "the zones of yours" : Z.the} it names go on the logs beside it.</p>
+    <div class="foundlist">${rows}</div></section>`;
 }
 function workLabel(c, live) {
   const sub = (/^step_\d+_([a-z_]+?)(?:_?\d+)?$/.exec(c.stage) || [])[1];
@@ -3636,110 +3517,13 @@ function workLabel(c, live) {
   const t = c.stage.replace(/_/g, " ");
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
-function workDid(c, m) {                          // what the call came back with, in a line
-  const r = c.reply || {};
-  if (r.error) return `<span class="wbad">${esc(clip(r.error, 200))}</span>`;
-  if (c.type === "read") {
-    const how = r.depth === "direct" ? "A direct lookup" : r.depth ? "An investigation" : "";
-    const tops = (r.topics || []).map(t => String(t).replace(/_/g, " "));
-    return [how, tops.length ? tops.join(", ") : ""].filter(Boolean).map(esc).join(" · ");
-  }
-  if (c.type === "step") {
-    const opened = [...m.resultStep].filter(([, k]) => k === c.number).length;
-    const bits = [];
-    if (r.focus) bits.push(esc(clip(r.focus, 220)));
-    if (r.points && r.points.length) bits.push(`${r.points.length} part${r.points.length === 1 ? "" : "s"} to answer`);
-    const ed = editCounts(r.edits);
-    if (ed) bits.push(`findings: ${ed}`);
-    if (opened && !/_/.test(c.stage.replace(/^step_\d+/, ""))) bits.push(`${opened} result${opened === 1 ? "" : "s"} opened`);
-    if (r.next && r.next.length) bits.push(`next: ${r.next.slice(0, 3).map(a => esc(clip(action(a).label, 70))).join(", ")}${r.next.length > 3 ? ` +${r.next.length - 3}` : ""}`);
-    if (r.done) bits.push("done investigating");
-    return bits.join(" · ");
-  }
-  if (c.type === "settle") { const ed = editCounts(r.edits); return ed ? `findings: ${ed}` : ""; }
-  if (c.type === "writer" || c.type === "repair") return r.chars ? `${fmtN(r.chars)} characters` : "";
-  return "";
-}
-// the call in flight, as the server streams it (j.live: its number, the last of its reasoning, the lengths so far)
-function liveOf(live, c) { return live && live.n === c.n ? live : null; }
-function liveMeta(live, c) {
-  const l = liveOf(live, c);
-  if (!l || !(l.thinking_chars || l.reply_chars)) return "Waiting for the model…";
-  return l.reply_chars ? `Writing the reply · ${fmtN(l.reply_chars)} characters (after ${fmtN(l.thinking_chars)} of reasoning)` : `Thinking · ${fmtN(l.thinking_chars)} characters`;
-}
-function liveLines(live, c) {                     // the last lines it is writing, the last one with a caret
-  const l = liveOf(live, c);
-  if (!l || !l.thinking) return "";
-  const lines = String(l.thinking).split(/\n+/).map(x => x.trim()).filter(Boolean).slice(-4);
-  return lines.map((x, i) => `<div>${esc(x.length > 300 ? "…" + x.slice(-299) : x)}${i === lines.length - 1 && !l.reply_chars ? `<span class="caret"></span>` : ""}</div>`).join("");
-}
-function liveUpdate(j) {                          // between re-renders: the call in flight's lines, in place
-  const box = $("#livethink"); if (!box) return;
-  const c = {n: +box.dataset.n};
-  box.innerHTML = liveLines(j.live, c);
-  const meta = $("#livemeta"); if (meta) meta.textContent = liveMeta(j.live, c);
-}
-// what a call produced, as the Investigation log's cards show it: a step's actions, results and findings, the settle
-// step's findings, what the checker found before a repair
-function workParts(c, m, res, calls, finished) {
-  const r = c.reply || {};
-  if (!c.reply || r.error) return {parts: [], counts: ""};
-  if (c.type === "step") {
-    const main = stepMain(c.number, m);
-    if (!main || main.n !== c.n) return {parts: [], counts: ""};
-    const st = stepStage(c.number, m, res, calls, finished, "Findings");
-    return {parts: st.parts.filter(([l]) => l !== "The question asks"), counts: st.counts, focus: st.focus};
-  }
-  if (c.type === "settle") return {parts: r.edits && r.edits.length ? [["Findings", claimEdits(r.edits, "ed-settle")]] : [], counts: r.edits ? (r.edits.length ? editCounts(r.edits) : `<span>no edits</span>`) : ""};
-  if (c.type === "repair") {
-    const round = ((res && res.verify_rounds) || [])[c.number - 1];
-    return {parts: round ? checkerFound(round) : c.findings ? [["The checker found", `<pre class="rawpre">${esc(c.findings)}</pre>`]] : [], counts: ""};
-  }
-  return {parts: [], counts: ""};
-}
-function workHtml(j, m, finished, res, calls) {
-  if (!m.calls.length) return "";
-  const live = c => !finished && !c.reply;
-  const steps = m.lastStep;
-  const open = S.det["w:work"] ?? !finished;
-  const head = finished
-    ? `Worked ${fmtS(j.elapsed)} · ${m.calls.length} model call${m.calls.length === 1 ? "" : "s"}${steps ? ` · ${steps} step${steps === 1 ? "" : "s"}` : ""}`
-    : "Working";
-  let html = `<section class="chap work"><h2 class="ch2"><button class="wtoggle" data-more="w:work"><span class="chev"${open ? ' style="transform:rotate(90deg)"' : ""}>▶</span>${esc(head)}</button></h2>`;
-  if (!open) return html + `</section>`;
-  const anyThink = m.calls.some(c => c.reply && c.reply.thinking);
-  html += `<div class="wlist">`;
-  for (const c of m.calls) {
-    const r = c.reply || {}, isLive = live(c);
-    const time = isLive ? `<span id="calltime" data-t0="${c.t || 0}">${fmtS(Math.max(0, (+j.elapsed || 0) - (c.t || 0)))}</span>` : r.seconds != null ? `${Math.round(r.seconds)} s` : "";
-    const wp = isLive ? {parts: [], counts: ""} : workParts(c, m, res, calls, finished);
-    const th = isLive ? "" : thinkPart(c);
-    // a call with parts says its focus, then counts, then the parts with the reasoning last; another says what it came back with
-    const did = wp.parts.length || wp.counts ? (wp.focus ? esc(clip(wp.focus, 300)) : "") : workDid(c, m);
-    const parts = wp.parts.length && th ? [...wp.parts, ["Reasoning", th]] : wp.parts;
-    html += `<div class="wrow${isLive ? " live" : ""}${r.error ? " bad" : ""}">
-      <div class="wic">${isLive ? `<span class="spin"></span>` : r.error ? MINI.warn : MINI.ok}</div>
-      <div class="wbody"><div class="whead"><span class="wl">${esc(workLabel(c, isLive))}</span><span class="wt">${time}</span></div>
-        ${isLive ? `<div class="wdid" id="livemeta">${liveMeta(j.live, c)}</div><div class="wthink live" id="livethink" data-n="${c.n}">${liveLines(j.live, c)}</div>`
-          : did ? `<div class="wdid">${did}</div>` : ""}
-        ${wp.counts ? `<div class="scount wcount">${wp.counts}</div>` : ""}
-        ${parts.length ? `<div class="sparts wparts">${parts.map(([l, v]) => `<div class="spart"><span class="lb">${l}</span><div class="vl">${v}</div></div>`).join("")}</div>` : th}</div></div>`;
-  }
-  html += `</div>`;
-  html += `<div class="wnote">Under each step: what it looked at, the results it opened and the findings it added or revised${anyThink ? `, then the model's own reasoning for the call in grey. The reasoning is its working notes, not checked` : ""}. The checked part is the answer: every number in it is traced to a computed result.</div>`;
-  return html + `</section>`;
-}
 // ---------- under the plot: how the lithology zones were made, and a question about the lithology ----------
 const STEP_WORDS = {normalization: "normalize", input_context: "inputs", temperature: "temperature", vclay: "shale volume",
   rcl: "clay resistivity", porosity: "porosity", lithology: "lithology", rw: "Rw", saturation: "saturation",
   permeability: "permeability", rock_quality: "rock quality", bvw: "bulk water", mhi: "movable HC", net_pay: "net pay",
   bad_hole: "bad hole"};
 function lithOf(w) { return ((w && w.made) || {}).lithology || {}; }
-function zoneWord(w, n) {                       // what the zones are: lithology zones, shale-volume zones, the user's
-  const m = (w && w.made) || {}, src = lithOf(w).source, s = n === 1 ? "" : "s";
-  if (m.zone_rule && m.zone_rule.user) return `your zone${s}`;
-  return src === "shale-volume bands" ? `shale-volume zone${s}` : src === "none" ? `zone${s}` : `lithology zone${s}`;
-}
+function zonesFile(w) { const f = ((w && w.made) || {}).zone_rule; return f && f.file ? `, from ${f.file}` : ""; }      // a user's zones: their file
 function curveSource(w, name) {                 // LAS (measured) or Petrophys (computed), as the plot's tracks say
   for (const t of (w.tracks || [])) for (const c of t.curves) if (c.name === name) return c.source;
   return "";
@@ -3759,7 +3543,10 @@ function madeHtml(w, j) {
   const node = (head, body, cls = "") => `<div class="mnode ${cls}"><div class="mh">${head}</div><div class="mb">${body}</div></div>`;
   const arrow = `<span class="marrow">→</span>`;
   const nz = w.zones.length, minT = md.zone_rule && md.zone_rule.min_thickness;
-  const zonesNode = node(`${nz} ${esc(zoneWord(w, nz))}`, `${zoneStrip(w.zones, w.top, w.base, w.unit)}<div class="msub">${md.zone_rule && md.zone_rule.layout === "formation" ? "one zone: the formation" : `runs of one ${src === "shale-volume bands" ? "band" : "lithology"}${minT ? ` thicker than ${fmtV(minT)} ${u}` : ""}`}</div>`, "zones");
+  const Z = zoneWords(w), Zm = zoneWords(w, false);      // the zones that frame the interval; the ones Petrophys made
+  const rule = md.zone_rule && md.zone_rule.layout === "formation" ? "one zone: the formation" : `runs of one ${src === "shale-volume bands" ? "band" : "lithology"}${minT ? ` thicker than ${fmtV(minT)} ${u}` : ""}`;
+  const zonesNode = Z.user ? node(esc(cap(Zm.many)), `${rule}<div class="msub">they lie under your zones as L1, L2, …</div>`, "zones")
+    : node(esc(cap(Z.count(nz))), `${zoneStrip(w.zones, w.top, w.base, w.unit, w)}<div class="msub">${rule}</div>`, "zones");
   let flow = "";
   if (src === "mineral solver") {
     const words = String(L.method || "").replace(/_/g, " ");
@@ -3775,8 +3562,8 @@ function madeHtml(w, j) {
       node("Bands", `below ${a} clean · ${a}–${b} shaly · above ${b} shale-prone`) + arrow + zonesNode;
   } else flow = `<div class="msub">No lithology log, no solved lithology and no shale volume: the interval is not zoned by lithology.</div>`;
   const notes = (L.decisions || []).map(x => String(x).replace(/\s*->\s*/g, " → "));
-  const user = md.zone_rule && md.zone_rule.user ? `<div class="msub" style="margin-top:8px">Your zones${md.zone_rule.file ? ` (${esc(md.zone_rule.file)})` : ""} frame the questions; the lithology zones lie under them as L1, L2, …</div>` : "";
-  return `<div class="made"><div class="mtitle">How the ${src === "shale-volume bands" ? "zones" : "lithology zones"} were made</div>
+  const user = Z.user ? `<div class="mflow" style="margin-top:8px">${node(esc(cap(Z.count(nz))), `${zoneStrip(w.zones, w.top, w.base, w.unit, w)}<div class="msub">${md.zone_rule.file ? `from ${esc(md.zone_rule.file)}: ` : ""}they frame the questions in place of ${Zm.the}</div>`, "zones")}</div>` : "";
+  return `<div class="made"><div class="mtitle">${Z.user ? "Where the zones come from" : `How ${Zm.the} were made`}</div>
     <p class="mlead">${how}.</p>
     ${rail ? `<div class="mrail" aria-label="the workflow's steps, in order">${rail}</div>` : ""}
     <div class="mflow">${flow}</div>${user}
@@ -3799,7 +3586,7 @@ function lithPromptHtml(w, j, finished) {
     if (set !== "auto") acts.push(btn("Let the logs decide: answer again", {lithology_domain: "auto"}));
   } else if (src === "lithology log") {
     q = "The lithology came with the well.";
-    why = `The zones follow the LAS's own lithology log <b>${esc(L.curve)}</b>; Petrophys's solver is not used for them.`;
+    why = `The lithology zones follow the LAS's own lithology log <b>${esc(L.curve)}</b>; Petrophys's solver is not used for them.`;
   } else if (src === "shale-volume bands") {
     q = "No lithology for this well.";
     why = "The LAS has no lithology log and Petrophys's solver gave none here, so the zones are shale-volume bands.";
@@ -3816,19 +3603,457 @@ async function rerunWith(j, change) {             // this question again, as the
   } catch (e) { toast(e.message); $$("[data-rerun]").forEach(b => b.disabled = false); }
 }
 function lithSummary(w) {                         // each lithology of the zones: how many zones, how thick, its share
-  const by = new Map();
-  for (const z of w.zones) { const k = z.lithology || "unknown"; const e = by.get(k) || {lith: k, n: 0, thick: 0}; e.n += 1; e.thick += +z.thickness || 0; by.set(k, e); }
+  const by = new Map();                           // (under a user's zones, which carry no lithology: the runs of the lithology column)
+  const rows = zoneKind(w) === "user" ? (w.lithology || []).map(r => ({lithology: r.lithology, thickness: r.base - r.top})) : w.zones;
+  for (const z of rows) { const k = z.lithology || "unknown"; const e = by.get(k) || {lith: k, n: 0, thick: 0}; e.n += 1; e.thick += +z.thickness || 0; by.set(k, e); }
   const all = [...by.values()].reduce((s, e) => s + e.thick, 0) || 1;
   return [...by.values()].sort((a, b) => b.thick - a.thick).map(e => ({...e, share: 100 * e.thick / all}));
 }
 function lithTable(w) {
-  const rows = lithSummary(w);
-  return `<div class="tblwrap"><table class="t ltable"><thead><tr><th>Lithology</th><th class="num">Zones</th><th class="num">Thickness (${esc(w.unit)})</th><th class="num">Share of the zoned thickness</th></tr></thead><tbody>
+  const rows = lithSummary(w), Z = zoneWords(w);
+  return `<div class="tblwrap"><table class="t ltable"><thead><tr><th>Lithology</th><th class="num">${Z.user ? "Runs" : esc(cap(Z.many))}</th><th class="num">Thickness (${esc(w.unit)})</th><th class="num">Share of the ${Z.user ? "interval" : "zoned thickness"}</th></tr></thead><tbody>
     ${rows.map(e => `<tr><td class="nw"><span class="swatch" style="background:${lithColor(e.lith)}"></span>${esc(e.lith)}</td><td class="num">${e.n}</td><td class="num">${fmtV(e.thick)}</td>
       <td class="num"><span class="lshare"><span class="ltrack"><span class="lbar" style="width:${Math.max(1, Math.round(e.share))}%;background:${lithColor(e.lith)}"></span></span><span>${e.share.toFixed(1)}%</span></span></td></tr>`).join("")}</tbody></table></div>`;
 }
 // an answer's opening that introduces a list ("... the reads are:") is shown with the list's items, each by its first
 // sentence (at most 6): the opening alone would end on its colon
+// ---------- the run as steps: a list of its steps beside a feed of their cards ----------
+// A step is what a reader follows: the well's interpretation, the reading of the question, each step of the
+// investigation (its calls together: a retry, a fix of its reply), the agreeing of the findings, the writing, the
+// checker's rounds, the check. They are numbered in the order they happened. A step's card says, in the model's own
+// words, what it was trying to find out, what it did, what it learned and what it left open; the step in flight shows
+// the model's reasoning as it arrives.
+function learnedWords(edits) {
+  const n = op => (edits || []).filter(e => e.op === op).length, a = n("add"), r = n("revise"), d = n("drop"), out = [];
+  if (a) out.push(`learned ${a} thing${a === 1 ? "" : "s"}`);
+  if (r) out.push(`updated ${r}`);
+  if (d) out.push(`dropped ${d}`);
+  const t = out.join(", ");
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : "";
+}
+function didWords(acts) {                 // a step's lookups in counts: "Went back to 2 results it held and asked for 3 new lookups"
+  const back = acts.filter(a => /^(get|find|calc)\b/.test(a)).length, fresh = acts.length - back;
+  const parts = [back ? `went back to ${back} result${back === 1 ? "" : "s"} it held` : "", fresh ? `asked for ${fresh} new lookup${fresh === 1 ? "" : "s"}` : ""].filter(Boolean);
+  const said = parts.join(" and ");
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
+function stepsOf(j, m, res, finished) {
+  const steps = [], by = new Map();
+  const w = m.well && !m.well.error ? m.well : null;
+  if (m.phase.started || m.well || finished) {
+    const t0 = m.calls.length ? m.calls[0].t : null, ts = (m.phase.started && m.phase.started.t) || 0;
+    steps.push({key: "well", kind: "well", calls: [], state: w ? "done" : finished || (m.well && m.well.error) ? "warn" : "live",
+      title: w ? "Well interpreted" : m.well && m.well.error ? "The well could not be interpreted" : finished ? "The well was not interpreted" : "Interpreting the well",
+      sub: w ? `${zoneWords(w).count(w.zones.length)}${zoneKind(w) === "user" ? zonesFile(w) : ", by Petrophys"}${lithOf(w).source === "mineral solver" && !S.det["w:lithok"] && !R.run ? " · is the lithology right?" : ""}`
+        : !finished && !m.well ? "Petrophys: logs, lithology zones, the record" : "",
+      secs: w && t0 != null ? Math.max(0, t0 - ts) : null});
+  }
+  for (const c of m.calls) {
+    let key = c.type === "step" ? `step-${c.number}` : c.type;
+    if (c.type === "other") key = by.size ? [...by.keys()].pop() : "other";          // a small call beside a step: with it
+    let s = by.get(key);
+    if (!s) { s = {key, kind: c.type === "other" ? "writer" : c.type, number: c.number, calls: []}; by.set(key, s); steps.push(s); }
+    s.calls.push(c);
+  }
+  let no = 0;
+  for (const s of steps) {
+    if (s.kind === "well") continue;
+    s.no = ++no;
+    const live = !finished && s.calls.some(c => !c.reply);
+    const last = [...s.calls].reverse().find(c => c.reply) || null, r = (last && last.reply) || {};
+    const err = s.calls.map(c => c.reply && c.reply.error).filter(Boolean).pop();
+    s.secs = s.calls.reduce((a, c) => a + ((c.reply && c.reply.seconds) || 0), 0) || null;
+    s.state = live ? "live" : err ? "warn" : "done";
+    if (s.kind === "read") {
+      const n = (r.topics || []).length;
+      s.title = live ? "Reading the question" : "Read the question";
+      s.sub = live ? "" : r.unreadable ? "Its reply could not be read" : [r.depth === "direct" ? "A direct lookup" : r.depth ? "Needs an investigation" : "", n ? `${n} topic${n === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
+    } else if (s.kind === "step") {
+      const main = stepMain(s.number, m), mr = (main && main.reply) || {};
+      const rec = res && res.steps ? res.steps.find(x => x.step === s.number) : null;
+      s.main = main; s.rec = rec;
+      s.edits = mr.edits && mr.edits.length ? mr.edits : (rec && rec.edits) || [];
+      s.acts = (rec ? rec.actions : mr.next) || [];
+      s.focus = (rec && rec.focus) || mr.focus || "";
+      const lost = !live && !s.edits.length && !s.acts.length && !s.focus && s.calls.some(c => c.reply && (c.reply.unreadable || c.reply.empty));
+      s.title = live ? "Thinking…" : s.focus ? clip(s.focus, 110) : lost ? "Its reply could not be read"
+        : s.acts.length ? didWords(s.acts) : "Went over the findings";
+      s.sub = live ? "" : lost ? "Nothing kept from this step" : learnedWords(s.edits) || (mr.done || (rec && rec.done) ? "Done investigating" : "");
+      if (lost) s.state = "warn";
+    } else if (s.kind === "settle") {
+      s.edits = r.edits || [];
+      s.title = live ? "Agreeing the findings" : "Agreed the findings";
+      s.sub = live ? "" : [learnedWords(s.edits), res && res.claims ? `${res.claims.length} in all` : ""].filter(Boolean).join(", ") || "No changes";
+    } else if (s.kind === "writer") {
+      const wr = [...s.calls].reverse().find(c => c.type === "writer" && c.reply);
+      s.title = live ? "Writing the answer" : "Wrote the answer";
+      s.sub = live || !wr || !wr.reply.chars ? "" : `${fmtN(wr.reply.chars)} characters`;
+    } else if (s.kind === "repair") {
+      const n = s.calls.filter(c => c.type === "repair").length;
+      s.title = live ? "Fixing what the checker flagged" : "Fixed what the checker flagged";
+      s.sub = `${n} round${n === 1 ? "" : "s"}`;
+    } else { s.title = workLabel(s.calls[0], live); s.sub = ""; }
+    if (err && !live) s.sub = clip(err, 90);
+  }
+  if (finished) {
+    if (j.status === "done" && res && j.answer && !res.ask) {
+      const ck = checkerState(res), open = res.status === "unresolved_numbers", bad = open || !ck.clean;
+      steps.push({key: "check", kind: "check", no: ++no, calls: [], state: bad ? "warn" : "done",
+        title: open ? "A number is in no computed result" : bad ? "The checker's last findings stand" : "Every number checked",
+        sub: bad ? "" : "Each one appears in a computed result", secs: null});
+    } else if (j.status !== "done") {
+      steps.push({key: "end", kind: "end", no: ++no, calls: [], state: "warn", title: j.status === "stopped" ? "Stopped" : "Ended without an answer", sub: "", secs: null});
+    }
+  } else {
+    const has = t => m.calls.some(c => c.type === t);
+    const read = m.calls.find(c => c.type === "read" && c.reply);
+    const direct = read && read.reply.depth === "direct";
+    const maxSteps = +((j.inputs && j.inputs.max_steps) || (S.cfg && S.cfg.max_steps) || 8);
+    const todo = (title, sub = "") => steps.push({key: `todo-${steps.length}`, kind: "todo", calls: [], state: "todo", title, sub, secs: null});
+    if (!m.calls.length) todo("Read the question");
+    if (!has("settle") && !has("writer") && !direct) {
+      const left = maxSteps - m.lastStep;
+      if (left > 0) todo(m.lastStep ? "More steps, as it needs them" : "Investigate, step by step", `up to ${left}${m.lastStep ? " more" : ""}`);
+      todo("Agree the findings");
+    }
+    if (!has("writer")) todo("Write the answer");
+    todo("Check every number");
+  }
+  return steps;
+}
+function stepIcon(s) {
+  return s.state === "live" ? `<span class="rdot"></span>` : s.state === "todo" ? `<span class="rring"></span>` : s.state === "warn" ? MINI.warn : MINI.ok;
+}
+function railHtml(steps, j, finished) {
+  const live = steps.find(s => s.state === "live" && s.no);
+  const head = finished ? fmtS(j.elapsed) : live ? `step ${live.no}` : "";
+  return `<aside class="rail" aria-label="Steps"><div class="railhead"><b>Steps</b><span>${esc(head)}</span></div>` + steps.map(s => {
+    const todo = s.state === "todo", tag = todo ? "div" : "button";
+    return `<${tag} class="rrow ${s.state} k-${s.kind}"${todo ? "" : ` data-step="${esc(s.key)}"`}><span class="ri">${stepIcon(s)}</span>
+      <span><span class="rt" title="${esc(s.focus || s.title)}">${s.no ? `${s.no} · ` : ""}${esc(s.title)}</span>${s.sub ? `<span class="rs">${esc(s.sub)}</span>` : ""}</span>
+      <span class="rtime">${s.secs != null && s.state !== "live" ? fmtS(s.secs) : ""}</span></${tag}>`;
+  }).join("") + `</aside>`;
+}
+// which cards stand open: the reader's choice; else, while the run goes on, the step that answered last
+function cardOpen(s, steps, finished) {
+  const k = `st:${s.key}`;
+  if (S.det[k] != null) return !!S.det[k];
+  if (s.kind === "well") return s.state === "done";                 // the well's logs: in the conversation from the start
+  if (finished) return false;
+  const done = steps.filter(x => x.state !== "live" && x.state !== "todo" && x.kind !== "well");
+  return done.length > 0 && done[done.length - 1] === s;
+}
+function feedHtml(steps, j, m, res, finished, calls) {
+  return steps.filter(s => s.state !== "todo").map(s => {
+    if (s.state === "live" && s.kind !== "well") return liveCard(s, j, m);
+    return cardOpen(s, steps, finished) ? openCard(s, j, m, res, finished, calls) : closedCard(s);
+  }).join("");
+}
+function closedCard(s) {
+  return `<div class="scard k-${s.kind} ${s.state}" id="card-${esc(s.key)}"><button class="sline1" data-stepcard="${esc(s.key)}" data-open="0" aria-expanded="false">
+    <span class="ri">${s.state === "live" ? `<span class="spin"></span>` : stepIcon(s)}</span><b>${s.no ? `${s.no} · ` : ""}${esc(s.title)}</b>${s.sub ? `<span class="sub">${esc(s.sub)}</span>` : ""}
+    <span class="grow"></span><span class="sc-time">${s.secs != null ? fmtS(s.secs) : ""}</span><span class="opn">Open</span></button></div>`;
+}
+function openCard(s, j, m, res, finished, calls) {
+  const label = {well: "The well", read: "The question", step: s.focus ? "Trying to find out" : `Step ${s.no}`, settle: "The findings", writer: "The answer", repair: "The number checker", check: "The check"}[s.kind] || `Step ${s.no || ""}`;
+  const title = s.kind === "step" && s.focus ? s.focus : s.title;
+  const body = s.kind === "well" ? wellBody(j, m, finished) : s.kind === "read" ? readBody(s) : s.kind === "step" ? stepBody(s, m, res, finished, calls)
+    : s.kind === "settle" ? settleBody(s) : s.kind === "writer" ? writerBody(s, finished) : s.kind === "repair" ? repairBody(s, res) : "";
+  return `<div class="scard open k-${s.kind} ${s.state}" id="card-${esc(s.key)}"><div class="sc-head"><span class="sc-no">${s.no || MINI.ok}</span>
+    <div class="sc-headtext"><span class="sc-k">${esc(label)}</span><h3 class="sc-title">${inline(title)}</h3>${s.kind !== "step" && s.sub ? `<div class="subtle" style="margin-top:2px">${esc(s.sub)}</div>` : ""}</div>
+    <span class="sc-time">${s.secs != null ? fmtS(s.secs) : ""}</span><button class="sc-fold" data-stepcard="${esc(s.key)}" data-open="1" aria-expanded="true">Close</button></div>${body}${footOf(s)}</div>`;
+}
+// a call's reasoning, whole, on a click (the model's working notes: never checked)
+function footOf(s) {
+  const cs = s.calls.filter(c => c.reply && c.reply.thinking);
+  const tok = s.calls.reduce((a, c) => a + ((c.reply && c.reply.completion_tokens) || 0), 0);
+  if (!cs.length && !tok) return "";
+  return `<div class="sc-foot">${cs.map(c => {
+    const key = `rs-${c.n}`, open = !!S.det[key], r = c.reply;
+    return `<button class="btn small fix" data-more="${key}">${open ? "Hide" : "Show"} its reasoning${cs.length > 1 ? ` · ${esc(workLabel(c, false).toLowerCase())}` : ""}</button>
+      <span>${fmtN(r.thinking_chars || r.thinking.length)} characters</span>${open ? `<div class="stream full">${esc(r.thinking)}</div>` : ""}`;
+  }).join("")}${tok ? `<span>${fmtN(tok)} tokens written</span>` : ""}</div>`;
+}
+function wellBody(j, m, finished) {
+  const w = m.well && !m.well.error ? m.well : null;
+  if (!w) return m.well && m.well.error ? `<div class="sc-note">${esc(m.well.error)}</div>` : "";
+  const zt = !!S.det["w:zt"], lt = !!S.det["w:lt"], mt = !!S.det["w:made"], nl = lithSummary(w).length, Z = zoneWords(w), zw = Z.many;
+  const made = madeHtml(w, j);
+  const feed = $(".feed"), run = $("#run"), key = S.keyZones || [];
+  const width = Math.max(520, Math.min(((feed && feed.clientWidth) || ((run && run.clientWidth) || 1100) - 324) - 46, 1100));
+  const said = key.length ? `<div><span class="zsw key"></span>The answer centres on ${key.length === 1 ? Z.one : Z.many} <b>${esc(zoneList(key, w))}</b>, marked on the logs.</div>` : "";
+  const logs = S.logs                                            // the logs: here, unless they are open beside the conversation
+    ? `<div class="marked"><span>The logs are open beside the conversation.</span><button class="link" data-logsclose="1">Show them here</button></div>`
+    : `${said}${plotHtml(w, {p: "sp", H: Math.round(440 * plotZoom("sp")), frame: 440, width, key,
+      only: ["Gamma ray", "Resistivity", "Density · neutron", "Shale volume", "Porosity", "Water saturation", "Permeability"], flags: w.flags.map(f => f.name).filter(f => /PAY|RES/.test(f)).slice(0, 2)})}`;
+  return `<div class="sc-sec" id="welllogs">${logs}</div>
+    ${lithPromptHtml(w, j, finished)}
+    <div class="wtogs" id="welltogs"><button class="wtog${zt ? " on" : ""}" data-more="w:zt"><span class="chev"${zt ? ' style="transform:rotate(90deg)"' : ""}>▶</span>${esc(zw.charAt(0).toUpperCase() + zw.slice(1))} · ${w.zones.length}</button>
+      <button class="wtog${lt ? " on" : ""}" data-more="w:lt"><span class="chev"${lt ? ' style="transform:rotate(90deg)"' : ""}>▶</span>Lithology · ${nl} type${nl === 1 ? "" : "s"}</button>
+      ${made ? `<button class="wtog${mt ? " on" : ""}" data-more="w:made"><span class="chev"${mt ? ' style="transform:rotate(90deg)"' : ""}>▶</span>${Z.user ? "Where the zones come from" : `How ${zoneWords(w, false).the} were made`}</button>` : ""}
+      <span class="grow"></span>${S.logs ? "" : `<button class="morebtn" data-onlogs="" data-from="welltogs">Open the logs beside the findings</button>`}<button class="morebtn" data-goto="well">All the logs →</button></div>
+    ${mt ? made : ""}
+    ${lt ? `<div>${lithTable(w)}</div>` : ""}
+    ${zt ? `<div>${zoneTable(w, [], {flags: w.flags.map(f => f.name).filter(f => /PAY/.test(f))})}</div>
+      <div class="wnote">The values are plain means of the samples in ${Z.each} (permeability: the median), for orientation.</div>` : ""}`;
+}
+function readBody(s) {
+  const c = [...s.calls].reverse().find(x => x.reply), r = (c && c.reply) || {};
+  if (r.unreadable) return `<div class="sc-note">Its reply could not be read.</div>`;
+  const chips = xs => (xs || []).map(t => `<span class="chip sans">${esc(String(t).replace(/_/g, " "))}</span>`).join(" ");
+  const how = r.depth === "direct" ? "A question a lookup or two answers directly." : r.depth ? "A question that needs an investigation, step by step." : "";
+  return (how ? `<div class="sc-sec"><span class="sc-k">How it read it</span><div>${how}</div></div>` : "") +
+    (r.topics && r.topics.length ? `<div class="sc-sec"><span class="sc-k">Topics</span><div class="didrow">${chips(r.topics)}</div></div>` : "") +
+    (r.named && r.named.length ? `<div class="sc-sec"><span class="sc-k">It names</span><div class="didrow">${chips(r.named)}</div></div>` : "");
+}
+// A finding has two texts in the model's words: what it found (text) and what that means (means). The plainer one leads
+// (fewer digits for its length), its words before a colon as the headline when it opens with them; the rest is the line
+// under it and the detail. Nothing is dropped: this only orders what is shown.
+function leadOf(text, means) {
+  const dens = s => (s.match(/\d/g) || []).length / Math.max(1, s.length);
+  const first = text ? splitLead(text)[0] : "", a = String(means || "").trim();
+  const fromMeans = !!a && (!first || dens(a) <= dens(first));
+  const pick = fromMeans ? a : first;
+  const m = /^([^:.\d]{12,90}):\s+(\S[\s\S]*)$/.exec(pick);
+  const extra = [fromMeans ? (text ? ["The numbers", text] : null) : (String(text || "").trim().length > pick.length + 2 ? ["In full", text] : null),
+    !fromMeans && a ? ["What it means", a] : null].filter(Boolean);
+  return {head: m ? m[1] : pick, sub: m ? m[2] : "", extra, long: !m && pick.length > 240};      // long: three lines of it until opened
+}
+// what a step learned: each finding it added, updated or dropped, leading with its plain statement; the numbers behind
+// it and what could change it on a click
+function learnedHtml(edits, key) {
+  const word = {add: "New", revise: "Updated", drop: "Dropped"};
+  return (edits || []).map((e, i) => {
+    const k = `${key}-${i}`, open = !!S.det[k];
+    const L = e.op === "drop" ? {head: e.means || e.text || "An earlier finding was dropped.", sub: "", extra: e.means && e.text ? [["Why", e.text]] : []} : leadOf(e.text, e.means);
+    const lead = L.head || "An earlier finding was updated.";
+    const extra = [...L.extra, e.weak ? ["What could change it", e.weak] : null].filter(Boolean);
+    const more = extra.length ? extra[0][0] : L.sub || L.long ? "In full" : "";
+    const evs = (e.ev || []).filter(x => /^E\d+$/.test(x));
+    const zs = knownZones(`${e.means || ""} ${e.text || ""}`);
+    const shown = S.logs && S.selFrom === k;
+    return `<div class="learn op-${esc(e.op)}${shown ? " shown" : ""}" id="${esc(k)}"><span class="ln">${i + 1}</span><div><div class="lead${L.long && !open ? " clamp3" : ""}">${inline(lead)}</div>${L.sub ? `<div class="lsub${open ? "" : " clamp2"}">${inline(L.sub)}</div>` : ""}
+      <div class="lmeta"><span class="ltag">${word[e.op] || esc(e.op)}</span>${e.grade ? `<span class="conf c-${esc(gradeCls(e.grade))}">${esc(CONF[e.grade] || e.grade)}</span>` : ""}
+        ${more ? `<button class="link" data-more="${esc(k)}">${open ? "Hide the detail" : more}</button>` : ""}
+        ${zs.length ? `<button class="link" data-onlogs="${zs.join(",")}" data-from="${esc(k)}">${shown ? "On the logs now" : "Show on the logs"}</button>` : ""}
+        ${evs.length ? `<span class="subtle">rests on ${evs.map(x => `<span class="eid" data-e="${x}">${x}</span>`).join(" ")}</span>` : ""}</div>
+      ${open && extra.length ? `<div class="lmore">${extra.map(([h, t]) => `<div><b>${h}:</b> ${inline(t)}</div>`).join("")}</div>` : ""}</div></div>`;
+  }).join("");
+}
+function stepNotes(s, finished) {
+  const rec = s.rec, mr = (s.main && s.main.reply) || {}, out = [];
+  if (rec && rec.edit_msgs && rec.edit_msgs.length) out.push(...rec.edit_msgs);
+  const fixed = rec && rec.repaired ? {"salvage": "Its reply had a syntax slip; the findings and lookups it holds were read.",
+    "salvage, incomplete": "Its reply was not complete, and neither was its fixed form; what could be recovered was read.",
+    "fix": "Its reply had a syntax slip; the model's fixed reply was read."}[rec.repaired] : "";
+  if (fixed) out.push(fixed); else if (rec && rec.error) out.push(rec.error);
+  else if (mr.salvaged && !rec) out.push("Its reply had a syntax slip; the findings and lookups it holds were read.");
+  else if (s.calls.some(c => c.reply && c.reply.unreadable) && !(rec && rec.focus !== undefined)) out.push(`Its reply could not be read${finished ? "" : "; the model is asked to fix it"}.`);
+  if (rec && rec.stopped) out.push(rec.stopped);
+  return out;
+}
+function stepBody(s, m, res, finished, calls) {
+  const k = s.number, mr = (s.main && s.main.reply) || {};
+  const read = [...m.resultStep].filter(([, st]) => st === k - 1).map(([id]) => id);
+  const opened = [...m.resultStep].filter(([, st]) => st === k).map(([id]) => id);
+  const pts = (mr.points && mr.points.length && mr.points) || (k === 1 && res && res.points && res.points.length ? res.points : null);
+  const ptsOpen = !!S.det[`pt-${k}`];
+  let html = "";
+  const did = [];
+  if (read.length) did.push(`<div class="didrow"><span>Read ${read.length} computed result${read.length === 1 ? "" : "s"}:</span>${resultChips(read, m, calls, `rd-${k}`)}</div>`);
+  if (pts) did.push(`<div><span>Split the question into ${pts.length} part${pts.length === 1 ? "" : "s"}.</span> <button class="link" data-more="pt-${k}">${ptsOpen ? "Hide them" : `See the ${pts.length === 1 ? "part" : `${pts.length} parts`}`}</button>
+    ${ptsOpen ? `<ol class="points2" style="margin-top:6px">${pts.map(p => `<li>${inline(String(p).replace(/^\s*\d+[.)]\s*/, ""))}</li>`).join("")}</ol>` : ""}</div>`);
+  if (did.length) html += `<div class="sc-sec"><span class="sc-k">What it did</span>${did.join("")}</div>`;
+  const n = s.edits.length;
+  if (n) html += `<div class="sc-sec"><span class="sc-k">What it learned · ${n} finding${n === 1 ? "" : "s"}</span>${learnedHtml(s.edits, `ln-${k}`)}</div>`;
+  if (s.acts.length || opened.length) html += `<div class="sc-sec"><span class="sc-k">${opened.length || s.rec ? "Then it looked up" : "It asks to look up next"}</span>
+    ${s.acts.length ? more(s.acts.map(a => lookRow(a)), 6, `act-${k}`, h => `<div class="looks">${h}</div>`) : ""}
+    ${opened.length ? `<div class="didrow"><span>which gave</span>${resultChips(opened, m, calls, `op-${k}`)}</div>` : ""}</div>`;
+  const open = s.edits.filter(e => e.op !== "drop" && e.weak && /^(hypothesis|low|undetermined)$/.test(e.grade || ""));
+  if (open.length) html += `<div class="sc-open"><span class="sc-k">Still open after this step</span><ul>${open.map(e => `<li>${inline(clip(e.weak, 320))}</li>`).join("")}</ul></div>`;
+  const notes = stepNotes(s, finished);
+  if (notes.length) html += `<div class="sc-note">${notes.map(esc).join("\n")}</div>`;
+  if (!html && (mr.done || (s.rec && s.rec.done))) html = `<div class="sc-sec">It had what it needed and ended the investigation.</div>`;
+  return html;
+}
+function settleBody(s) {
+  const n = s.edits.length;
+  return n ? `<div class="sc-sec"><span class="sc-k">What changed · ${n} finding${n === 1 ? "" : "s"}</span>${learnedHtml(s.edits, "ln-settle")}</div>`
+    : `<div class="sc-sec">With every result in view, each finding stood as it was.</div>`;
+}
+function writerBody(s, finished) {
+  return `<div class="sc-sec"><div>Written once, from the findings and the results they cite.</div>
+    ${finished ? `<div><button class="link" data-jump="full">Read the whole answer ↓</button></div>` : ""}</div>`;
+}
+function repairBody(s, res) {
+  const rounds = s.calls.filter(c => c.type === "repair");
+  return rounds.map((c, i) => {
+    const round = ((res && res.verify_rounds) || [])[c.number - 1];
+    const parts = round ? checkerFound(round) : c.findings ? [["The checker found", `<pre class="rawpre">${esc(c.findings)}</pre>`]] : [];
+    return `<div class="sc-sec"><span class="sc-k">Round ${i + 1}</span>${parts.length ? parts.map(([l, v]) => `<div><b>${l}</b>${v}</div>`).join("") : "<div>The answer was sent back to be rewritten.</div>"}</div>`;
+  }).join("");
+}
+// ---------- the logs beside the conversation ----------
+// A finding's zones, or one zone, on the well's logs: a panel beside the findings with those zones marked. It stays on
+// screen while the conversation scrolls, so a finding is read against its logs without leaving it.
+const LOGS_TRACKS = ["Gamma ray", "Resistivity", "Porosity", "Water saturation", "Density · neutron", "Permeability", "Shale volume"];     // the tracks a narrow panel keeps first
+function logsBox() {                     // the panel's size in this window; over: too narrow to stand beside, it lies over the page
+  const main = $(".main"), cs = main ? getComputedStyle(main) : null, comp = $("#composer");
+  const inner = main ? main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) : 1200;
+  const over = inner < 940;
+  const w = Math.round(over ? Math.min(inner, 620) : Math.max(460, Math.min(880, inner * 0.5)));
+  const h = Math.max(280, window.innerHeight - 112 - (comp ? comp.offsetHeight : 140) - 12);
+  return {w, h, over, rail: !over && inner - w - 24 - 308 >= 600};            // the steps list stays where there is room for it
+}
+function zoneRuns(zs) {                  // Z2, Z3, Z4, Z7: "Z2–Z4, Z7"
+  const out = []; let a = null, b = null;
+  const flush = () => { if (a != null) out.push(a === b ? `Z${a}` : b === a + 1 ? `Z${a}, Z${b}` : `Z${a}–Z${b}`); a = b = null; };
+  for (const z of zs) {
+    const m = /^Z(\d+)$/.exec(z), k = m ? +m[1] : null;
+    if (k == null) { flush(); out.push(z); } else if (a != null && k === b + 1) b = k; else { flush(); a = b = k; }
+  }
+  flush();
+  return out.join(", ");
+}
+function logsPanel(m) {
+  const w = m.well && !m.well.error ? m.well : null;
+  if (!w || !S.logs) return "";
+  const box = logsBox(), key = S.keyZones || [], sel = S.selZones || (S.hlZone ? [S.hlZone] : null);
+  const flags = w.flags.map(f => f.name).filter(f => /PAY|RES/.test(f)).slice(0, 2);
+  const width = box.w - 18;                                       // less the border and the room of a scroll bar
+  const n = Math.max(3, Math.min(LOGS_TRACKS.length, Math.floor((width - 4 - TW.depth - lithW(w) - TW.flag * flags.length - 12) / 80)));
+  const Z = zoneWords(w), kind = ids => ids.length === 1 ? Z.one : Z.many;
+  const frame = Math.max(160, box.h - (S.lpChrome || 236));        // the panel less its fixed parts (measured once drawn: logsFit)
+  const what = sel ? `<span class="zsw"></span>Marked: ${kind(sel)} <b>${esc(zoneList(sel, w))}</b><button class="link" data-clearsel="1">Clear</button>`
+    : key.length ? `<span class="zsw key"></span>The answer centres on ${kind(key)} <b>${esc(zoneList(key, w))}</b>` : "";
+  const panel = `<aside class="logsp${box.over ? " over" : ""}" id="logsp" style="height:${box.h}px;width:${box.w}px" aria-label="The well's logs">
+    <div class="lp-head"><b>Well logs</b><span class="lp-what">${what}</span><span class="grow"></span><button class="btn small" data-logsclose="1">Close</button></div>
+    ${plotHtml(w, {p: "lp", H: Math.round(frame * plotZoom("lp")), width, key: S.selZones || key, strong: !!S.selZones, only: LOGS_TRACKS.slice(0, n), flags})}</aside>`;
+  return box.over ? panel : `<div class="logscol">${panel}</div>`;       // beside: a column of the page keeps its place
+}
+function logsSize() {                    // the panel over its column, from under the tabs to above the question box
+  const lp = $("#logsp"); if (!lp) return;
+  const comp = $("#composer"), col = lp.classList.contains("over") ? null : lp.parentElement.getBoundingClientRect();
+  const top = col ? Math.max(112, col.top) : 112;                 // at the top of the page the column starts lower
+  if (col) { lp.style.left = `${col.left}px`; lp.style.width = `${col.width}px`; }
+  lp.style.top = `${top}px`;
+  lp.style.height = `${Math.max(240, window.innerHeight - top - (comp ? comp.offsetHeight : 140) - 12)}px`;
+}
+function logsFit() {                     // the plot's height: the panel's less its fixed parts, known once it is drawn
+  const lp = $("#logsp"), sc = $("#lpscroll"); if (!lp || !sc) return;
+  const chrome = lp.offsetHeight - sc.clientHeight;
+  logsSize();
+  if (Math.abs(chrome - (S.lpChrome || 236)) > 1 && !S.fitting) { S.lpChrome = chrome; S.fitting = true; try { rerender(); } finally { S.fitting = false; } }
+}
+// the page drawn again with the reader's place kept: the element they were at (else the first block on screen) stays put
+function keepPlace(id, draw) {
+  const all = () => $$("#run .hero, #run .scard, #run .learn, #run .find, #run .asec");
+  let i = -1, el = id ? document.getElementById(id) : null;
+  if (!el) {                                                    // the smallest block on screen
+    let best = Infinity;
+    all().forEach((e, k) => { const r = e.getBoundingClientRect(); if (r.bottom > 130 && r.top < window.innerHeight - 160 && r.height < best) { best = r.height; i = k; } });
+    el = i >= 0 ? all()[i] : null;
+  }
+  const top = el ? el.getBoundingClientRect().top : null;
+  draw();
+  const now = (id && document.getElementById(id)) || (i >= 0 ? all()[i] : null);
+  if (now && top != null) window.scrollBy(0, now.getBoundingClientRect().top - top);
+  logsSize();
+}
+function showOnLogs(zones, from) {
+  const w = S.wellData, known = w ? w.zones.filter(z => zones.includes(z.zone)).map(z => z.zone) : [];
+  if (!w || (zones.length && !known.length)) return false;
+  keepPlace(from, () => {
+    S.logs = true; S.selZones = known.length > 1 ? known : null; S.hlZone = known.length === 1 ? known[0] : null;
+    S.selFrom = known.length ? from || null : null;               // the finding whose zones these are
+    rerender();
+  });
+  // at the top of the page the panel's column starts low: the page moves up to give the panel its height (what was
+  // clicked lies below the column's top, so it stays on screen)
+  const col = $(".logscol"), low = col ? col.getBoundingClientRect().top - 112 : 0;
+  if (low > 1) window.scrollBy({top: low, behavior: S.last && ["queued", "running"].includes(S.last.status) ? "auto" : "smooth"});
+  if (known.length) scrollToZone("lp", known[0]);
+  return true;
+}
+function closeLogs() { keepPlace("", () => { S.logs = false; S.selZones = null; S.hlZone = null; S.selFrom = null; rerender(); }); }
+window.addEventListener("scroll", () => { if (S.logs) requestAnimationFrame(logsSize); }, {passive: true});
+window.addEventListener("resize", () => { if (S.logs) { clearTimeout(S.lpTimer); S.lpTimer = setTimeout(rerender, 150); } });
+function howLine(m, res) {
+  const parts = ((res && res.points) || []).length, nres = res && res.opened ? res.opened.length : m.results.size, nst = m.lastStep;
+  const nf = res && res.claims ? res.claims.length : 0, rounds = m.calls.filter(c => c.type === "repair").length, bits = [];
+  if (parts > 1) bits.push(`split the question into ${parts} parts`);
+  if (nres) bits.push(`opened ${nres} computed result${nres === 1 ? "" : "s"}${nst ? ` over ${nst} step${nst === 1 ? "" : "s"}` : ""}`);
+  if (nf) bits.push(`settled ${nf} finding${nf === 1 ? "" : "s"}`);
+  if (rounds) bits.push(`then fixed what the number checker flagged in ${rounds} round${rounds === 1 ? "" : "s"}`);
+  return bits.length ? `<div class="howline"><b>How it got here:</b> ${esc(bits.join(", "))}. Each step below opens to what it did and what it learned.</div>` : "";
+}
+// ---------- the step in flight: the model's reasoning as it arrives ----------
+// S.lv: the call in flight as the page has it so far (its number, the reasoning read, how much of it is on screen).
+// The server gives the reasoning from where the page stopped (tick); the text is put on screen a few characters a
+// frame, so it reads as writing; the box follows the text until the reader scrolls up.
+function takeLive(l) {
+  if (!l || l.n == null) { S.lv = null; return; }
+  let lv = S.lv;
+  if (!lv || lv.n !== l.n) { lv = S.lv = {n: l.n, base: l.from || 0, text: "", shown: 0}; S.follow = true; }
+  const at = lv.base + lv.text.length, got = l.thinking || "", from = l.from || 0;
+  if (from === at) lv.text += got;
+  else if (from > at) { lv.base = from; lv.text = got; lv.shown = 0; }               // a gap: what was not kept
+  else if (from + got.length > at) lv.text += got.slice(at - from);
+  lv.chars = l.thinking_chars || 0; lv.reply = l.reply_chars || 0; lv.stage = l.stage || "";
+}
+function liveWord(kind, lv) {
+  if (lv && lv.reply) return kind === "writer" || kind === "repair" ? "Writing the answer" : "Writing its reply";
+  return {read: "Reading the question", step: "Thinking", settle: "Agreeing the findings", writer: "Thinking about the answer", repair: "Fixing what the checker flagged"}[kind] || "Thinking";
+}
+function liveCount(lv) {
+  if (!lv || !(lv.chars || lv.reply)) return "";
+  return lv.reply ? ` · ${fmtN(lv.chars)} characters of reasoning, ${fmtN(lv.reply)} of reply` : ` · ${fmtN(lv.chars)} characters`;
+}
+function liveCard(s, j, m) {
+  const c = s.calls.find(x => !x.reply) || s.calls[s.calls.length - 1], lv = S.lv && S.lv.n === c.n ? S.lv : null;
+  const k = s.number, read = s.kind === "step" ? [...m.resultStep].filter(([, st]) => st === k - 1).map(([id]) => id) : [];
+  return `<div class="lcard${lv && lv.reply ? " replying" : ""}" id="livecard" data-kind="${esc(s.kind)}"><div class="lhead"><span class="rdot"></span><b>${s.no} · <span id="liveword">${esc(liveWord(s.kind, lv))}</span></b>
+    <span class="lmeta2"><span id="calltime" data-t0="${c.t || 0}">${fmtS(Math.max(0, (+j.elapsed || 0) - (c.t || 0)))}</span><span id="livemeta">${esc(liveCount(lv))}</span></span><span class="grow"></span>
+    <button class="btn small fix" id="lfollow"${S.follow === false ? "" : " hidden"}>Jump to the latest</button></div>
+    <div class="stream" id="stream" data-n="${c.n}" tabindex="0" aria-label="The model's reasoning, as it arrives"><span id="streamtext">${esc(lv ? lv.text.slice(0, lv.shown) : "")}</span><span class="scaret"></span>${lv && lv.text ? "" : `<span class="swait" id="swait"> Waiting for the model…</span>`}</div>
+    ${read.length ? `<div class="didrow"><span class="subtle">Working from</span>${resultChips(read, m, null, `lv-${k}`)}</div>` : ""}</div>`;
+}
+function streamPump() {
+  S.pump = null;
+  const lv = S.lv, box = $("#stream"), out = $("#streamtext");
+  if (!lv || !box || !out || +box.dataset.n !== lv.n) return;
+  const todo = lv.text.length - lv.shown;
+  if (todo <= 0) return;
+  const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const take = still ? todo : Math.min(todo, Math.max(4, Math.ceil(todo / 9)));
+  out.append(lv.text.slice(lv.shown, lv.shown + take));
+  lv.shown += take;
+  if (S.follow !== false) box.scrollTop = box.scrollHeight;
+  if (lv.shown < lv.text.length) S.pump = requestAnimationFrame(streamPump);
+}
+function liveUpdate(j) {                          // between re-renders: the call in flight, in place
+  const box = $("#stream"), card = $("#livecard"); if (!box || !card) return;
+  const lv = S.lv && S.lv.n === +box.dataset.n ? S.lv : null;
+  const meta = $("#livemeta"); if (meta) meta.textContent = liveCount(lv);
+  const word = $("#liveword"); if (word) word.textContent = liveWord(card.dataset.kind, lv);
+  card.classList.toggle("replying", !!(lv && lv.reply));
+  if (lv && lv.text) { const wt = $("#swait"); if (wt) wt.remove(); }
+  if (lv && !S.pump) S.pump = requestAnimationFrame(streamPump);
+}
+// after a re-render: the box where the reader left it (at the end of the text, unless scrolled up), and the card of the
+// step in flight brought on screen when the reader was following it
+function streamWire(finished, following) {
+  const box = $("#stream"), card = $("#livecard");
+  if (!box || !card) return;
+  if (S.follow !== false) box.scrollTop = box.scrollHeight;
+  box.onscroll = () => { const end = box.scrollTop + box.clientHeight >= box.scrollHeight - 28; S.follow = end; const b = $("#lfollow"); if (b) b.hidden = end; };
+  const b = $("#lfollow"); if (b) b.onclick = () => { S.follow = true; box.scrollTop = box.scrollHeight; b.hidden = true; };
+  if (S.lv && !S.pump) S.pump = requestAnimationFrame(streamPump);
+  if (!finished && following) {
+    const r = card.getBoundingClientRect(), comp = $("#composer"), floor = window.innerHeight - ((comp && comp.offsetHeight) || 0) - 8;
+    if (r.top < 110 || r.bottom > floor) window.scrollTo({top: Math.max(0, window.scrollY + r.top - 124)});
+  }
+}
 function leadList(sents, next) {
   if (sents.length > 2 || !/:$/.test(sents[sents.length - 1] || "") || !next) return "";
   const items = next.split(/\n(?=\s*(?:[-*]|\d+[.)])\s)/).filter(x => /^\s*(?:[-*]|\d+[.)])\s/.test(x));
@@ -3837,39 +4062,27 @@ function leadList(sents, next) {
 function mainPane(j, m, res, finished, calls) {
   const w = m.well && !m.well.error ? m.well : null;
   if (w) S.wellData = w;
+  const steps = stepsOf(j, m, res, finished);
   const ans = finished && j.answer ? answerSections(j.answer) : null;
   const keyIdx = ans ? Math.max(0, ans.secs.findIndex(s => /^answer\b/i.test(s.head))) : -1;
   const keySec = ans && ans.secs[keyIdx];
-  // the zones the answer names most
-  const counts = new Map();
-  if (keySec) for (const mm of keySec.body.matchAll(/\bZ\d{1,3}\b/g)) counts.set(mm[0], (counts.get(mm[0]) || 0) + 1);
-  const key = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([z]) => z);
-  // the questions asked so far in this conversation (none above a first question)
+  const named = new Map();                                   // the zones the answer names most: marked on the well's logs
+  if (keySec) for (const mm of keySec.body.matchAll(/\bZ\d{1,3}\b/g)) named.set(mm[0], (named.get(mm[0]) || 0) + 1);
+  if (keySec) for (const [name, id] of zoneNames(w)) { const n = (keySec.body.match(nameRe(name)) || []).length; if (n) named.set(id, (named.get(id) || 0) + n); }
+  S.keyZones = [...named].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([z]) => z);
+  const cards = feedHtml(steps, j, m, res, finished, calls);
+  const box = S.logs && w ? logsBox() : null;                // the logs beside the conversation: a column of the page
+  const cols = box && !box.over ? ` style="grid-template-columns:${box.rail ? "minmax(240px, 284px) " : ""}minmax(0, 1fr) ${box.w}px"` : "";
+  const shell = feed => `<div class="rv${cols ? ` withlogs${box.rail ? " threecol" : ""}` : ""}"${cols}>${railHtml(steps, j, finished)}<div class="feed">${feed}</div>${box ? logsPanel(m) : ""}</div>`;
+  // while it runs: the steps as they happen, the one in flight with its reasoning as it arrives
+  if (!finished) return shell(cards);
+  if (j.status !== "done" && !j.answer) return shell(cards + errorBox(j, j.result));
   let html = "";
-  // 1. the well: its logs, the zone and lithology tables folded
-  if (w) {
-    const iv = res && res.interval;
-    html += `<section class="chap"><h2 class="ch2">The well</h2><p class="lede2"><b>${esc((iv && iv.name) || "The interval")}</b>, ${esc(fmtD(w.top))}–${esc(fmtD(w.base))} ${esc(w.unit)}, interpreted by <span style="color:var(--pp);font-weight:600">Petrophys</span>:
-      ${w.zones.length} ${esc(zoneWord(w, w.zones.length))}${(() => { const L = lithOf(w); return L.source === "lithology log" ? ` from the LAS's lithology log ${esc(L.curve)}` : L.source === "mineral solver" ? ` from Petrophys's mineral solver (${esc(L.domain)} domain)` : L.source === "shale-volume bands" ? " from shale-volume bands (no lithology log, none solved)" : res ? ` ${esc(res.lithology && res.lithology.source === "lithology log" ? `from the lithology log ${res.lithology.curve}` : res.lithology && res.lithology.source === "shale-volume bands" ? "from shale-volume bands (the well has no lithology log)" : "")}` : ""; })()}.${key.length ? ` The answer centres on <b>${key.join(", ")}</b>, marked below.` : ""}</p>
-      ${plotHtml(w, {p: "sp", H: Math.round(440 * plotZoom("sp")), frame: 440, width: Math.min((($("#run") && $("#run").clientWidth) || 1000) - 2, 1100), key,
-        only: ["Gamma ray", "Resistivity", "Density · neutron", "Shale volume", "Porosity", "Water saturation", "Permeability"], flags: w.flags.map(f => f.name).filter(f => /PAY|RES/.test(f)).slice(0, 2)})}
-      ${madeHtml(w, j)}${lithPromptHtml(w, j, finished)}
-      ${(() => { const zt = !!S.det["w:zt"], lt = !!S.det["w:lt"], nz = w.zones.length, nl = lithSummary(w).length, zw = zoneWord(w, 2);
-        return `<div class="wtogs"><button class="wtog${zt ? " on" : ""}" data-more="w:zt"><span class="chev"${zt ? ' style="transform:rotate(90deg)"' : ""}>▶</span>${esc(zw.charAt(0).toUpperCase() + zw.slice(1))} · ${nz}</button>
-          <button class="wtog${lt ? " on" : ""}" data-more="w:lt"><span class="chev"${lt ? ' style="transform:rotate(90deg)"' : ""}>▶</span>Lithology · ${nl} type${nl === 1 ? "" : "s"}</button>
-          <span class="grow"></span><button class="morebtn" data-goto="well">All the logs →</button></div>
-          ${lt ? `<div style="margin-top:10px">${lithTable(w)}</div>` : ""}
-          ${zt ? `<div style="margin-top:10px">${zoneTable(w, key, {flags: w.flags.map(f => f.name).filter(f => /PAY/.test(f))})}</div>
-            <div class="wnote">Zone values are plain means of each zone's samples (permeability: the median), for orientation.</div>` : ""}`; })()}</section>`;
-  } else if (!finished && m.phase.interpreting) html += `<section class="chap"><h2 class="ch2">The well</h2><div class="thinking"><span class="spin"></span>Petrophys is interpreting the well; its logs appear here.</div></section>`;
-  // 2. the work: each model call, with the last lines of its reasoning (folded once the answer is in)
-  html += workHtml(j, m, finished, res, calls);
-  // 3. the answer (or the question back to the user)
-  if (finished && j.status !== "done" && !j.answer) return html + errorBox(j, j.result);
-  const asked = finished && res && res.ask;
+  // 1. the answer (or the question back to the user)
+  const asked = res && res.ask;
   if (asked) html += askCard(j, res);
   else if (keySec) {
-    const paras = keySec.body.trim().split(/\n\s*\n/);
+    const paras = leadParas(keySec.body);                     // a heading or a rule before the answer's first words: the words lead
     const ck = checkerState(res), unresolved = res && res.status === "unresolved_numbers";
     // sentences end at . ! or ? before a space and a capital (a decimal point never ends one)
     const sents = paras[0].replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+(?=[A-Z(*])/);
@@ -3877,32 +4090,20 @@ function mainPane(j, m, res, finished, calls) {
     const lead = sents.slice(0, 2).join(" ") + leadList(sents, paras[1]);
     html += `<section class="hero"><div class="hl">The answer</div>${notesHtml(res)}<div class="prose lead">${md(lead, {nums: true})}</div>
       ${more ? `<button class="link" data-jump="full">Read the whole answer ↓</button>` : ""}
-      ${res ? `<div class="heromt"><span class="stat"><b>${res.claims.length}</b>findings</span>${res.claims.length ? `<span class="gbwrap">${gradeBar(res.claims)}</span>` : ""}<span class="stat"><b>${res.opened.length}</b>computed results</span>
+      ${res ? `<div class="heromt"><button class="stat statlink" data-jump="found" title="What it found"><b>${res.claims.length}</b>findings</button>${res.claims.length ? `<span class="gbwrap">${gradeBar(res.claims)}</span>` : ""}<span class="stat"><b>${res.opened.length}</b>computed results</span>
         <span class="chk ${unresolved || !ck.clean ? "warn" : ""}">${unresolved || !ck.clean ? MINI.warn : MINI.ok}${unresolved ? "A number in the answer is in no computed result" : ck.clean ? "Every number traced to a computed result" : "The checker's last findings stand"}</span></div>` : ""}</section>`;
   }
-  // the answer's figures, under the answer: drawn by Petrophys from the results the answer rests on
+  // 2. what it found: the findings the answer rests on, one list
+  if (!asked) html += foundHtml(res, w);
+  // 3. how it got here: the steps, each a card that opens to what it did and what it learned
+  html += `<section class="chap" id="steps"><h2 class="ch2">How it got here</h2>${howLine(m, res)}<div class="feed" style="margin-top:12px">${cards}</div></section>`;
+  // the answer's figures: drawn by Petrophys from the results the answer rests on
   const figs = asked ? "" : figuresHtml(j, res);
   if (figs) html += `<section class="chap" id="figures"><h2 class="ch2">Figures</h2>
     <p class="lede2">Drawn by <span style="color:var(--pp);font-weight:600">Petrophys</span> from the computed results this answer rests on.</p>${figs}</section>`;
   // how it was computed: the answer's path back to the measured logs, through the Petrophys steps
-  if (finished && j.status === "done" && j.answer && !asked) html += lineageHtml(j);
-  // 4. how the answer was reached
-  const step1 = m.calls.find(c => c.type === "step" && c.number === 1 && c.reply && c.reply.points);
-  const points = (res && res.points && res.points.length ? res.points : null) || (step1 && step1.reply.points) || [];
-  const claims = res ? res.claims : liveFindings(m);
-  if (points.length || claims.length) {
-    html += `<section class="chap"><h2 class="ch2">How the answer was reached</h2>
-      <p class="lede2">The model split the question into ${points.length || "its"} part${points.length === 1 ? "" : "s"} and settled each from results Petrophys computed. Each finding shows the zone values it rests on and how sure it is.</p>`;
-    const byPoint = new Map(points.map((_, i) => [i + 1, []]));
-    for (const c of claims) { const k = c.point || 1; if (!byPoint.has(k)) byPoint.set(k, []); byPoint.get(k).push(c); }
-    for (const [k, cs] of byPoint) {
-      const shown = new Set();
-      html += `<article class="part"><div class="phead"><span class="pnum">${k}</span><h3>${inline(String(points[k - 1] || `Part ${k}`).replace(/^\s*\d+[.)]\s*/, ""))}</h3></div>
-        ${cs.length ? cs.map(c => finding(c, w, calls, m, shown)).join("") : `<div class="subtle" style="padding:4px 0 6px 40px">${finished ? "No finding for this part." : "Not settled yet."}</div>`}</article>`;
-    }
-    html += `</section>`;
-  }
-  // 5. what limits it, and the whole answer
+  if (j.status === "done" && j.answer && !asked) html += lineageHtml(j);
+  // 4. what limits it, and the whole answer
   if (ans) {
     const lim = ans.secs.findIndex((s, i) => i !== keyIdx && /limit|caveat|uncertain|data quality|trust/i.test(s.head));
     if (lim >= 0) html += `<section class="chap"><h2 class="ch2">What limits this answer</h2><div class="limits prose">${md(ans.secs[lim].body.replace(/\n\s*\|[\s\S]*$/, ""), {nums: true})}</div></section>`;
@@ -3910,7 +4111,7 @@ function mainPane(j, m, res, finished, calls) {
     html += `<section class="chap" id="full"><div class="row" style="align-items:baseline"><h2 class="ch2" style="margin:0">The whole written answer</h2><span class="grow"></span>
       ${folds.length ? `<button class="link fix" data-foldall="${folds.join(",")}" data-open="1">Open every section</button>` : ""}<button class="btn small fix" id="copyans">Copy</button></div>
       ${ans.title ? `<div class="anstitle" style="margin-top:10px">${inline(ans.title)}</div>` : ""}
-      <div class="hintline" style="margin-top:6px">Click a <span class="numref">number</span> to see the results that show it, a <span class="zone">Z1</span> zone to find it on the logs.</div>` +
+      <div class="hintline" style="margin-top:6px">Click a <span class="numref">number</span> to see the results that show it, ${w && w.zones && w.zones.length ? `${zoneWords(w).a}, such as <span class="zone${zoneKind(w) === "user" ? " named" : ""}">${esc(zoneLabel(w.zones[0], w))}</span>,` : "a lithology zone"} to find it on the logs.</div>` +
       ans.secs.map((s, i) => {
         const k = `as-${i}`, fold = folds.includes(k), open = !fold || !!S.det[k];
         return `<section class="asec${i === keyIdx ? " key" : ""}${open ? "" : " folded"}" id="as-${i}">${s.head ? `<h2 class="ah"${fold ? ` data-secfold="${k}" style="cursor:pointer"` : ""}>${inline(s.head)}${fold ? `<span class="chev"${open ? ' style="transform:rotate(90deg)"' : ""}>▶</span>` : ""}</h2>` : ""}
@@ -3923,8 +4124,8 @@ function mainPane(j, m, res, finished, calls) {
       <textarea id="ratenote" placeholder="What was right or wrong (optional)">${esc(r.note || "")}</textarea>
       <div class="row" style="margin-top:10px"><button class="btn fix" id="ratesave">Save verdict</button><span class="hint" id="ratemsg" style="margin:0">${r.rated ? `Saved ${esc(r.rated)}` : ""}</span></div></div>`;
   }
-  if (finished && j.status !== "done") html += errorBox(j, j.result);
-  return html;
+  if (j.status !== "done") html += errorBox(j, j.result);
+  return shell(html);
 }
 
 // ---------- details ----------
@@ -3934,14 +4135,15 @@ function detailsPane(j, res, m) {
   if (res) {
     const u = res.usage || {};
     html += `<div class="tiles">${[["status", res.status], ["steps", res.steps.length], ["model calls", u.calls], ["prompt tokens", fmtN(u.prompt_tokens)], ["output tokens", fmtN(u.completion_tokens)], ["model time", fmtS(u.seconds)], ["run time", fmtS(j.elapsed)], ["results opened", res.opened.length]].map(([l, v]) => `<div class="tile"><div class="tv">${esc(v)}</div><div class="tl2">${l}</div></div>`).join("")}</div>`;
-    const chosen = (j.inputs || {}).interpretation || {};
+    const chosen = (j.inputs || {}).interpretation || {}, ZD = zoneWords(S.wellData);
     html += `<h3 class="sec">Interpretation settings</h3><div class="card"><div class="cb">${Object.keys(chosen).length
       ? `<div class="kv">${Object.entries(chosen).map(([k, v]) => `<span class="l">${esc(k)}</span><span class="v">${esc(Array.isArray(v) ? v.join(" / ") : v)}${k === "zone_min_thickness_m" ? " m" : ""}</span>`).join("")}</div><div class="subtle" style="margin-top:6px">Set by the user before Petrophys interpreted the well; every other setting kept its default.</div>`
       : `<span class="subtle">Petrophys defaults: no setting was changed.</span>`}</div></div>`;
     html += `<h3 class="sec">The interval</h3><div class="card"><div class="cb"><div class="kv"><span class="l">interval</span><span class="v">${intervalText(res.interval)}</span>
-      <span class="l">zones</span><span class="v">${esc(lithText(res.lithology))}</span>
+      <span class="l">${esc(ZD.user ? "zones" : ZD.many)}</span><span class="v">${ZD.user ? `yours${esc(zonesFile(S.wellData))}; the lithology zones under them: ` : ""}${esc(lithText(res.lithology))}</span>
       ${res.question_sent ? `<span class="l">sent as</span><span class="v">${esc(res.question_sent)}</span>` : ""}</div>
-      ${res.zones.length ? table(["Zone", "Lithology", "Top", "Base"], res.zones.map(z => [z.zone, z.lithology, fmtD(z.top), fmtD(z.base)])) : ""}</div></div>`;
+      ${res.zones.length ? (ZD.user ? table(["Your zone", "Id", "Top", "Base"], res.zones.map(z => [z.name || z.lithology, z.zone, fmtD(z.top), fmtD(z.base)]))
+        : table([cap(ZD.one), "Lithology", "Top", "Base"], res.zones.map(z => [z.zone, z.lithology, fmtD(z.top), fmtD(z.base)]))) : ""}</div></div>`;
     html += `<h3 class="sec">The question as read</h3><div class="card"><div class="cb"><div class="kv"><span class="l">topics</span><span class="v">${topicsHtml(res.read && res.read.topics)}</span>
       ${res.read && res.read.named && res.read.named.length ? `<span class="l">named</span><span class="v">${res.read.named.map(esc).join(" · ")}</span>` : ""}
       ${res.read && res.read.depth ? `<span class="l">read as</span><span class="v">${esc(routeText(res.route || res.read.depth))}</span>` : ""}
@@ -3969,6 +4171,7 @@ function detailsPane(j, res, m) {
 function lithText(l) {
   if (!l) return "";
   if (l.source === "lithology log") return `from the lithology log ${l.curve} (${l.how})`;
+  if (l.source === "mineral solver") return `no lithology log: from the lithology Petrophys's mineral solver gave (${l.curve}, ${l.domain} domain)`;
   if (l.source === "shale-volume bands") return `no lithology log: shale-volume bands (VCL below ${l.bands[0]}, ${l.bands[0]}–${l.bands[1]}, above ${l.bands[1]})`;
   return "no lithology log and no shale volume: not zoned by lithology";
 }
@@ -3979,7 +4182,7 @@ function emptyPage() {
   $("#run").innerHTML = `<div class="empty start"><h2>Ask a well a question</h2><div>Choose a well and its interval, then ask in your own words. Every next question continues the conversation.</div>
     <div class="startbox" id="startwell"></div>
     <div class="ppnote"><img src="/img/petrophys_mark.png" alt=""><div><b>Petrophys interprets every well with its default dynamic workflow</b>: shale volume, porosity, lithology (its mineral solver, where the LAS has no lithology log), water saturation, permeability and net pay. To change how, open <button class="link" id="startsettings">Interpretation settings</button> before you ask: the lithology domain, the shale-volume method, Archie's a, m and n, the cutoffs, the zone rule.</div></div>
-    <div class="flow3"><div><b>Petrophys interprets</b><span>the well: logs, zones, the record</span></div><i>→</i><div><b>The model investigates</b><span>step by step, citing every result</span></div><i>→</i><div><b>Code checks</b><span>every number against the results</span></div><i>→</i><div><b>You audit</b><span>the answer, its claims and the logs</span></div></div>
+    <div class="flow3"><div><b>Petrophys interprets</b><span>the well: logs, lithology zones, the record</span></div><i>→</i><div><b>The model investigates</b><span>step by step, citing every result</span></div><i>→</i><div><b>Code checks</b><span>every number against the results</span></div><i>→</i><div><b>You audit</b><span>the answer, its claims and the logs</span></div></div>
     <div class="tagline"><span class="pp"><img src="/img/petrophys_mark.png" alt=""><b>Petrophys</b>&nbsp;calculates</span><span class="sep">·</span><span><b>PetroHarness</b> investigates and records</span><span class="sep">·</span><span><b>${esc((S.cfg && S.cfg.label) || "The model")}</b> interprets</span></div></div>`;
   const ss = $("#startsettings"); if (ss) ss.onclick = () => interpOpen();
   startRender();

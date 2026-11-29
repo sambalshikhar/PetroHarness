@@ -245,15 +245,15 @@ card, follow the recipes in [Extending](https://welllogbench.com/petroharness/do
 One question on GeoLink well 30/6-5, Brent Group, from the first page to an answer you can check. The same tour,
 screen by screen: [A tour in pictures](https://welllogbench.com/petroharness/docs/tour.html).
 
-<img src="https://raw.githubusercontent.com/sambalshikhar/PetroHarness/main/docs/images/ui-30_6-5-brent-answer.png" alt="The answer in the web UI: the answer in brief, its five findings by confidence, the fourteen computed results they rest on, and the checker's outcome, every number traced to a computed result" width="100%">
+<img src="https://raw.githubusercontent.com/sambalshikhar/PetroHarness/main/docs/images/ui-30_6-5-brent-answer.png" alt="The answer in the web UI: the steps on the left, then the answer in brief, its twelve findings by confidence, the eight computed results they rest on, and the checker's outcome, every number traced to a computed result" width="100%">
 
 **The answer.** Conclusion first, then its findings by confidence, the computed results they rest on, and the
 checker's outcome.
 
-<img src="https://raw.githubusercontent.com/sambalshikhar/PetroHarness/main/docs/images/ui-30_6-5-brent-lineage.png" alt="How it was computed: a click on 0.1988 lights its path from the measured logs, through the Petrophys steps with their methods and parameters, to the results the model opened, the finding that cites them and the answer" width="100%">
+<img src="https://raw.githubusercontent.com/sambalshikhar/PetroHarness/main/docs/images/ui-30_6-5-brent-lineage.png" alt="How it was computed: a click on 0.1988 lights its path from the measured logs, through the Petrophys steps with their methods and parameters, to the result the model opened, the findings that cite it and the answer" width="100%">
 
 **Every number, traced.** A click on 0.1988 v/v lights its path: the measured logs, the Petrophys steps that computed
-the curve, the two results that show it, the finding that cites them and the answer.
+the curve, the result that shows it, the two findings that cite it and the answer.
 
 <sub>Data: GeoLink, CC BY-SA 4.0.</sub>
 

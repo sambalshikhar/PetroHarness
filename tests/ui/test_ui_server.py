@@ -216,6 +216,10 @@ def test_config(ui):
     status, cfg = c.json("/api/config")
     assert status == 200 and cfg["workers"] == 1 and cfg["endpoints"] == [] and cfg["max_steps"] >= 1
     assert "porosity" in cfg["topics"] and isinstance(cfg["profiles"], list)
+    # what each tool does, in the opening words of the description the model reads: the page says a lookup in them
+    about = cfg["tool_about"]
+    assert set(about) == set(cfg["verbs"]) and all(v and len(v) <= 90 and not v.endswith((":", ".", ";")) for v in about.values())
+    assert about["runs"] == "Where a condition holds, zone by zone"
 
 
 def test_upload_a_las_and_read_its_header(ui):
@@ -757,7 +761,9 @@ def test_a_job_shows_its_call_in_flight_only_while_it_runs():
     job = A.Job("j1", {"question": "q"}, {})
     assert "live" not in job.view()
     job.set_live({"n": 3, "thinking": "First PHIE."})
-    assert job.view()["live"] == {"n": 3, "thinking": "First PHIE."}
+    assert job.view()["live"] == {"n": 3, "thinking": "First PHIE.", "from": 0}
+    assert job.view(live_from=6, live_call=3)["live"] == {"n": 3, "thinking": "PHIE.", "from": 6}     # from where the page stopped
+    assert job.view(live_from=6, live_call=2)["live"]["thinking"] == "First PHIE."                     # it had another call
     job.set_live({})
     assert "live" not in job.view()
     job.set_live({"n": 4, "thinking": "x"})
@@ -765,47 +771,161 @@ def test_a_job_shows_its_call_in_flight_only_while_it_runs():
     assert "live" not in job.view() and "live" not in job.record()
 
 
-def test_a_step_shows_what_it_produced_and_its_reasoning_in_both_views():
-    """The Interpretation page's work lines and the Investigation log's cards build a step from the same parts (what it
-    looked at, the results it opened, the findings it added or revised), and each adds the call's reasoning."""
+def test_a_run_is_a_list_of_its_steps_beside_a_feed_of_their_cards():
+    """The run's page: the steps in a list (the well's interpretation, the reading of the question, each step of the
+    investigation, the agreeing of the findings, the writing, the checker's rounds, the check), numbered in the order
+    they happened, beside a card for each. A step's card says what it was trying to find out, what it did, what it
+    learned and what it left open, and gives its reasoning on a click. There is one such view: no second tab retells it."""
     page = (U.STATIC / "index.html").read_text()
-    stage = _js_function(page, "stepStage")
-    for part in ('"Points to settle"', '"Looked at"', '"Results"', "claimsWord", '"Harness notes"'):
-        assert part in stage
-    work, story = _js_function(page, "workHtml"), _js_function(page, "storyPane")
-    assert "workParts(c, m, res, calls, finished)" in work and '["Reasoning", th]' in work
-    parts = _js_function(page, "workParts")
-    assert 'stepStage(c.number, m, res, calls, finished, "Findings")' in parts and "checkerFound(round)" in parts
-    assert 'stepStage(k, m, res, calls, finished, "Claims")' in story and "thinkPart(st.main)" in story
-    assert story.count('["Reasoning", ') >= 5          # the read, each step, the settle step, the writer, each repair
-    assert "workHtml(j, m, finished, res, calls)" in _js_function(page, "mainPane")
-    assert "All of its reasoning" in _js_function(page, "thinkPart")
+    main = _js_function(page, "mainPane")
+    for call in ("stepsOf(j, m, res, finished)", "railHtml(steps, j, finished)", "feedHtml(steps, j, m, res, finished, calls)", "howLine(m, res)"):
+        assert call in main, call
+    steps = _js_function(page, "stepsOf")
+    assert "s.no = ++no" in steps and 'key = c.type === "step" ? `step-${c.number}` : c.type' in steps        # a step's calls together, numbered as they come
+    for words in ('"Well interpreted"', '"Read the question"', '"Agreed the findings"', '"Wrote the answer"', '"Fixed what the checker flagged"',
+                  '"Every number checked"', '"Check every number"'):
+        assert words in steps, words
+    assert "learnedWords(s.edits)" in steps and "thing${a === 1" in _js_function(page, "learnedWords")       # counts in words, never a bare +4
+    assert '"Trying to find out"' in _js_function(page, "openCard")
+    body = _js_function(page, "stepBody")
+    for label in ("What it did", "What it learned", "Then it looked up", "Still open after this step"):
+        assert label in body, label
+    assert "its reasoning" in _js_function(page, "footOf") and "r.thinking" in _js_function(page, "footOf")
+    assert "data-step=" in _js_function(page, "railHtml") and "[data-step]" in _js_function(page, "wire")       # a step in the list opens its card
+    well = _js_function(page, "wellBody")                      # the well's logs: in the conversation, in its card, which stands open
+    assert 'plotHtml(w, {p: "sp"' in well and "lithPromptHtml(w, j, finished)" in well
+    assert 'if (s.kind === "well") return s.state === "done";' in _js_function(page, "cardOpen")
+    assert "Investigation log" not in page and "storyPane" not in page and "workHtml" not in page
 
 
-def test_the_reasoning_lines_shown_skip_the_ones_that_only_announce_the_reply():
-    """thinkTail drops a line that says nothing about the well (the model announcing its reply) and keeps the rest."""
+def test_a_finding_leads_with_what_it_means():
+    """A step's findings lead with the plainer of the model's two texts (what it found, what that means: the one with
+    fewer digits for its length), its words before a colon as the headline; the rest, the numbers behind it and what
+    could change it open on a click; each says whether it is new, updated or dropped and how sure the model is."""
+    page = (U.STATIC / "index.html").read_text()
+    learned = _js_function(page, "learnedHtml")
+    assert "leadOf(e.text, e.means)" in learned
+    for words in ('"What could change it"', 'add: "New"', 'revise: "Updated"', 'drop: "Dropped"', "CONF[e.grade]"):
+        assert words in learned, words
+    lead = _js_function(page, "leadOf")
+    assert "dens(a) <= dens(first)" in lead                                         # the plainer text leads
+    for words in ('"The numbers"', '"In full"', '"What it means"'):                  # nothing is dropped: the other text is the detail
+        assert words in lead, words
+
+
+def test_a_finding_or_a_zone_opens_the_logs_beside_the_conversation():
+    """A zone named in the text, or a finding's "Show on the logs", opens the well's logs in a panel beside the
+    conversation with those zones marked; the panel is a column of the run's page that stays on screen, the reader's
+    place is kept, and the finding whose zones are marked says so."""
+    page = (U.STATIC / "index.html").read_text()
+    show = _js_function(page, "showOnLogs")
+    assert "keepPlace(from, () => {" in show and "S.logs = true" in show and 'scrollToZone("lp", known[0])' in show
+    assert "w.zones.filter(z => zones.includes(z.zone))" in show                    # only zones the well has
+    panel = _js_function(page, "logsPanel")
+    assert 'p: "lp"' in panel and "key: S.selZones || key, strong: !!S.selZones" in panel
+    assert "data-clearsel=" in panel and "data-logsclose=" in panel and "LOGS_TRACKS.slice(0, n)" in panel
+    main = _js_function(page, "mainPane")
+    assert "${box ? logsPanel(m) : \"\"}" in main and "withlogs" in main            # a column of the run's page
+    assert ".logsp { position: fixed;" in page and '<div class="logscol">${panel}</div>' in panel   # on screen while the findings scroll
+    assert "data-onlogs=" in _js_function(page, "learnedHtml") and "data-onlogs=" in _js_function(page, "foundHtml")
+    assert '"On the logs now"' in _js_function(page, "learnedHtml")
+    well = _js_function(page, "wellBody")
+    assert "The logs are open beside the conversation." in well and 'p: "sp"' in well   # one plot at a time
+    wire = _js_function(page, "wire")
+    assert 'S.tab === "main" && showOnLogs([x.dataset.z]' in wire                   # a zone named in the text
+    assert "[data-onlogs]" in wire and "[data-logsclose]" in wire and "[data-clearsel]" in wire
+    assert '["wp", "sp", "lp"]' in _js_function(page, "wireWell")
+    assert "selFrom: null, logs: false" in _js_function(page, "resetRun")             # another run starts with the panel closed
+
+
+def test_a_lookup_is_a_line_in_plain_words():
+    """A step's lookups are lines that say what each one is, in the toolset's words for the tool, then what it was asked
+    of; names with underscores read as words and a long list of zones as its runs; a step with no stated goal is titled
+    by what it did."""
+    page = (U.STATIC / "index.html").read_text()
+    row = _js_function(page, "lookRow")
+    assert "a.about || a.g" in row and 'class="lk-a"' in row
+    act = _js_function(page, "action")
+    assert "tool_about" in act and "LEDGER_ABOUT[m[1]]" in act and "plainName(label)" in act
+    assert "s.acts.map(a => lookRow(a))" in _js_function(page, "stepBody")
+    assert "zoneList(zs)" in _js_function(page, "argText")            # ids as their runs, or the user's names for them
+    assert "didWords(s.acts)" in _js_function(page, "stepsOf") and "Asked for ${clip(" not in page
+    assert "it held" in _js_function(page, "didWords")
+
+
+def test_the_page_says_which_zones_they_are():
+    """Petrophys's zones are lithology zones (shale-volume zones where the well has no lithology) and are called so
+    wherever the page names them; a zones file of the user's frames the interval in their place, and then the page says
+    "your zones" and calls each by the user's name: on the plot, in the tables and bars, in a step's lookups, in what is
+    marked on the logs. A text that names a user's zone links to the logs as an id does."""
+    page = (U.STATIC / "index.html").read_text()
+    kind = _js_function(page, "zoneKind")
+    assert 'r.user ? "user"' in kind and '"shale-volume bands" ? "shale" : "lithology"' in kind
+    words = _js_function(page, "zoneWords")
+    for said in ('lithology: "lithology zone"', 'shale: "shale-volume zone"', 'user: "your zone"', '"one of your zones"', "`your ${n} zones`"):
+        assert said in words, said
+    # the page's own sentences no longer say a bare "zone" for them
+    for bare in ("outside the zones", ">The zones<", "click a zone", "Zone values", "How the zones were made", "<th>Zone</th>",
+                 "by zone${", "logs, zones", '"Zone", "Lithology"', "any zone (0%)", "in every zone"):
+        assert bare not in page, bare
+    # a user's zone goes by its name where the page labels it
+    assert "z.name || z.lithology || z.zone" in _js_function(page, "zoneLabel")
+    for fn in ("plotHtml", "zoneTable", "zoneBars", "zoneStrip", "lvDraw"):
+        assert "zoneLabel(z, " in _js_function(page, fn), fn
+    assert "zoneList(sel, w)" in _js_function(page, "logsPanel") and "kind(sel)" in _js_function(page, "logsPanel")
+    assert "<th>Your zone</th>" in _js_function(page, "zoneTable")
+    # and a text that names it links to the logs: the names are part of what the text's chips and buttons look for
+    assert "zoneNames()" in _js_function(page, "hlRe") and "hlRe.ids.get(" in _js_function(page, "hl")
+    assert "zoneNames()" in _js_function(page, "zonesIn") and "nameRe(name).test(t)" in _js_function(page, "zonesIn")
+    # under a user's zones the lithology summary counts the lithology column's runs, never the user's names
+    assert 'zoneKind(w) === "user" ? (w.lithology || []).map(' in _js_function(page, "lithSummary")
+    assert 'l.source === "mineral solver"' in _js_function(page, "lithText")      # a solved lithology is said as one
+
+
+def test_the_findings_are_one_list_from_1_to_n_after_the_answer():
+    """A finished run shows the answer, then what it found as one list numbered 1 to N (never the model's own ids, which
+    have gaps), then how it got there. A finding leads with what it means; its numbers, what could change it and the
+    values of the zones it names open on a click."""
+    page = (U.STATIC / "index.html").read_text()
+    found = _js_function(page, "foundHtml")
+    assert '<span class="ln">${i + 1}</span>' in found and "leadOf(c.text, c.means)" in found
+    assert '"What could change it"' in found and "`Values by ${Z.one}`" in found and '"Values in your zones"' in found
+    assert "zoneBars(only, cv, hl)" in found and "chart && curves.length" in found      # the zone values: on a click only
+    main = _js_function(page, "mainPane")
+    assert main.index('<section class="hero">') < main.index("foundHtml(res, w)") < main.index('id="steps"') < main.index('id="full"')
+    assert "How the answer was reached" not in page and "\nfunction finding(" not in page
+    lead = _js_function(page, "leadParas")                      # a heading, a bold label or a rule (---) before the
+    assert "paras.shift()" in lead and "|-{3,}|" in lead        # answer's first words does not lead: in the answer box
+    assert "leadParas(keySec.body)" in main and "leadParas(k.body)[0]" in _js_function(page, "gist")      # and in an earlier question's box
+    assert "a rule alone (---) says nothing" in _js_function(page, "answerSections")
+
+
+def test_the_step_in_flight_shows_its_reasoning_as_it_arrives():
+    """The page asks for the call in flight's reasoning from where it stopped reading and adds what comes to what it has,
+    so the reader sees the whole of it, in order; the box follows the text until the reader scrolls up, and the card
+    of the step in flight is kept on screen for a reader who has it there."""
+    page = (U.STATIC / "index.html").read_text()
+    tick = _js_function(page, "tick")
+    assert "live_from=${lv ? lv.base + lv.text.length : 0}" in tick and "live_call=${lv.n}" in tick and "takeLive(j.live)" in tick
+    take = _js_function(page, "takeLive")
+    assert "if (from === at) lv.text += got;" in take and "lv.n !== l.n" in take             # the next piece; a new call starts again
+    card = _js_function(page, "liveCard")
+    assert 'id="stream"' in card and 'id="streamtext"' in card and "Jump to the latest" in card
+    assert "out.append(lv.text.slice(lv.shown, lv.shown + take))" in _js_function(page, "streamPump")     # added to the text on screen, never redrawn
+    wire = _js_function(page, "streamWire")
+    assert "S.follow = end" in wire and "window.scrollTo" in wire
+    assert "streamWire(finished, following)" in _js_function(page, "render")
+
+
+def test_a_dropped_finding_does_not_take_the_drop_zones_box():
+    """A finding's row carries the class of its operation as op-add, op-revise or op-drop: `drop` alone is the class of
+    the start page's drop zone, whose border and padding a dropped finding must not take."""
     import re
     page = (U.STATIC / "index.html").read_text()
-    src = re.search(r"^const THINK_SKIP = /(.+)/i;$", page, re.M).group(1)
-    skip = re.compile(src, re.I)
-    for line in ("Let me write the JSON.", "Let me reply with JSON.", "Now write JSON.", "Now the JSON.", "Reply JSON only.", "I'll output the reply.",
-                 "Only JSON.", "Final answer:", "[… 5,201 characters left out …]"):
-        assert skip.search(line), line
-    for line in ("Now Z8 has the highest RQI, 0.3352 um.", "Reply: the Brent Group holds 20 zones.", "JSON keys: focus, edits, next.",
-                 "- C4: revise cite: EXCELLENT_RESERVOIR 35.6% is in E6."):
-        assert not skip.search(line), line
-
-
-def test_a_dropped_finding_keeps_its_small_badge():
-    """The badge of a finding edit (+, ~, −) carries the class of its operation, and "drop" is also the class of the
-    start page's drop zone: the badge's own rule resets the box that class gives (its border and padding)."""
-    import re
-    page = (U.STATIC / "index.html").read_text()
-    badge = re.search(r"^\.cl \.o \{([^}]*)\}", page, re.M).group(1)
     zone = re.search(r"^\.drop \{([^}]*)\}", page, re.M).group(1)
     assert "padding:" in zone and "border:" in zone                 # what the drop zone sets
-    assert "padding: 0;" in badge and "border: 0;" in badge and "width: 18px" in badge
-    assert '<span class="o ${esc(e.op)}">' in _js_function(page, "claimEdits")
+    assert 'class="learn op-${esc(e.op)}${shown' in _js_function(page, "learnedHtml")
+    assert ".learn.op-drop .ln {" in page and ".learn.drop" not in page
 
 
 def test_an_opening_that_introduces_a_list_is_shown_with_its_items():

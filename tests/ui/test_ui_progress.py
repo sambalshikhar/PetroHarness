@@ -139,14 +139,56 @@ def test_a_call_in_flight_goes_to_live_as_it_streams(monkeypatch):
     assert all(e["kind"] != "live" for e in events)                                       # not an event: never saved
 
 
-def test_live_keeps_the_last_of_a_long_reasoning_and_is_cleared_after_a_failure(monkeypatch):
+def test_live_keeps_the_whole_reasoning_and_is_cleared_after_a_failure(monkeypatch):
     monkeypatch.setattr(P, "LIVE_EVERY", 0.0)
     live = []
     inner = Streamer([("reasoning", "a" * (P.LIVE_CHARS + 50) + "END")], fail=TimeoutError("no answer"))
     with pytest.raises(TimeoutError):
         P.Observed(inner, [].append, live=live.append).chat("writer", [{"role": "user", "content": "x"}], Usage(), 10)
-    assert len(live[0]["thinking"]) == P.LIVE_CHARS and live[0]["thinking"].endswith("END")
+    assert live[0]["thinking"] == "a" * (P.LIVE_CHARS + 50) + "END" and live[0]["thinking_chars"] == P.LIVE_CHARS + 53
     assert live[-1] == {} and inner.stream_to is None
+
+
+def test_live_keeps_the_last_of_a_reasoning_longer_than_it_keeps(monkeypatch):
+    monkeypatch.setattr(P, "LIVE_EVERY", 0.0)
+    monkeypatch.setattr(P, "LIVE_KEEP", 10)
+    live = []
+    inner = Streamer([("reasoning", "0123456789"), ("reasoning", "abcde")])
+    P.Observed(inner, [].append, live=live.append).chat("step_1", [{"role": "user", "content": "x"}], Usage(), 10)
+    assert live[1]["thinking"] == "56789abcde" and live[1]["thinking_chars"] == 15
+    # a page that stopped at character 3 is given what is still kept, and told where it starts
+    assert P.Observed.live_view(live[1], 3, 1) == live[1] | {"from": 5, "thinking": "56789abcde"}
+
+
+def test_a_page_reads_the_reasoning_piece_by_piece():
+    """live_view: from where the page stopped; the whole call when the page had another call; the last LIVE_CHARS for
+    a page that names no place."""
+    now = {"n": 4, "stage": "step_2", "thinking": "First PHIE. Then SW.", "thinking_chars": 20, "reply_chars": 0}
+    view = P.Observed.live_view
+    assert view({}) == {} and view({}, 5, 4) == {}
+    assert view(now, 0, 4)["thinking"] == "First PHIE. Then SW." and view(now, 0, 4)["from"] == 0
+    assert view(now, 12, 4) == now | {"from": 12, "thinking": "Then SW."}
+    assert view(now, 12) == now | {"from": 12, "thinking": "Then SW."}              # no call named: this one
+    assert view(now, 20, 4)["thinking"] == "" and view(now, 99, 4)["from"] == 20      # nothing new; never past the end
+    assert view(now, 12, 3) == now | {"from": 0, "thinking": "First PHIE. Then SW."}  # the page had the call before
+    long = {"n": 1, "thinking": "x" * (P.LIVE_CHARS + 7), "thinking_chars": P.LIVE_CHARS + 7}
+    assert view(long)["from"] == 7 and len(view(long)["thinking"]) == P.LIVE_CHARS
+    pieces, at = [], 0                                           # read in three polls as the reasoning grows
+    for said in ("First ", "First PHIE. ", "First PHIE. Then SW."):
+        got = view({"n": 4, "thinking": said, "thinking_chars": len(said)}, at, 4)
+        pieces.append(got["thinking"])
+        at = got["from"] + len(got["thinking"])
+    assert pieces == ["First ", "PHIE. ", "Then SW."] and "".join(pieces) == "First PHIE. Then SW."
+
+
+def test_an_edit_carries_what_the_finding_means_and_what_could_change_it():
+    got = P.read_reply_of("step_2", '{"focus": "pay by zone", "edits": [{"op": "add", "point": 1, "grade": "low", '
+                          '"text": "SW 0.31 in Z5", "means": "Only the clean sands read low SW.", '
+                          '"weak": "Bad hole in Z2.", "ev": ["E1"]}, {"op": "revise", "id": "C2", "means": "' + "m" * 900
+                          + '"}], "next": [], "done": false}')
+    assert got["edits"][0] == {"op": "add", "point": 1, "grade": "low", "text": "SW 0.31 in Z5",
+                               "means": "Only the clean sands read low SW.", "weak": "Bad hole in Z2.", "ev": ["E1"]}
+    assert got["edits"][1] == {"op": "revise", "id": "C2", "means": "m" * P.EDIT_CHARS}
 
 
 def test_a_client_that_cannot_stream_is_not_followed():

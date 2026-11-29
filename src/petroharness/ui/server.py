@@ -31,7 +31,8 @@ API (JSON):
     GET  /api/notes?path=           a field notes file: its name, settings and notes, checked
     POST /api/ask                   the inputs (petroharness.ui.adapter) -> {id}
     POST /api/stop/<id>             stop a question that is waiting or running -> {id, status}
-    GET  /api/job/<id>?since=N      status, the events from N on, then the answer and the result
+    GET  /api/job/<id>?since=N      status, the events from N on, then the answer and the result; while a call
+                                    runs, `live`: its reasoning from character live_from=K on (of call live_call=M)
     GET  /api/runs                  the runs, newest first (running and saved)
     GET  /api/run/<id>              a saved run in full
     GET  /api/run/<id>/answer.md | trace.json
@@ -388,12 +389,12 @@ class App:
         with self._lock:
             return self.waiting.index(run_id) + 1 if run_id in self.waiting else None
 
-    def job_view(self, run_id: str, since: int) -> dict:
+    def job_view(self, run_id: str, since: int, live_from: int | None = None, live_call: int | None = None) -> dict:
         job = self._job(run_id)
         if job is None:
             rec = self.store.load(run_id)
             return rec | {"events": rec.get("events", [])[since:], "n_events": len(rec.get("events", []))}
-        out = job.view(since)
+        out = job.view(since, live_from=live_from, live_call=live_call)
         out["queue_position"] = self.position(run_id)
         return out
 
@@ -541,7 +542,7 @@ class App:
                 "workers": self.workers, "running": running, "queued": waiting, "runs": str(self.store.root),
                 "max_steps": MAX_STEPS, "profiles": A.context_profiles(),
                 "topics": {k: v.get("when", "") for k, v in direction.areas().items()},
-                "verbs": verbs(), "petrophys_verbs": petrophys_verbs(),
+                "verbs": verbs(), "petrophys_verbs": petrophys_verbs(), "tool_about": tool_about(),
                 "examples": examples(), "typical": self.typical(),
                 "skills_env": os.environ.get("PETROHARNESS_SKILLS", ""),
                 "settings_env": os.environ.get("PETROHARNESS_DATA", "")}
@@ -561,6 +562,25 @@ def verbs() -> dict:
     """Each tool's group, as the brief groups the tools (agent/toolset.py): {tool: group}."""
     from petroharness.agent.toolset import TOOLSET
     return {t: head.split(":")[0].strip().capitalize() for head, tools in TOOLSET.by_group() for t in tools}
+
+
+_ABOUT: dict = {}
+
+
+def tool_about() -> dict:
+    """What each tool does, in the opening words of the description the model reads (agent/toolset.py): {tool: words}.
+    The page says a lookup in these words."""
+    if not _ABOUT:
+        from petroharness.agent.toolset import TOOLSET
+        for t in TOOLSET:
+            text = " ".join(t.text().split())
+            cuts = [i for i in (text.find(":"), text.find(";"), text.find(" (")) if i > 0]
+            lead = text[:min(cuts)] if cuts else text
+            if len(lead) > 70:                               # a long opening: to its first comma
+                cut = lead.find(", ", 25)
+                lead = lead[:cut] if cut > 0 else lead
+            _ABOUT[t.name] = lead.strip().rstrip(".")
+    return dict(_ABOUT)
 
 
 def petrophys_verbs() -> list:
@@ -706,7 +726,8 @@ class Handler(BaseHTTPRequestHandler):
             if method == "POST" and what == "stop":
                 return self._json(app.stop(arg))
             if method == "GET" and what == "job":
-                return self._json(app.job_view(arg, int(q.get("since", 0) or 0)))
+                number = lambda key: int(q[key]) if str(q.get(key, "")).lstrip("-").isdigit() else None
+                return self._json(app.job_view(arg, int(q.get("since", 0) or 0), number("live_from"), number("live_call")))
             if method == "GET" and what == "runs":
                 return self._json(app.runs())
             if method == "GET" and what == "run" and len(parts) == 5 and parts[3] == "figures":

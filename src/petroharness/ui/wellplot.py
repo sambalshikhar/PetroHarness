@@ -166,6 +166,8 @@ def payload(view) -> dict:
     for z in view.zones:
         row = {"zone": z.zone_id, "lithology": z.lithology, "top": _round(z.top), "base": _round(z.base),
                "thickness": _round(z.base - z.top), "samples": len(z.indices)}
+        if view.user_zones:                       # a zone of the user's: its name is the user's (it has no lithology)
+            row["name"] = z.name
         stats = {}
         for c in MEANS + MEDIANS:
             if has(c):
@@ -244,7 +246,7 @@ def log_index(view, extent: str = "interval") -> dict:
     return {"extent": extent, "unit": base["unit"], "top": base["top"], "base": base["base"], "samples": base["samples"],
             "step": _round(float(np.median(np.diff(np.asarray(v.depth, dtype=float)))) if base["samples"] > 1 else 0.0),
             "curves": curves, "tracks": tracks, "flags": [f["name"] for f in base["flags"]],
-            "lithology": base["lithology"], "zones": [{k: z[k] for k in ("zone", "lithology", "top", "base")} for z in base["zones"]],
+            "lithology": base["lithology"], "zones": [{k: z[k] for k in ("zone", "name", "lithology", "top", "base") if k in z} for z in base["zones"]],
             "made": base["made"], "cutoffs": base["cutoffs"]}
 
 

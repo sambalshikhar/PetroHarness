@@ -3,11 +3,12 @@
 `Observed` wraps the client the harness builds (petroharness.llm.LLM, or a stand-in in tests) and passes every call
 through unchanged: the same arguments in, the same reply out. Around each call it emits two events: `call` when the
 request leaves and `reply` when the answer is back, with its timing and token counts and what the reply holds, read
-with the harness's own parsers (the READ call's topics; a step's focus, actions and claim edits; the settle step's
-edits; the writer's draft). A reply also carries the model's reasoning for the call when the server returns it
+with the harness's own parsers (the READ call's topics; a step's focus, actions and claim edits, each edit with the
+finding's text, what the model says it means and what could change it; the settle step's edits; the writer's draft).
+A reply also carries the model's reasoning for the call when the server returns it
 (`thinking`: the model's working notes, which the page shows beside the step; no check reads them). While a call
-runs, the harness's client streams it, and what it has said so far goes to `live` (not an event: the page reads it
-while the run goes on, and it is not saved). The prompts are
+runs, the harness's client streams it, and what it has said so far goes to `live`: the whole of its reasoning, which
+the page reads piece by piece while the run goes on (not an event: it is not saved). The prompts are
 also read for the results they show the model: each opened result is emitted once, as the model read it (`results`
 events).
 """
@@ -21,9 +22,10 @@ from collections.abc import Callable
 from typing import Any
 
 TEXT_CHARS = 1200          # a draft or an unreadable reply, in an event
-EDIT_CHARS = 280           # a claim edit's text, in an event
+EDIT_CHARS = 600           # a claim edit's text, in an event; also what it means and what could change it, each
 THINK_HEAD, THINK_TAIL = 4000, 8000     # a call's reasoning in an event: its start, and its end (where it decides)
-LIVE_CHARS = 6000          # a call in flight: the last characters of its reasoning the page is given
+LIVE_CHARS = 6000          # a call in flight: the last characters of its reasoning a page is given that names no place
+LIVE_KEEP = 400_000        # a call in flight: the characters of its reasoning kept for the page (the last ones, past that)
 LIVE_EVERY = 0.25          # a call in flight: seconds between two updates
 
 # A result block in a prompt: "[E7] <its text>" at the start of a message, after a blank line, or right under the
@@ -94,6 +96,9 @@ def edit_view(e) -> dict:
         return {"op": "?", "text": str(e)[:EDIT_CHARS]}
     out = {"op": str(e.get("op", "")), "id": e.get("id"), "point": e.get("point"), "grade": e.get("grade"),
            "text": str(e.get("text") or e.get("why") or "")[:EDIT_CHARS]}
+    for key in ("means", "weak"):                # the finding in the model's words: what it means, what could change it
+        if isinstance(e.get(key), str):
+            out[key] = e[key][:EDIT_CHARS]
     if isinstance(e.get("ev"), list):
         out["ev"] = [str(x) for x in e["ev"]][:12]
     return {k: v for k, v in out.items() if v not in (None, "", [])}
@@ -226,14 +231,15 @@ class Observed:
         return text
 
     def _listener(self, n: int, stage: str) -> Callable[[str, str], None]:
-        """The call in flight as it streams, to `live` at most every LIVE_EVERY seconds: the last LIVE_CHARS of its
-        reasoning, how long the reasoning is so far, and how much of the reply has come."""
+        """The call in flight as it streams, to `live` at most every LIVE_EVERY seconds: its reasoning so far (the
+        last LIVE_KEEP characters of it), how long the reasoning is, and how much of the reply has come. What a page
+        is given of it: live_view."""
         now = {"n": n, "stage": stage, "thinking": "", "thinking_chars": 0, "reply_chars": 0}
         last = [0.0]
 
         def heard(kind: str, text: str) -> None:
             if kind == "reasoning":
-                now["thinking"] = (now["thinking"] + text)[-LIVE_CHARS:]
+                now["thinking"] = (now["thinking"] + text)[-LIVE_KEEP:]
                 now["thinking_chars"] += len(text)
             else:
                 now["reply_chars"] += len(text)
@@ -242,6 +248,25 @@ class Observed:
                 last[0] = t
                 self.live(dict(now))
         return heard
+
+    @staticmethod
+    def live_view(now: dict, start: int | None = None, call: int | None = None) -> dict:
+        """The call in flight as a page is given it. `thinking` is its reasoning from character `from` on: from
+        `start` when the page has this call (`call` is its number, or none is named), from the call's beginning when
+        the page had another call, and the last LIVE_CHARS when the page names no place. So a page that keeps what
+        it was given and asks from where it stopped reads the whole reasoning, each piece once."""
+        if not now:
+            return {}
+        text = now.get("thinking", "") or ""
+        total = int(now.get("thinking_chars", len(text)) or 0)
+        base = max(total - len(text), 0)                 # characters no longer kept (a reasoning past LIVE_KEEP)
+        if start is None:
+            at = max(base, total - LIVE_CHARS)
+        elif call is None or call == now.get("n"):
+            at = min(max(int(start), base), total)
+        else:
+            at = base
+        return {**now, "from": at, "thinking": text[at - base:]}
 
     def _scan(self, stage: str, messages: list) -> None:
         """New or fuller results in this request's prompts, emitted once each."""

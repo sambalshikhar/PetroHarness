@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+The run page of the web UI, redesigned: steps, cards, and the logs beside the findings.
+
+- **Steps and cards.** A run is a list of steps beside their cards: the well interpreted, the question read, each
+  step of the investigation under what it set out to find, the findings agreed, the answer written, the numbers
+  checked. A step's card says what it did, what it learned and what it looked up next, each lookup a line in plain
+  words. The list and the cards replace the bar of phases, the folded work and the Investigation log tab.
+- **Reasoning as it arrives.** The step in flight shows the model's reasoning as the model writes it, all of it, and
+  becomes the step's card when the call ends.
+- **What it found.** Under the answer, the findings it rests on are one list numbered from 1. A finding leads with
+  its plain statement and opens to its numbers, to what could change it and to the values of the zones it names. This
+  replaces *How the answer was reached*.
+- **The logs beside the findings.** The well's log plot is in the well's card. A finding's *Show on the logs*, or a
+  zone named in the text, opens the logs in a panel beside the conversation with those zones marked, and the page
+  stays where you are reading.
+- **Lithology zones, and your zones by name.** The page says which zones they are wherever it names them: lithology
+  zones, shale-volume zones, or your zones. With a zones file, each zone goes by your name for it on the plot, in the
+  tables, in a step's lookups and in what is marked on the logs, a text that names one links to the logs, and the
+  log viewer shows your zones (it drew the lithology zones under the same ids).
+- An answer that opens with a rule (`---`) shows its first words in the answer box. Under your zones, the lithology
+  summary counts the lithology log's runs. A solved lithology is said as one on the Well logs and Details tabs.
+- The API: `GET /api/config` gains `tool_about`; `GET /api/job/ID` takes `live_from` and `live_call` and gives the
+  reasoning of the call in flight from that character on; a finding edit carries `means` and `weak`; a zone of the
+  user's carries `name` (`docs/reference/WEB_UI_API.md`).
+
 ## 1.3.3 (2026-11-27)
 
 The page asks before anything starts.

@@ -211,6 +211,30 @@ def test_the_log_viewer_reads_a_run(ui):
     assert c.json(f"/api/run/{rid}/logdata?top=x&base=1")[0] == 400 and c.json(f"/api/run/{rid}/logview?extent=moon")[0] == 400
 
 
+def test_the_users_zones_reach_the_plot_and_the_log_viewer(ui, tmp_path):
+    """A question asked with a zones file: the plot's zones are the user's, each with its name beside its id, and the
+    plot says they are the user's and from which file; the log viewer of the run is framed by the same zones (it once
+    drew the lithology zones under the same ids)."""
+    app, c = ui
+    zones = tmp_path / "layers.csv"
+    zones.write_text("zone,top,bottom\nUpper,610,640\nLower,650,690\n")
+    status, got = c.json("/api/ask", {"las": str(LAS), "question": QUESTION, "interval": WINDOW, "zones": str(zones)})
+    assert status == 200, got
+    events, view = wait(c, got["id"])
+    assert view["status"] == "done", view.get("error")
+    well = next(e for e in events if e["kind"] == "well")
+    assert [(z["zone"], z["name"]) for z in well["zones"]] == [("Z1", "Upper"), ("Z2", "Lower")]
+    assert well["made"]["zone_rule"]["user"] is True and well["made"]["zone_rule"]["file"] == "layers.csv"
+    assert {r["lithology"] for r in well["lithology"]}.isdisjoint({"Upper", "Lower"})      # the lithology column: the well's own
+    status, idx = c.json(f"/api/run/{got['id']}/logview")
+    assert status == 200, idx
+    assert [(z["zone"], z["name"]) for z in idx["zones"]] == [("Z1", "Upper"), ("Z2", "Lower")]
+    assert idx["made"]["zone_rule"]["user"] is True
+    _, plain, _ = ask(c, WINDOW)                                                           # without a zones file: no names
+    plain_well = next(e for e in plain if e["kind"] == "well")
+    assert all("name" not in z for z in plain_well["zones"]) and not plain_well["made"]["zone_rule"]["user"]
+
+
 def test_the_queue(env, tmp_path):
     gate = threading.Event()
     app = U.App(tmp_path / "runs", workers=1, model_factory=lambda cfg: StubModel(cfg, gate=gate))

@@ -27,14 +27,17 @@ A question is answered by model calls in a fixed order. Each call is one request
 results opened so far and the findings as they stand. It is never a running chat, so what a call saw is what the record
 holds.
 
-| Call | What it produces | Its line in the work |
+| Call | What it produces | Its step in the page |
 |---|---|---|
-| Read | the topics, the stretches of the well the question is about, and whether the question is direct | Read the question |
-| Step | a focus, the lookups it asks for, and edits to the findings | Step 1, Step 2, … |
-| Settle | the findings made final, with every result in view | Settled the findings |
-| Write | the answer | Wrote the answer |
-| Repair | the answer again, after the checker found something | Fixed the numbers the checker found |
-| Figures | which plots Petrophys draws under the answer | Chose the answer's figures |
+| Read | the topics, the stretches of the well the question is about, and whether the question is direct | *Read the question* |
+| Step | a focus, the lookups it asks for, and edits to the findings | the step's focus, in the model's words |
+| Settle | the findings made final, with every result in view | *Agreed the findings* |
+| Write | the answer | *Wrote the answer* |
+| Repair | the answer again, after the checker found something | *Fixed what the checker flagged* |
+| Figures | which plots Petrophys draws under the answer | with *Wrote the answer* |
+
+The page lists these as the run's steps, after the well Petrophys interpreted, and ends the list with the checker's
+outcome: *Every number checked*, or what still stands.
 
 A direct question (a value, a setting, a fact one or two lookups state) takes a short route: the read, one or two
 look steps, the answer.
@@ -52,65 +55,76 @@ So read the reasoning to understand a step, and the results to believe it.
 
 ## While a question runs
 
-![The work while a question runs](images/ui-30_6-5-brent-progress.png "Question 1 on GeoLink 30/6-5, Brent Group, about a minute in. Step 1 has finished. 1: the results it opened. 2: the findings it added, each still a hypothesis. 3: the last lines of its reasoning. 4: the whole of it, on a click. Step 2 is in flight. 5: the call. 6: the model is thinking. 7: its reasoning as it writes it. 8: the call's time so far. 9: the findings so far, part by part, fill in below the work.")
+![A run in progress](images/ui-30_6-5-brent-progress.png "Question 1 on GeoLink 30/6-5, Brent Group, 62 s in. 1: the steps so far, each with what it learned. 2: the step in flight. 3: what is still to come. 4: the card of the step before, here the findings it added and updated. 5: its reasoning, on a click. 6: the step in flight: thinking for 9 s, 6,897 characters so far. 7: its reasoning, as the model writes it. 8: the Stop button.")
 
-The work is on the Interpretation page, under the well. Each call gets a block as it finishes, and the call in flight
-streams:
+The Interpretation tab shows the run as a list of steps on the left and their cards on the right. The step in flight
+is marked in the list, and its card streams:
 
-- **Thinking · N characters**: the model is reasoning; its last lines come in as it writes them, the newest at the
-  caret.
-- **Writing the reply · N characters**: the reasoning is done and the reply is being written.
-- The clock on the right is the call's own time.
+- **Thinking · N s · N characters**: the model is reasoning. Its reasoning comes in as it writes it, all of it, the
+  newest at the caret. Scroll up in it to read back; *Jump to the latest* returns.
+- **Writing its reply**: the reasoning is done and the reply is being written.
+- **Working from**: the results this step was given, each a click from its text.
 
-Above the work, the run's header says where the question is: queue, interpret the well, read the question,
-investigate (with the step number), settle the claims, write, check.
+When the call ends, the card becomes the step's record (the next section) and the list says what the step learned.
+Under the step in flight, the list names what is still to come: more steps as the model needs them, up to the step
+cap, then the findings agreed, the answer written and every number checked.
+
+Above the two columns, the run's header says in a line what the run is doing now, and how long questions of its kind
+take on this server.
 
 ## One step, part by part
 
-When the answer is in, the work folds to one line. Click it to open the work again.
+When the answer is in, the steps stay on the page under *How it got here*, each card folded to one line. Click a step
+in the list, or *Open* on its card, to open it.
 
-![One step of the work, with its parts numbered](images/ui-30_6-5-brent-work.png "The work of question 1, opened after the answer: the fold line, the read, and step 1 with its parts numbered as in the list below. Step 1 set four points to settle, asked for four lookups, opened four results (E2 to E5) and added four findings, each still a hypothesis.")
+![One step's card, with its parts numbered](images/ui-30_6-5-brent-work.png "Question 1 after the answer: the steps on the left and step 8's card, opened, with its parts numbered as in the list below. Step 8 read one computed result (E8), updated two findings, and asked for four lookups, each a result it held read again for a few zones.")
 
-1. **The fold line.** How long the question took, how many model calls and how many steps. A click folds or opens
-   the work.
-2. **The call.** *Read the question*, *Step 1*, …, in the order they ran.
-3. **The focus.** What the step set out to settle, in the model's words.
-4. **The counts.** What the step did at a glance: points set, lookups, results opened, findings added (green),
-   revised (blue) or dropped (red), and *points settled* on a step where the model called the investigation done.
-5. **Points to settle** (step 1). The parts the model split the question into. Each finding belongs to one, and the
-   investigation ends when every part has a settled finding, or at the step cap.
-6. **Looked at.** Each lookup the step asked for, by kind (the table below). While the run goes on this reads *Asks
-   for*.
-7. **Results.** The results those lookups opened, by id. Click one to read it in full on the Evidence tab.
-8. **Findings.** The step's edits to the findings: **+** added, **~** revised, **−** dropped, with the finding's id,
-   its grade, its text and the results it cites. A revision that only changed the grade or the citations says
-   *revised*.
-9. **Reasoning.** The last lines of the model's reasoning for this call that say something, in grey. *All of its
-   reasoning* opens the whole of it.
+1. **Its row in the list.** The step's number, what it set out to find, what it learned and its time.
+2. **Trying to find out.** What the step set out to settle, in the model's words. A step that stated no goal is
+   headed by what it did ("Went back to 2 results it held and asked for 2 new lookups").
+3. **What it did.** The computed results it read: the ones the step before asked for. Click one to read it in full
+   on the Evidence tab.
+4. **What it learned.** The step's edits to the findings, numbered: each *New*, *Updated* or *Dropped*, with the
+   model's confidence and the results it rests on. A finding opens to its numbers and to what could change it, and
+   *Show on the logs* marks the zones it names on the well's logs.
+5. **Then it looked up.** The lookups the step asked for, each a line in plain words: what the tool does, in the
+   words the model reads for it, then what it was asked ("Read again, from a result it held: E1 Z7", "Where a
+   condition holds, zone by zone: NET_PAY · in Z1–Z20"). *which gave* lists the results they opened, which the next
+   step reads.
+6. **Show its reasoning.** The model's reasoning for this call, with its length.
 
-The time on the right of each block is the call's.
+Two more parts show when a step has them. *Still open after this step* lists what could change the findings the
+step left a hypothesis, of low confidence or undetermined. A note from the harness, such as a finding edit it could
+not use or a reply whose syntax it had to fix, sits on a tinted line above the reasoning. The time at the top right of
+a card is the call's.
+
+The other cards are shorter. *Read the question* says how the question was read (direct, or an investigation), its
+topics and what it names. *Agreed the findings* lists the settle step's edits, *Wrote the answer* gives the answer's
+length, and *Fixed what the checker flagged* says what the checker found, round by round.
 
 <details>
-<summary>The kinds of lookup</summary>
+<summary>How a lookup reads</summary>
 
-| Label | What the step asked for | Tools |
+| The line | What the step asked for | Tools |
 |---|---|---|
-| **Guide** | a short domain guide from the skill library: direction, never answers | `guide` |
-| **Describe** | statistics of curves by zone, a depth profile, the intervals where a condition holds, values at a depth, a section of an analyzer, the record of a Petrophys step | `stats`, `profile`, `runs`, `values_at`, `section`, `step`, `formation_summary` |
-| **Compare and group** | one thing against another: a crossplot with its fit, two curves or two zone groups, overlap of two flags, statistics by lithology | `compare`, `crossplot`, `overlap`, `lithology_stats`, `zone_contrast`, `curve_order`, `vertical_sequence` |
-| **Check** | data-quality checks: spikes, jumps, thresholds, the data record, a depth lag | `spike_flags`, `adjacent_jumps`, `threshold_exceedance`, `data_record`, `lag_correlation` |
-| **Petrophys · calculate**, **what if**, **estimate**, **classify**, **summarize**, **calibrate**, **check** | a Petrophys function run on request: another method, a parameter changed, a pay summary, a core calibration | the seven verbs ([Tools](TOOLS.md)) |
-| **Re-read** | a result already opened, read again in part: one zone, one curve | `get` |
-| **Search**, **Arithmetic** | a word looked for in the opened results; a sum or ratio of numbers the results show | `find`, `calc` |
+| *Read the guide on …* | a short domain guide from the skill library: direction, never answers | `guide` |
+| *Statistics of one or more curves over each zone and the zones pooled*, *One curve zone by zone from the top*, *Where a condition holds, zone by zone*, *Curves read at depths*, *One analyzer section as recorded*, *One workflow step as recorded* | a description of the data: statistics by zone, a depth profile, the intervals where a condition holds, values at a depth, a section of an analyzer, the record of a Petrophys step | `stats`, `profile`, `runs`, `values_at`, `section`, `step`, `formation_summary` |
+| *Two curves where both have values*, *A least-squares line of y on x where both have values*, *Where two conditions or classes hold together and apart*, … | one thing against another: a crossplot with its fit, two curves or two zone groups, overlap of two flags, statistics by lithology | `compare`, `crossplot`, `overlap`, `lithology_stats`, `zone_contrast`, `curve_order`, `vertical_sequence` |
+| *Outliers*, *Changes between adjacent samples larger than a threshold in the curve's units*, *The share of samples beyond a threshold in each zone*, … | data-quality checks: spikes, jumps, thresholds, the data record, a depth lag | `spike_flags`, `adjacent_jumps`, `threshold_exceedance`, `data_record`, `lag_correlation` |
+| *Recompute a property with Petrophys*, *An input's effect on a target*, *Summarize reservoir quantities with Petrophys*, *Set logs against core, or derive elastic properties, with Petrophys*, … | a Petrophys function run on request: another method, a parameter changed, a pay summary, a core calibration | the seven verbs ([Tools](TOOLS.md)) |
+| *Read again, from a result it held* | a result already opened, read again in part: one zone, one curve | `get` |
+| *Searched the results it held for*, *Arithmetic on numbers it held* | a word looked for in the opened results; a sum or ratio of numbers the results show | `find`, `calc` |
 
-Every tool with its arguments: [Tools reference](reference/TOOLS_REFERENCE.md).
+The words are the opening of each tool's description, the one the model reads. Every tool with its arguments:
+[Tools reference](reference/TOOLS_REFERENCE.md).
 </details>
 
 ## Reading the reasoning
 
-![One call's whole reasoning](images/ui-30_6-5-brent-reasoning.png "All of its reasoning, opened on step 1: the model's working notes for that call, 8,914 characters, as the model server returned them. Show the last lines folds it again.")
+![One call's whole reasoning](images/ui-30_6-5-brent-reasoning.png "Show its reasoning, opened on step 8: the model's working notes for that call, 14,591 characters, as the model server returned them. Hide its reasoning folds it again.")
 
-The reasoning is the model's working notes for one call. Read it to see:
+The reasoning is the model's working notes for one call. *Show its reasoning*, at the foot of a card, opens it. Read
+it to see:
 
 - **why the step went where it did**: which part of the question it took up, and which result made it;
 - **what it weighed**: a number it compared across results, a flag it decided to follow, a reading it set aside;
@@ -119,9 +133,10 @@ The reasoning is the model's working notes for one call. Read it to see:
 It is not evidence. A number in the reasoning counts for nothing until a result shows it and a finding cites it. The
 page shows it as the model server returned it:
 
-- The last lines shown skip the ones that only announce the reply ("Let me write the JSON").
-- A very long reasoning keeps its first 4,000 and its last 8,000 characters, with the count left out between them.
-- A model server that returns no reasoning field shows the calls without it. A reasoning model needs its server's
+- While the call runs, all of it streams into the step's card.
+- Once the call has ended, a very long reasoning keeps its first 4,000 and its last 8,000 characters, with the count
+  left out between them.
+- A model server that returns no reasoning field shows the cards without it. A reasoning model needs its server's
   reasoning parser, so that the thinking arrives apart from the reply ([Models](MODELS.md)).
 
 ## Findings and their grades
@@ -138,9 +153,10 @@ flags one that does not hold together, and a flagged finding does not settle its
 | `undetermined` | the data cannot settle it |
 | `hypothesis` | not checked yet |
 
-While the run goes on, *How the answer was reached* (under the work) shows the findings as they stand, part by part,
-marked *Not settled · a working reading* until the settle step. In the finished answer each finding shows the zone
-values it rests on, why it matters and what could change it.
+While the run goes on, each step's card shows the findings it added, updated or dropped. In the finished answer,
+*What it found* lists the findings the answer rests on, numbered from 1: each opens to its numbers, to what could
+change it and to the values of the zones it names, and *Show on the logs* marks those zones on the well's logs. The
+model's own id of a finding (C3), which the steps and the files use, is in its detail.
 
 The flags, with their messages: [Investigation state](reference/INVESTIGATION_STATE.md#8-claim-flags).
 
@@ -148,7 +164,8 @@ The flags, with their messages: [Investigation state](reference/INVESTIGATION_ST
 
 After the writer, code checks the draft: every number against the results, statements against the well's record, and
 that no working notes leaked into the text. When it finds something, the draft goes back to the writer with the
-findings, at most twice. The work shows it as *Fixed the numbers the checker found*, with what the checker found:
+findings, at most twice. The steps list shows it as *Fixed what the checker flagged*, and its card says what the
+checker found:
 
 | The checker found | Meaning |
 |---|---|
@@ -157,17 +174,9 @@ findings, at most twice. The work shows it as *Fixed the numbers the checker fou
 | Words about the process | words about the investigation itself in a text meant for the reader |
 | Working notes | the model's own notes left in the answer |
 
-An answer whose last check still found a number in no result is delivered with status `unresolved_numbers`, and the
-answer block says so ([Writer and checker](reference/WRITER_AND_CHECKER.md)).
-
-## The Investigation log
-
-![The Investigation log](images/ui-30_6-5-brent-log.png "The Investigation log of question 1. At the top: what the question was read as, the investigation in numbers (8 steps, 14 results, 5 claims) and the checker's outcome. Then the strip of stages, each step with the results it opened and the findings it added or revised. Then the cards: the well, the question as read with its reasoning, the first look, step 1 folded, and step 2 opened to what it looked at, its results, its claim edits, a harness note and its reasoning.")
-
-The Investigation log tab shows the same run stage by stage: the well, the question as read, the first look, each
-step, the settle step, the writer and the checker. A strip at the top gives every stage with the results it opened
-and the findings it added or revised; click a stage to jump to its card. Each card opens to the same parts as the
-work's blocks, with the call's reasoning, and two things more: the writer's draft and each repair's rewritten text.
+An answer whose last check still found a number in no result is delivered with status `unresolved_numbers`. The
+answer block and the last row of the steps list then say so, in place of *Every number traced to a computed result*
+([Writer and checker](reference/WRITER_AND_CHECKER.md)).
 
 ## The same in the files
 
@@ -185,22 +194,24 @@ Everything on the page is in the files a run writes ([Records](reference/RECORDS
 | Every prompt as sent | `trace.json`: `calls` |
 | Each call's reasoning | a conversation's `turns/NN/tape.jsonl`: `reply.reasoning`; the web UI's `run.json`: the reply events' `thinking` |
 
-Step 2 of the tour's question, from its `trace.json` (cut):
+Step 3 of the tour's question, from its `trace.json` (cut):
 
 ```json
-{"step": 2,
- "focus": "Zone-level means of PHIT, PHIE, PHIE_CC, SW, PERM, PERM_CC and MHI across the Brent Group zones, plus the gas-indicator section, to settle points 2-5",
- "actions": ["stats {\"curves\": [\"PHIT\", \"PHIE\", \"PHIE_CC\", \"SW\", \"PERM\", \"PERM_CC\", \"VCL\", \"MHI\"], \"zones\": [\"ALL\"]}",
-             "section {\"key\": \"gas_indicator_analysis_methods\"}",
-             "summarize {\"what\": \"pay\", \"search\": \"net pay cutoffs\", \"run\": \"pay_summary\", \"label\": \"BRGET_PAY\"}"],
- "edits": [{"op": "revise", "id": "C1", "grade": "moderate", "ev": ["E1", "E2", "E3", "E4"]},
-           {"op": "revise", "id": "C4", "grade": "moderate", "ev": ["E3", "E4"]},
+{"step": 3,
+ "focus": "Are the 20 Brent Group zones ordered for porosity, permeability and pay, and does the low-SW signal (LOW_SW/MOVABLE_HC) show in resistivity-based MHI rather than only in log SW?",
+ "actions": ["get E1 Z1, Z4, Z5, Z7, Z9, Z13, Z14, Z15, Z19",
+             "get E1 Z2, Z3, Z6, Z8, Z10, Z11, Z12, Z16, Z17, Z18, Z20",
+             "get E3 NET_PAY, PRIME_OIL_TARGET, RESFLAG, Z1-Z20",
+             "…"],
+ "edits": [{"op": "revise", "id": "C1", "grade": "moderate", "ev": ["E1", "E2"]},
+           {"op": "revise", "id": "C5", "grade": "undetermined", "ev": ["MAP", "E2"]},
            "…"],
- "done": false, "prompt_tokens": 22314}
+ "done": false, "prompt_tokens": 21096}
 ```
 
 A conversation keeps a tape of every model call, the request as sent and the reply as received. Each call's reasoning,
-from the tape (for the tour's question: the read, then steps 1 to 3):
+from the tape (for the tour's question: the read, step 1, the call that fixed the syntax of step 1's reply, written
+without reasoning, then steps 2 and 3):
 
 ```python
 import json
@@ -212,10 +223,11 @@ for line in open("brent/turns/01/tape.jsonl"):
 ```
 
 ```text
-0 3535 characters; pth: investigate — asks for characterization (what are the values across the formation, are they hydrocarbon-bearing — an interpretation weighing statistics and flags together).  Now output JSON only.
-1 8914 characters; otential. Keys are probably "hydrocarbon.petrophysical_hydrocarbon_indicators" style.  Let me reply with JSON.  I need to keep edits to claims — first step I add draft hypotheses (grade "hypothesis").
-2 4514 characters; es ALL. This gives zone-level tables. 2. section gas_indicator_analysis_methods.  Maybe also 3. summarize pay (pay_summary) for net-to-gross etc. But cap at 6; do two to three.  Let me write the JSON.
-3 13545 characters; , etc. That settles pay geography under point 1 and point 3.  Next step will bring NEW with profile results → then I finalize claims and mark points 2 and 5 settled, point 3 settled.  JSON output now.
+0 2894 characters; ies and assess hydrocarbon-bearing status, which requires several results weighed together.  I must not include focus, edits, or actions yet. Just the JSON object.  Let me format exactly as requested.
+1 4697 characters; mary intent: characterize with locate elements. I'll say "characterize".  Let me check the format: point 1 of the answer leads with its claim. I'll include in edits.  The JSON must be the only output.
+2 0 characters;
+3 12672 characters; d under point 2: "Z19 and Z20 hydrogeologic extremes: Z19 water-saturated despite high permeability; Z20 clay-rich silt near zero effective porosity." Could be redundant.  Let me produce a clean JSON.
+4 11879 characters; n. I'll upgrade C1 to "moderate" citing E1 for the pooled ranges and E2 for the sand/zone contrasts; weak: per-zone rows still to be fetched and core-calibrated gaps.  Let me craft the JSON carefully.
 …
 ```
 
@@ -227,17 +239,18 @@ keep one for every question.
 | You see | Look at |
 |---|---|
 | A number you doubt | Click it: the results that show it, then *How it was computed* for its path back to the logs |
-| A conclusion you doubt | The finding behind it: its grade, *what could change it*, and the results it cites, on the Evidence tab |
-| Something the answer leaves out | *Read the question* (the topics and the scope) and step 1's *Points to settle* |
-| A step that went somewhere odd | That step's focus, then its reasoning |
-| *A number in the answer is in no computed result* | The last *Fixed the numbers…* block: what the checker still found |
+| A conclusion you doubt | The finding behind it, under *What it found*: its confidence, *what could change it*, and the results it rests on |
+| Where on the well a finding sits | Its *Show on the logs*: the zones it names, marked on the logs beside it |
+| Something the answer leaves out | The card of *Read the question*: the topics and what it names |
+| A step that went somewhere odd | That step's card: what it set out to find, then its reasoning |
+| *A number in the answer is in no computed result* | The card of *Fixed what the checker flagged*: what the checker still found |
 | An answer about the wrong stretch of the well | The header's interval and scope; ask again with the stretch named, or by depth |
 
 ## More
 
 - The page, tab by tab: [Web UI](UI.md).
 - A number's path back to the LAS file, and the audit trail: [Audit an answer](EVIDENCE.md).
-- The state behind the work: the ledger, the findings, the step loop, with one step worked through:
+- The state behind the steps: the ledger, the findings, the step loop, with one step worked through:
   [Investigation state](reference/INVESTIGATION_STATE.md).
 - Writing, checking and repairing: [Writer and checker](reference/WRITER_AND_CHECKER.md).
 

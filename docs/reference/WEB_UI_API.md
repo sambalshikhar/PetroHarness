@@ -290,6 +290,7 @@ queue, the defaults and the tool groups.
 | `topics` | object | Topic area name to its `when` line (`resources/topics.yaml`). | `agent.direction.areas` |
 | `verbs` | object | Tool name to its group as the brief heads it, capitalized (`Describe`, `Compare and group`, `Check`, `Calculate`, `Classify`, `Summarize`, `Calibrate`). | `server.verbs`, `agent.toolset.TOOLSET.by_group` |
 | `petrophys_verbs` | list of strings | The tools that are verbs over Petrophys (`Tool.verb`). | `server.petrophys_verbs` |
+| `tool_about` | object | Tool name to what the tool does, in the opening words of the description the model reads. The page says each lookup of a step in these words ("Where a condition holds, zone by zone: NET_PAY = 1"). | `server.tool_about`, `agent.toolset.TOOLSET` |
 | `skills_env` | string | The value of `PETROHARNESS_SKILLS`, or `""`. | `App.config` |
 | `settings_env` | string | The value of `PETROHARNESS_DATA`, or `""`. | `App.config` |
 | `examples` | list of strings | Questions to start with, each with `{interval}` for the interval's name: the harness's own examples (component C9 `outside_examples`), as it offers them when a request is outside what it does. | `server.examples` |
@@ -310,10 +311,12 @@ model's name and the runs folder replaced):
  "verbs": {"stats": "Describe", "profile": "Describe", "runs": "Describe", "values_at": "Describe", "section": "Describe",
            "step": "Describe", "formation_summary": "Describe", "compare": "Compare and group", "crossplot": "Compare and group", […]},
  "petrophys_verbs": ["check", "calculate", "what_if", "estimate", "classify", "summarize", "calibrate"],
+ "tool_about": {"stats": "Statistics of one or more curves over each zone and the zones pooled",
+                "runs": "Where a condition holds, zone by zone", "section": "One analyzer section as recorded", […]},
  "skills_env": "", "settings_env": ""}
 ```
 
-Here `topics` names 14 topic areas and `verbs` 30 tools.
+Here `topics` names 14 topic areas, and `verbs` and `tool_about` 30 tools each.
 
 - An endpoint that answers but does not list the model has `ok: false` and
   `error: "serves <ids>, not <model>"`. A probe that fails gives `error: "<ExceptionType>: <message>"`, cut to
@@ -856,6 +859,8 @@ Returns a job's status and the events from `since` on; the page polls it to foll
 |---|---|---|---|---|
 | `ID` | path segment | required | The run id. | `App.job_view` |
 | `since` | query integer | `0` | The index of the first event to return. A value that is not an integer answers 400. | `Handler._route` |
+| `live_from` | query integer | none | Where the page's copy of the reasoning of the call in flight ends: `live.thinking` is then that reasoning from this character on, so a page that keeps what it was given reads the whole of it, each piece once. Without it, `live.thinking` is the last 6,000 characters. | `Observed.live_view` |
+| `live_call` | query integer | none | The number (`n`) of the call `live_from` counts in. When the call in flight is another one, its reasoning is given from its beginning. | `Observed.live_view` |
 
 Response: the fields of the run record ([section 10](#10-the-run-record)) with these differences.
 
@@ -864,7 +869,7 @@ Response: the fields of the run record ([section 10](#10-the-run-record)) with t
 | `events` | list | The events from index `since` on. | `Job.view`, `App.job_view` |
 | `n_events` | integer | The number of events so far: the next `since`. | `Job.view` |
 | `queue_position` | integer or null | 1-based place in the queue while waiting; `null` otherwise. Present only for a job held in memory. | `App.position` |
-| `live` | object | The model call in flight as the server streams it, present only while one streams: `{"n", "stage", "thinking", "thinking_chars", "reply_chars"}`, `thinking` the last 6,000 characters of its reasoning so far; updated at most every 0.25 s and never saved (the call's `reply` event carries what is kept). | `Job.set_live`, `progress.Observed` |
+| `live` | object | The model call in flight as the server streams it, present only while one streams: `{"n", "stage", "thinking", "from", "thinking_chars", "reply_chars"}`. `thinking` is its reasoning from character `from` on (`live_from`, above; the last 6,000 characters when none is given), `thinking_chars` its length so far. The server keeps the last 400,000 characters of a call's reasoning (`LIVE_KEEP`). Updated at most every 0.25 s and never saved (the call's `reply` event carries what is kept). | `Job.set_live`, `Observed.live_view` |
 | `answer`, `result` | string, object | `""` and `null` until the record is saved. | `Job.view` |
 | `finished` | string or null | Present only when the run is read from disk (a job no longer in memory). | `App.job_view` |
 
@@ -1081,7 +1086,8 @@ For the first Brent question: 9 claims, 300 numbers, 10 results, 34 curves and 8
 <summary>GET /api/run/ID/logview and logdata</summary>
 
 The log viewer's two reads of a run (`App.logs`, `ui/wellplot.py`). The run's well is read from the runs' shared cache,
-as Petrophys interpreted it under the run's settings (`adapter.view_of`); the last six runs asked for stay open.
+as Petrophys interpreted it under the run's settings, framed by the user's zones when the run was asked with a zones
+file (`adapter.view_of`); the last six runs asked for stay open.
 
 `GET /api/run/ID/logview?extent=interval|well` (`wellplot.log_index`): what the viewer can show of the extent, the
 question's interval (the default) or the whole well.
@@ -1092,7 +1098,7 @@ question's interval (the default) or the whole well.
 | `curves` | list | every curve with a value there: `name`, `unit`, `about`, `source` (`LAS`: measured, in the LAS file; `Petrophys`: computed), `family`, `kind` (`curve`, `flag`, `classes`), `log` (reads better on a log scale) and `scale` (left and right edge values to start from) |
 | `tracks` | list | the tracks the page starts with: `title`, `log`, `curves` (names) |
 | `flags` | list | the flag curves shown as strips |
-| `lithology`, `zones` | lists | the lithology runs and the zones (`zone`, `lithology`, `top`, `base`) |
+| `lithology`, `zones` | lists | the lithology runs and the zones (`zone`, `lithology`, `top`, `base`, and `name` for a zone of the user's) |
 | `made`, `cutoffs` | objects | how the zones were made, and the net-pay step's cutoffs, as the `well` event gives them |
 
 `GET /api/run/ID/logdata?top=T&base=B&curves=A,B&points=N&extent=...` (`wellplot.log_window`): the named curves between
@@ -1290,7 +1296,7 @@ Every event is a JSON object appended to `Job.events` by `Job.emit`, saved in `r
 |---|---|---|---|---|
 | `t` | number | | Seconds since the job started, rounded to 0.1; before the job starts (the `queued` event), seconds since it was created. | `Job.emit` |
 | `kind` | string | | `phase`, `well`, `display`, `settings`, `scope`, `call`, `results` or `reply`. | `Job.emit` callers |
-| Delivery | polling | every 1.5 s; 0.6 s while a call streams (`live`) | The page calls `GET /api/job/<id>?since=<n>`, appends the events, sets `since` to `n_events`, shows `live` in the call in flight, and stops when the status is no longer `queued` or `running`. | `index.html` (`tick`) |
+| Delivery | polling | every 1.5 s; 0.6 s while the run goes on; 0.25 s while a call streams (`live`) | The page calls `GET /api/job/<id>?since=<n>&live_from=<k>&live_call=<m>`, appends the events, sets `since` to `n_events`, adds the piece of reasoning `live` brings to the card of the step in flight, and stops when the status is no longer `queued` or `running`. | `index.html` (`tick`) |
 | Replay | saved events | `speed` 8 | `#replay=<id>&speed=N` loads `GET /api/run/<id>` and shows the events up to a time that advances `0.1 * speed` seconds every 100 ms; `speed=0` holds it at the start. `window.__replay.open(id, 0)` and `__replay.seek(t)` drive it from the console. | `index.html` (`openReplay`, `replaySeek`) |
 
 ```bash
@@ -1369,8 +1375,9 @@ of step 2.
 | `repair` | `repair_<k>` | `number` = k | `{"draft", "chars"}`. | `progress.read_reply_of` |
 | `other` | any other stage, for example `figures` | | `{"text"}`: the first 1200 characters. | `progress.read_reply_of` |
 
-- A claim edit is shown as `{"op", "id", "point", "grade", "text", "ev"}` with empty fields left out; `text` is the
-  edit's text or its `why`, cut to 280 characters (`EDIT_CHARS`); `ev` holds at most 12 ids.
+- A claim edit is shown as `{"op", "id", "point", "grade", "text", "means", "weak", "ev"}` with empty fields left
+  out; `text` is the edit's text or its `why`, `means` what the model says the finding means and `weak` what could
+  change it, each cut to 600 characters (`EDIT_CHARS`); `ev` holds at most 12 ids.
 - `unreadable` with the reply's first 1200 characters marks a reply that is not one JSON object and that the loop
   cannot read whole from its complete edits and actions either (the harness then asks the model for a fixed reply);
   one it can is shown with `salvaged: true`, as the loop reads it. If reading a reply raises anything else, the reply
@@ -1396,7 +1403,7 @@ of step 2.
 | `lithology` | list | | `{"lithology", "top", "base"}` for each run of one lithology label, extended half a depth step beyond its first and last sample. | `wellplot.payload` |
 | `lithology_curve`, `zone_bands` | string or null, list or null | | The lithology log the zones come from, and the shale-volume band edges when the zones are bands; both null where the zones come from a solved lithology, which `made` names. | `wellplot.payload` |
 | `made` | object | | How the interval was interpreted and zoned, as the page says it under the plot: `run` (`{"kind": "dynamic workflow"}`, or `context profile`, `interpreter` or `engine` with its `name`), `steps` (the workflow steps Petrophys ran), `lithology` (`{"source": "lithology log", "curve", "codes"}`; `{"source": "mineral solver", "curve", "method", "domain", "inputs", "decisions", "solved", "samples"}`; `{"source": "shale-volume bands", "bands", "method"}`; or `{"source": "none"}`) and `zone_rule` (`layout`, `user`, `file`, and `min_thickness` in the reporting unit). | `wellplot.made` |
-| `zones` | list | | `{"zone", "lithology", "top", "base", "thickness", "samples", "stats"}`; `stats` holds the mean of `VCL`, `PHIE`, `SW` (`MEANS`), the median of `PERM` (`MEDIANS`) and, per flag, the percentage of samples set. | `wellplot.MEANS`, `MEDIANS` |
+| `zones` | list | | `{"zone", "lithology", "top", "base", "thickness", "samples", "stats"}`; `stats` holds the mean of `VCL`, `PHIE`, `SW` (`MEANS`), the median of `PERM` (`MEDIANS`) and, per flag, the percentage of samples set. Where the user's zones frame the interval (`made.zone_rule.user`), each zone also has `name`, the user's name for it, which the page calls it by; its `lithology` repeats the name, and the lithology runs stay in `lithology`. | `wellplot.MEANS`, `MEDIANS`, `wellplot.payload` |
 | `means`, `medians` | list | | `["VCL", "PHIE", "SW"]` and `["PERM"]`. | `wellplot.payload` |
 | `cutoffs`, `cutoff_step` | object, string | | The numeric `<curve>_cutoff` parameters of the `net_pay` step (`CUTOFF_STEP`), by curve, for curves with data. | `wellplot.CUTOFF_STEP` |
 

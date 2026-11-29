@@ -172,12 +172,12 @@ A click stops that question:
 - A question still waiting for a worker is taken off the queue.
 - One being answered ends as soon as the model call in flight is left, usually within a second; the button reads
   *Stopping* meanwhile. During the first phase, while Petrophys interprets the well, it ends when the well is ready.
-- The run then reads **Stopped**: no answer was written, and nothing is shown as an error. The work it had done stays
+- The run then reads **Stopped**: no answer was written, and nothing is shown as an error. The steps it had done stay
   on the page, and the results it had opened stay in the conversation.
 - The box is free again. The next question continues the same conversation and is told that the stopped one was not
   answered. A question stopped before it was read leaves no question in the conversation: ask it again, or another.
 
-![The Stop button, and a stopped run](images/ui-stop.png "Top: the box while question 1 is being answered on GeoLink 30/6-5, Brent Group; its button is Stop. Bottom: the run after a click, 44 s in: its status reads stopped, and the bar marks the phase it was stopped in, the first step of the investigation. The box is free for the next question.")
+![The Stop button, and a stopped run](images/ui-stop.png "Top: the box while question 1 is being answered on GeoLink 30/6-5, Brent Group; its button is Stop. Bottom: the run after a click, 40 s in: its status reads stopped, and the steps list ends where it was stopped, in the investigation. The box is free for the next question.")
 
 ## A conversation
 
@@ -187,7 +187,7 @@ and the note under the box says which question it will be. **New conversation** 
 another, with the current well, interval and settings in the chips, ready to change. Opening a run from the drawer
 makes the box continue that run's conversation.
 
-![A follow-up question](images/ui-30_6-5-brent-followup.png "A follow-up: question 2 of the conversation on GeoLink 30/6-5, Brent Group, answered in 8 min 18 s over 7 steps. Question 1 sits above it in a box that opens to its answer; the evidence now counts the results of both questions (26); the well plot marks the zones this answer centres on (Z5, Z19).")
+![A follow-up question](images/ui-30_6-5-brent-followup.png "A follow-up: question 2 of the conversation on GeoLink 30/6-5, Brent Group, answered in 6 min 10 s over 7 steps. Question 1 sits above it in a box that opens to its answer; the evidence now counts the results of both questions (23).")
 
 <details>
 <summary>Changing a setting in a conversation</summary>
@@ -220,10 +220,10 @@ water, Water saturation, Permeability, Net reservoir and pay, Temperature, Mud, 
 box finds a setting by name or by its help. Each row shows the setting, Petrophys's own help, its control and its
 default; a changed setting is marked, with *Reset to default*, and *Reset all* clears them.
 
-![The interpretation settings panel](images/ui-30_6-5-brent-settings.png "The settings panel on GeoLink 30/6-5, Brent Group. 1: the bar previews the interval as Petrophys zones it (20 zones from the lithology log LITHOLOGY_GEOLINK). 2: the groups of settings. 3: the Zones group, each setting with its help, its control and its default.")
+![The interpretation settings panel](images/ui-30_6-5-brent-settings.png "The settings panel on GeoLink 30/6-5, Brent Group. 1: the bar previews the interval as Petrophys zones it (20 lithology zones, from the lithology log LITHOLOGY_GEOLINK). 2: the groups of settings. 3: the Zones group, each setting with its help, its control and its default.")
 
-The bar at the top previews the interpretation on the chosen well and interval as you change settings: the zones you
-get, drawn as a strip, and in each row the value Petrophys applied on this well. A setting that cannot be used is said
+The bar at the top previews the interpretation on the chosen well and interval as you change settings: the lithology
+zones you get, drawn as a strip, and in each row the value Petrophys applied on this well. A setting that cannot be used is said
 there and at *Ask*. The run records the settings it ran with, and later questions of its conversation keep them.
 
 <details>
@@ -255,73 +255,107 @@ before you ask.
 
 The run's header shows the question, its status (queued, running, done, stopped, error; *asks you* or *outside* for a run that
 ended by asking you back, [below](#when-the-harness-asks-you)), the LAS file, the interval, the time so far and the
-model endpoint, with a bar of its phases: queue, interpret the well, read the question, investigate, settle the
-claims, write, check. A run that asked you back stops after the question is read: its bar is Queue, Interpret the
-well, Read the question, *Asked you* (or *Said what it does*). While all workers are busy, a new question shows its
-place in the queue.
+model endpoint. While all workers are busy, a new question shows its place in the queue.
 
-Under the bar, a line says in plain words what the run is doing now (waiting for a worker, Petrophys interpreting the
-well, reading the question, "Investigating, step 3 of at most 8: ..." with the step's focus, settling the claims,
+Under it, a line says in plain words what the run is doing now (waiting for a worker, Petrophys interpreting the
+well, reading the question, "Investigating, step 3 of at most 8; step 2 worked on: ...", settling the claims,
 writing, checking the numbers) and the time left: once the question is read as direct or as an investigation, the
 median time of this server's answered runs of that kind, as "About N min left: investigations here take about M min
 (K runs)". With fewer than three such runs, no time is guessed.
 
-![A question being answered](images/ui-30_6-5-brent-progress.png "Question 1 on GeoLink 30/6-5, Brent Group, about a minute in. Step 1 has finished. 1: the results it opened. 2: the findings it added, each still a hypothesis. 3: the last lines of its reasoning. 4: the whole of it, on a click. Step 2 is in flight. 5: the call. 6: the model is thinking. 7: its reasoning as it writes it. 8: the call's time so far. 9: the findings so far, part by part, fill in below the work.")
+The run itself is two columns:
+
+- **Steps**, on the left, is the run as a list: the well interpreted, the question read, each step of the
+  investigation under what it set out to find, the findings agreed, the answer written, the numbers checked. A
+  finished step has its time and what it learned (*Learned 4 things*, *Updated 2*). The step in flight is marked,
+  and what is still to come is listed under it (*More steps, as it needs them · up to 5 more*). Click a step to
+  open its card.
+- **The cards**, on the right, are the same steps in full. The well's card holds its log plot. The step in flight
+  shows the model's reasoning as the model writes it, all of it (*Thinking · 9 s · 6,897 characters*, then *Writing
+  its reply*), with the results it is working from under it. Scroll up in the reasoning to read back; *Jump to the
+  latest* returns to where the model is writing. When the call ends, the card becomes the step's record: what it
+  did, what it learned and what it looked up next ([Read the work](TRACE.md)).
+
+![A question being answered](images/ui-30_6-5-brent-progress.png "Question 1 on GeoLink 30/6-5, Brent Group, 62 s in. 1: the steps so far, each with what it learned. 2: the step in flight. 3: what is still to come. 4: the card of the step before, here the findings it added and updated. 5: its reasoning, on a click. 6: the step in flight: thinking for 9 s, 6,897 characters so far. 7: its reasoning, as the model writes it. 8: the Stop button.")
 
 ## Reading the answer
 
-The run opens on **Interpretation**, one column read top to bottom: the well, the work as it happens, then the answer.
+When the answer is in, the **Interpretation** tab reads top to bottom: the answer, what it found, how it got
+there, then the figures and the checks. The steps list stays on the left.
 
-1. **The well:** the interval as Petrophys interpreted it, as a log plot with the zones; the zones the answer names
-   most are marked. Under the plot, **How the lithology zones were made**: how Petrophys ran (its dynamic workflow
-   with its default settings, or the settings you changed), its steps in order with the one the zones come from
-   marked, and a flow from the curves to the zones. A well with its own lithology log is zoned by it; a well without
-   one by the lithology Petrophys's mineral solver gives (the input curves, the solver's domain and method, the
-   samples it solved, and its record's decisions in its own words); a well with neither by shale-volume bands. Then a
-   question about the lithology: for a solved lithology, whether it is right, with buttons that ask the question
-   again with the solver's domain changed (*It is a carbonate*, *It is clastic*, *Let the logs decide*); in the
-   clastic domain, Petrophys's default, a carbonate's limestone can come out as sandstone. Zones read from a
-   lithology are called **lithology zones**; zones of shale-volume bands, and your own zones, are named as such. The
-   **lithology zone table** and the **lithology** summary (each lithology's zones, thickness and share of the zoned
-   thickness) open from the two buttons under them.
-2. **The work:** one block per model call, in order (reading the question, each investigation step, settling the
-   findings, writing the answer, the checker's repairs), with its time. A step shows what it produced: its focus,
-   what it looked at, the results it opened (click one to read it) and the findings it added or revised, each with
-   its grade. Under them, in grey, come the last lines of the model's reasoning for that call; *All of its
-   reasoning* opens the whole of it. The reasoning is the model's working notes: shown as the server returned it
-   and never checked. The checked part is the answer. While the run goes on, the call in flight streams: its
-   reasoning comes in line by line as the model writes it (*Thinking · 1,184 characters*), then *Writing the reply*
-   with its length, with the call's time so far. Once the answer is in, the work folds to one line (*Worked 12 min ·
-   11 model calls · 6 steps*), which opens it again. Each part, explained: [Read the work](TRACE.md).
-3. **The answer:** its opening sentences, the findings by confidence, the results computed, and the checker's outcome
-   (every number traced to a computed result, or not). The questions of the conversation are listed above the run, and
-   the answer's **figures**, drawn by Petrophys, follow right under it. When the harness told the model something
-   under the question, the answer starts with a **Before you read:** strip (*The Interpretation page, in detail*,
-   below).
-4. **How the answer was reached:** the parts the model split the question into, each with its findings, the zone
-   values they rest on, why they matter and what could change them.
-5. **What limits this answer.**
-6. **The whole written answer.** Click a number to see every computed result that shows it, or a zone to find it on
+1. **The answer:** its opening sentences, the findings by confidence, the results computed, and the checker's outcome
+   (every number traced to a computed result, or not). The questions of the conversation are listed above the run.
+   When the harness told the model something under the question, the answer starts with a **Before you read:** strip
+   (*The Interpretation page, in detail*, below).
+2. **What it found:** the findings the answer rests on, as one list numbered from 1, in the model's words. A finding
+   leads with its plain statement and its confidence, and opens to its numbers, to what could change it and to the
+   values of the zones it names, one bar per zone. *Show on the logs* marks its zones on the well's logs
+   ([below](#the-logs-beside-the-findings)); *rests on* lists the computed results it cites, each a click from its
+   text.
+3. **How it got here:** the steps, each a card that opens to what it did and what it learned, the well's card first
+   ([below](#the-card-of-the-well)). Each part of a card, explained: [Read the work](TRACE.md).
+4. **Figures**, drawn by Petrophys from the results the answer rests on.
+5. **How it was computed** ([below](#how-it-was-computed)).
+6. **What limits this answer**, when the answer has such a section.
+7. **The whole written answer.** Click a number to see every computed result that shows it, or a zone to find it on
    the logs. Then rate the answer (good, partly or wrong) with a note.
 
-![An answer on the Interpretation page](images/ui-30_6-5-brent-answer.png "Question 1 on GeoLink 30/6-5, Brent Group, answered: the work folded to one line (14 min 46 s, 14 model calls, 8 steps), then the answer block with the answer's opening, its 5 findings by confidence, the 14 computed results it rests on and the checker's outcome (every number traced to a computed result). Numbers and zones in the answer are links.")
+![An answer on the Interpretation page](images/ui-30_6-5-brent-answer.png "Question 1 on GeoLink 30/6-5, Brent Group, answered in 6 min 05 s. On the left, the steps. On the right, the answer block: the answer's opening, its 12 findings by confidence, the 8 computed results it rests on and the checker's outcome (every number traced to a computed result); then What it found. Numbers and zones in the text are links.")
 
-![The work, opened](images/ui-30_6-5-brent-work.png "The work of that question, opened: the fold line (1), the read, and step 1 with its parts: the call (2), its focus (3), what it did at a glance (4), the points to settle (5), what it looked at (6), the results it opened (7), the findings it added (8) and its reasoning (9). Each part, explained: Read the work.")
+![What it found](images/ui-30_6-5-brent-findings.png "What it found, for question 1, with finding 3 opened. 1: its number in the list. 2: the model's confidence. 3: its detail: the numbers behind it, what could change it, and the id the steps know it by (C4). 4: the values of the two lithology zones it names, a bar per zone, with the net-pay step's cutoffs. 5: Show on the logs, and the result it rests on.")
 
-![How the lithology zones were made](images/ui-tuhua-7-zones-made.png "Under the well plot of Taranaki tuhua-7, McKee Formation, a well without a lithology log: how Petrophys ran, with the lithology step marked; the flow from the input curves through the mineral solver (clastic domain, 13,418 of 13,652 samples solved) to the 11 lithology zones; Petrophys's record in its own words; and the question about the lithology, with its buttons. Data: Taranaki Basin Curated Well Logs Dataset (New Zealand Petroleum & Minerals), CDLA-Sharing-1.0.")
+![A step's card, opened](images/ui-30_6-5-brent-work.png "How it got here, with step 8 opened. 1: the step in the list. 2: what it set out to find, in the model's words. 3: the computed result it read. 4: what it learned: two findings updated. 5: the lookups it asked for next, in plain words. 6: its reasoning, 14,591 characters, on a click. Each part, explained: Read the work.")
+
+### The card of the well
+
+The first card is the well as Petrophys interpreted it: the interval as a log plot with its zones, the zones the
+answer names most marked. Under the plot:
+
+- **A question about the lithology.** A well with its own lithology log is zoned by it. A well without one is zoned
+  by the lithology Petrophys's mineral solver gives, and the card asks whether that lithology is right, with buttons
+  that ask the question again with the solver's domain changed (*It is a carbonate*, *It is clastic*, *Let the logs
+  decide*): in the clastic domain, Petrophys's default, a carbonate's limestone can come out as sandstone. A well
+  with neither is zoned by shale-volume bands.
+- **Lithology zones:** the zone table, each zone with its depths, its thickness and its mean values.
+- **Lithology:** each lithology's zones, thickness and share of the zoned thickness.
+- **How the lithology zones were made:** how Petrophys ran (its dynamic workflow with its default settings, or the
+  settings you changed), its steps in order with the one the zones come from marked, and a flow from the curves to
+  the zones: for a solved lithology, the input curves, the solver's domain and method, the samples it solved, and
+  its record's decisions in its own words.
+- **Open the logs beside the findings**, and **All the logs →** for the Well logs tab.
+
+The page says which zones they are wherever it names them. Zones read from a lithology are **lithology zones**, and
+zones of shale-volume bands are shale-volume zones. With a zones file of your own
+([The interval, in detail](#asking-a-question)), the page says *your zones* and calls each by your name for it: on
+the plot, in the tables, in a step's lookups and in what is marked on the logs. A text that names one of them, by its
+name or by its id (Z1, Z2, …), links to the logs. The third button then reads **Where the zones come from** and
+shows the lithology zones that lie under yours.
+
+![How the lithology zones were made](images/ui-tuhua-7-zones-made.png "The well's card of Taranaki tuhua-7, McKee Formation, a well without a lithology log. Top: the question about the lithology, with the buttons that ask again under another domain. Below the three buttons, How the lithology zones were made, opened: how Petrophys ran, with the lithology step marked; the flow from the input curves through the mineral solver (clastic domain, 13,418 of 13,652 samples solved) to the 11 lithology zones; and Petrophys's record in its own words. Data: Taranaki Basin Curated Well Logs Dataset (New Zealand Petroleum & Minerals), CDLA-Sharing-1.0.")
+
+### The logs beside the findings
+
+A finding's *Show on the logs*, or a zone named anywhere in the text, opens the well's logs in a panel beside the
+conversation, with those zones marked. The finding then reads *On the logs now*. The page stays where you are
+reading, and the panel stays on screen while you scroll, also while a run is going. *Clear* unmarks the zones;
+*Close* puts the plot back in the well's card. The well's card opens the same panel with no zone marked.
+
+In a window narrower than about 1,900 px the steps list gives its place to the panel while it is open, and in a
+narrow window the panel lies over the page.
+
+![The logs beside the findings](images/ui-30_6-5-brent-panel.png "The logs beside the findings, after Show on the logs on finding 1. 1: the finding says its zones are on the logs now. 2: what is marked (lithology zones Z2, Z3, Z5, Z7, Z17 and Z19), and Clear. 3: the marked zones on the plot. 4: Close puts the plot back in the well's card.")
+
+![Your own zones, by their names](images/ui-30_6-5-etive-your-zones.png "GeoLink 30/6-5, Etive Formation, asked with a zones file of three layers (Etive A, Etive B, Etive C). The findings name the layers by their ids (Z1 to Z3) and by your names; Show on the logs on finding 1 marks them on the logs, where the zone column carries your names, and the panel's head reads Marked: your zones Etive A, Etive B, Etive C. Data: GeoLink, CC BY-SA 4.0.")
 
 | Tab | What it holds |
 |---|---|
-| **Well logs** | the full plot, track by track, each curve marked measured (LAS) or computed by Petrophys; read every curve at a depth, pick a zone, zoom 2x or 4x; **Open the log viewer** (below); and Petrophys's own log viewer of the interval |
+| **Well logs** | the full plot, track by track, each curve marked measured (LAS) or computed by Petrophys; read every curve at a depth, pick a zone, zoom on depth; **Open the log viewer** (below); Petrophys's own log display of the interval; and the zone table |
 | **Evidence** | by question part, each claim with its grade, what weakens it, the code's checks and the results it rests on; *All results* lists every result the model read, with a filter |
-| **Investigation log** | the run as it happened: every stage, each step's focus, the results it opened, its claims and its reasoning, the settle step, the writer and the checker's rounds |
 | **Details** | steps, model calls, tokens, time; the interval and its zones; the topics, measurements and skills used; the data settings and the Petrophys version; the inputs |
 
 `answer.md` and `trace.json` open from the run's header.
 
-![The Well logs tab](images/ui-30_6-5-brent-logs.png "Well logs: the Brent Group as Petrophys interpreted it, track by track, each curve tagged LAS (measured) or PP (computed by Petrophys), with the zones of the lithology log on the left and the flags on the right.") ![The Evidence tab](images/ui-30_6-5-brent-evidence.png "Evidence, by question point: part 1 with its claim C1, of moderate confidence, what it means, what weakens it and the six results it rests on, each a click from its full text.")
-
-![The Investigation log](images/ui-30_6-5-brent-log.png "The Investigation log: what the question was read as, the investigation in numbers and the checker's outcome; the strip of stages; then the cards, here down to step 2, opened to what it looked at, its results, its claim edits, a harness note and its reasoning.")
+![The Well logs tab](images/ui-30_6-5-brent-logs.png "Well logs: the Brent Group as Petrophys interpreted it, track by track, each curve tagged LAS (measured) or PP (computed by Petrophys), with the lithology column and the lithology zones on the left; the permeability track and the flags are a sideways scroll away.") ![The Evidence tab](images/ui-30_6-5-brent-evidence.png "Evidence, by question point: part 1 with its claim C1, of moderate confidence, what it means, what weakens it, what the code's checks say and the result it rests on, a click from its full text.")
 
 ### The log viewer
 
@@ -334,7 +368,7 @@ program does:
   a zone in the lithology column to zoom to it. Zoomed in, the curves are drawn from every sample; zoomed out, from
   every n-th (the bar says which).
 - **The interval or the whole well:** the question's interval, or the well from its first sample to its last, with
-  its zones.
+  its zones: the lithology zones, or yours when the question was asked with a zones file.
 - **Measured or computed:** every curve carries a tag, **LAS** (measured: in the LAS file) or **PP** (computed by
   Petrophys), in the track heads and in the curve list, which lists the two apart. *Measured · LAS* and *Computed ·
   Petrophys* in the bar show one kind only.
@@ -345,7 +379,7 @@ program does:
 
 The viewer changes no result: it draws the well as Petrophys interpreted it for this run.
 
-![The log viewer](images/ui-30_6-5-brent-viewer.png "The log viewer, zoomed to 9 m of the Brent Group (2871–2880 m), every sample drawn. On the left, the whole interval with the part on screen marked. Under the title, every curve read at the depth under the pointer, with its zone. On the right, the tracks with their scales, and every curve of the well to add.")
+![The log viewer](images/ui-30_6-5-brent-viewer.png "The log viewer, zoomed to 9 m of the Brent Group (2871–2880 m), every sample drawn. On the left, the whole interval with the part on screen marked. Under the title, every curve read at the depth under the pointer, with its lithology zone. On the right, the tracks with their scales, and every curve of the well to add.")
 
 ### How it was computed
 
@@ -354,7 +388,7 @@ that computed its curves (with key parameters such as Archie's a, m, n and Rw), 
 findings and the answer. Click a box to light up its path, or a number in the answer to follow it back to the measured
 logs. It is drawn from the conversation's evidence graph ([Audit an answer](EVIDENCE.md)).
 
-![How it was computed](images/ui-30_6-5-brent-lineage.png "How it was computed, for that answer, after a click on 0.1988 (the mean total porosity of the zones): the number appears in results E1 and E6. Lit are the measured logs, the Petrophys steps that computed the curve with their key parameters, the two results, the finding that cites them and the answer.")
+![How it was computed](images/ui-30_6-5-brent-lineage.png "How it was computed, for that answer, after a click on 0.1988 (the mean total porosity of the zones): the number appears in result E1. Lit are the measured logs, the Petrophys steps that computed the curve with their key parameters, the result, the two findings that cite it and the answer.")
 
 Under the written answer: **Methods and parameters this answer rests on** (read from the well's record) and the
 **Audit trail**, every number's path from the answer back to the LAS file.
@@ -362,16 +396,18 @@ Under the written answer: **Methods and parameters this answer rests on** (read 
 <details>
 <summary>The Interpretation page, in detail</summary>
 
-- **The well** plots gamma ray, resistivity, density and neutron, shale volume, porosity, water saturation,
-  permeability, the pay flags, the lithology column and the zones.
-- **The work** shows each call with the parts the Investigation log's cards show: a step's focus, its points to
-  settle (step 1), what it looked at (while the run goes on, what it asks for), the results it opened, its finding
-  edits and any harness note; the settle step's edits; what the checker found before a repair; the writer's length.
-  The reasoning comes from the model server's reasoning field; a server that returns none shows the calls without
-  it, as do runs saved before the reasoning was kept.
-- **A finding** gives its confidence and its reading, a chart of the zone values it rests on for each curve it names
-  (with the net-pay step's cutoff, and the zones it names marked), why it matters, what could change it, and a link to
-  the computed results it rests on. While the run goes on, the parts fill in with the model's working readings.
+- **The well's card** plots gamma ray, resistivity, density and neutron, shale volume, porosity, water saturation,
+  permeability, the pay flags, the lithology column and the zones. The plot's own buttons zoom it on depth, and
+  *Expand* opens the log viewer.
+- **A step's card** shows what the step set out to find, the computed results it read, the findings it added,
+  updated or dropped, the lookups it asked for next in plain words with the results they gave, and any harness
+  note; the card of the question as read shows its topics and what it names; the cards after the investigation
+  show the findings agreed, the answer written and what the checker found before a repair. *Show its reasoning*
+  opens the call's reasoning, which comes from the model server's reasoning field; a server that returns none
+  shows the cards without it, as do runs saved before the reasoning was kept.
+- **A finding** leads with the plainer of the model's two texts for it (what it found, what that means) and gives
+  its confidence. Its detail holds the other text and what could change it; *Values by lithology zone* draws a bar
+  per zone for each curve it names, with the net-pay step's cutoff and the zones it names marked.
 - **Before you read:** what the harness told the model under the question, worded for you: a measurement the well's
   record does not hold ("Not in this well's record: NAME (no CURVE curve)."), or holds with no value in this interval
   ("In this well's record but with no value in this interval: NAME (CURVE: why)."); a unit the tops file lacks ("Not
@@ -385,10 +421,6 @@ Under the written answer: **Methods and parameters this answer rests on** (read 
 - **Well logs** shows each curve on its conventional scale (else the range of its values); move over the logs to read
   every curve at a depth, and click a zone, or a row of the zone table, to pick it.
 - **Evidence** shows each result laid out as tables, or as the text the model read.
-- **Investigation log** opens with a strip of every stage (each step with the results it opened and the claims it
-  added or revised), then each stage as a card: the well, the question as read, the first look, each step (its
-  focus, what it looked at in plain words, the results it opened, its claims, any harness note), the settle step,
-  the writer and the checker's rounds. Each card of a model call ends with that call's reasoning.
 - **Details** also lists each model call's usage and the checker's rounds.
 </details>
 
