@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 (2026-11-29)
 
 The run page of the web UI, redesigned: steps, cards, and the logs beside the findings.
 
