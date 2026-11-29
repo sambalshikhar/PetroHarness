@@ -187,4 +187,4 @@ shows the curves that went in, the solver's domain and method, and the zones tha
 - Everything on the page: [Web UI](UI.md).
 - What each part of a step's card means: [Read the work](TRACE.md).
 
-Data: GeoLink, CC BY-SA 4.0.
+Data: GeoLink, NLOD 2.0.

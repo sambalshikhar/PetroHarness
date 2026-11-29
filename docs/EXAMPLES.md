@@ -51,7 +51,7 @@ permeability against each other with zone statistics, crossplots and a zone cont
 > Where PERM_CC is defined, it separates by clay: lower-VCL zones mean 360.1 mD versus higher-VCL zones 25.3 mD. […]
 > In Ness, PERM_CC exists only in Z1 (n = 20 of 30, mean 135.98 mD); Z2 and Z3 have **no PERM_CC**.
 
-![Core-calibrated porosity against clay volume in the Brent Group](images/example-ness-etive.png "The answer's crossplot: core-calibrated effective porosity (PHIE_CC) against clay volume (VCL) over the Brent Group's 20 zones, 567 samples coloured by depth, with the least-squares line. Drawn by Petrophys. Data: GeoLink, CC BY-SA 4.0.")
+![Core-calibrated porosity against clay volume in the Brent Group](images/example-ness-etive.png "The answer's crossplot: core-calibrated effective porosity (PHIE_CC) against clay volume (VCL) over the Brent Group's 20 zones, 567 samples coloured by depth, with the least-squares line. Drawn by Petrophys. Data: GeoLink, NLOD 2.0.")
 
 ## 2. How sensitive is net pay
 
@@ -72,7 +72,7 @@ changes against the baseline accordingly.
 > clay/shallow zones Z1, Z8 and Z9**, where SW sits near or above the 0.7 cutoff and where model routing and m exponent
 > flip samples across the boundary.
 
-![Saturation and net pay in the Brent sands](images/example-pay-sensitivity.png "The answer's log display: water saturation (Sw, Sxo), the net-pay flag and the reservoir flag beside the sand zones that carry pay. Drawn by Petrophys. Data: GeoLink, CC BY-SA 4.0.")
+![Saturation and net pay in the Brent sands](images/example-pay-sensitivity.png "The answer's log display: water saturation (Sw, Sxo), the net-pay flag and the reservoir flag beside the sand zones that carry pay. Drawn by Petrophys. Data: GeoLink, NLOD 2.0.")
 
 ## 3. Logs against core
 
@@ -95,7 +95,7 @@ core against the log for a depth offset, and read permeability where it is compu
 > The only lag scan ran on PHIC–PHIT and found r 0.2879 at zero lag, rising […] to r 0.5948 at dz = −2.7423 m (PHIC
 > reads 2.74 m shallower than PHIT).
 
-![Porosity and permeability in GeoLink 25/5-1](images/example-core-check.png "The answer's log display, 2990–3290 m: caliper and bit size, the density correction, total and effective porosity, and log permeability beside the zones. Log permeability is absent through most of the silt, and bad hole is shaded. Drawn by Petrophys. Data: GeoLink, CC BY-SA 4.0.")
+![Porosity and permeability in GeoLink 25/5-1](images/example-core-check.png "The answer's log display, 2990–3290 m: caliper and bit size, the density correction, total and effective porosity, and log permeability beside the zones. Log permeability is absent through most of the silt, and bad hole is shaded. Drawn by Petrophys. Data: GeoLink, NLOD 2.0.")
 
 ## 4. A well missing its neutron and PEF logs
 
@@ -116,7 +116,7 @@ which products the missing logs disable (8 steps, 8 results opened).
 > Z4 Halite 0.0008625 v/v** […] Neutron–density clay volume is not computed; RHOB is present throughout, so the
 > absence of the neutron input is what disables this product.
 
-![Bad hole, density and clay volume in GeoLink 16/7-1](images/example-missing-logs.png "The answer's log display, 2000–2560 m: clay volume, bulk density and the bad-hole flag beside the limestone, anhydrite and halite zones; bad hole is shaded. Drawn by Petrophys. Data: GeoLink, CC BY-SA 4.0.")
+![Bad hole, density and clay volume in GeoLink 16/7-1](images/example-missing-logs.png "The answer's log display, 2000–2560 m: clay volume, bulk density and the bad-hole flag beside the limestone, anhydrite and halite zones; bad hole is shaded. Drawn by Petrophys. Data: GeoLink, NLOD 2.0.")
 
 ## 5. A carbonate against a clastic reading
 
@@ -340,7 +340,7 @@ the layers with zone statistics and Petrophys's pay summary, and read the lithol
 > **Z1 Etive A:** SAND 43.8%, CROSSBEDDED SAND 28.1%, SILT 28.1% — no shale or carbonate. […] **Reservoir quality
 > (rock properties):** Z1 > Z3 > Z2. […] **Net pay:** Z1 > Z2 > Z3.
 
-![The three Etive layers beside the logs](images/example-own-zones.png "The answer's log display of the Etive Formation in GeoLink 30/6-5, with the three layers of the zones file as the lithology track: clay volume, effective and core-calibrated porosity, water saturation, and the reservoir and pay flags. Pay sits in Etive A. Drawn by Petrophys. Data: GeoLink, CC BY-SA 4.0.")
+![The three Etive layers beside the logs](images/example-own-zones.png "The answer's log display of the Etive Formation in GeoLink 30/6-5, with the three layers of the zones file as the lithology track: clay volume, effective and core-calibrated porosity, water saturation, and the reservoir and pay flags. Pay sits in Etive A. Drawn by Petrophys. Data: GeoLink, NLOD 2.0.")
 
 ## 11. The solved minerals against the lithology log
 
@@ -380,9 +380,9 @@ lithology cross-checks at the places where they part (8 steps, 15 results opened
 > but the solver marks exactly where the unconfirmed signal sits; it should be re-run if PEF or core becomes
 > available.
 
-![Solved calcite beside the lithology log in GeoLink 15/9-14](images/example-lithology-check.png "The answer's log display, 3380–3545 m: the calcite volume Petrophys solved (VCALC) and effective porosity, beside the lithology log's classes for the zones the answer names; the calcite spikes sit in zones the log calls sand. Bad hole is shaded. Drawn by Petrophys. Data: GeoLink, CC BY-SA 4.0.")
+![Solved calcite beside the lithology log in GeoLink 15/9-14](images/example-lithology-check.png "The answer's log display, 3380–3545 m: the calcite volume Petrophys solved (VCALC) and effective porosity, beside the lithology log's classes for the zones the answer names; the calcite spikes sit in zones the log calls sand. Bad hole is shaded. Drawn by Petrophys. Data: GeoLink, NLOD 2.0.")
 
 
-The wells ship with Petrophys. Data: GeoLink, CC BY-SA 4.0; Taranaki Basin Curated Well Logs Dataset (New Zealand
+The wells ship with Petrophys. Data: GeoLink, NLOD 2.0; Taranaki Basin Curated Well Logs Dataset (New Zealand
 Petroleum & Minerals), CDLA-Sharing-1.0; Costa Gomes, Geiger and Arnold (2022), COSTA model, Heriot-Watt University,
 CC BY; Teapot Dome (NPR-3), RMOTC, U.S. Department of Energy.

@@ -143,7 +143,7 @@ in every result.
 
   The Interval chip then adds "· your 2 zones"; *Remove zones* drops them.
 
-Data: GeoLink, CC BY-SA 4.0. Costa Gomes, Geiger and Arnold (2022), COSTA model, Heriot-Watt University, CC BY.
+Data: GeoLink, NLOD 2.0. Costa Gomes, Geiger and Arnold (2022), COSTA model, Heriot-Watt University, CC BY.
 Taranaki Basin Curated Well Logs Dataset (New Zealand Petroleum & Minerals), CDLA-Sharing-1.0.
 </details>
 
@@ -345,7 +345,7 @@ narrow window the panel lies over the page.
 
 ![The logs beside the findings](images/ui-30_6-5-brent-panel.png "The logs beside the findings, after Show on the logs on finding 1. 1: the finding says its zones are on the logs now. 2: what is marked (lithology zones Z2, Z3, Z5, Z7, Z17 and Z19), and Clear. 3: the marked zones on the plot. 4: Close puts the plot back in the well's card.")
 
-![Your own zones, by their names](images/ui-30_6-5-etive-your-zones.png "GeoLink 30/6-5, Etive Formation, asked with a zones file of three layers (Etive A, Etive B, Etive C). The findings name the layers by their ids (Z1 to Z3) and by your names; Show on the logs on finding 1 marks them on the logs, where the zone column carries your names, and the panel's head reads Marked: your zones Etive A, Etive B, Etive C. Data: GeoLink, CC BY-SA 4.0.")
+![Your own zones, by their names](images/ui-30_6-5-etive-your-zones.png "GeoLink 30/6-5, Etive Formation, asked with a zones file of three layers (Etive A, Etive B, Etive C). The findings name the layers by their ids (Z1 to Z3) and by your names; Show on the logs on finding 1 marks them on the logs, where the zone column carries your names, and the panel's head reads Marked: your zones Etive A, Etive B, Etive C. Data: GeoLink, NLOD 2.0.")
 
 | Tab | What it holds |
 |---|---|
@@ -464,8 +464,7 @@ not replace it.
 - A run that asked back is a question of its conversation: the next question, a choice or your own words, continues
   it.
 
-Data: Taranaki Basin Curated Well Logs Dataset (New Zealand Petroleum & Minerals), CDLA-Sharing-1.0. GeoLink, CC
-BY-SA 4.0.
+Data: Taranaki Basin Curated Well Logs Dataset (New Zealand Petroleum & Minerals), CDLA-Sharing-1.0. GeoLink, NLOD 2.0.
 </details>
 
 ## Saved runs

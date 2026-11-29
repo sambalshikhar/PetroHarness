@@ -812,7 +812,7 @@ In a conversation, once the answer is final, one model call chooses up to 3 figu
 results and the interval's standard displays; Petrophys draws them, and `answer.md` gains a `## Figures` section. The
 text is never changed. Both Brent answers chose 3 of 16 candidates:
 
-![Crossplot of PERM_CC against PERM](../images/geolink-30_6-5-brent-perm-crossplot.png "Chosen: figure 1 of the second Brent answer, PERM_CC against PERM with the 1:1 line; 343 samples, drawn by Petrophys (pp.crossplot) from result E17. Data: GeoLink, CC BY-SA 4.0.") ![Pickett plot of the Brent Group](../images/geolink-30_6-5-brent-pickett.png "Offered, not chosen: the Pickett display F14 of the interval's PHIE and RDEP; 198 samples (clean rock, VCL up to 0.15), drawn by Petrophys (pp.pickett_plot). Data: GeoLink, CC BY-SA 4.0.")
+![Crossplot of PERM_CC against PERM](../images/geolink-30_6-5-brent-perm-crossplot.png "Chosen: figure 1 of the second Brent answer, PERM_CC against PERM with the 1:1 line; 343 samples, drawn by Petrophys (pp.crossplot) from result E17. Data: GeoLink, NLOD 2.0.") ![Pickett plot of the Brent Group](../images/geolink-30_6-5-brent-pickett.png "Offered, not chosen: the Pickett display F14 of the interval's PHIE and RDEP; 198 samples (clean rock, VCL up to 0.15), drawn by Petrophys (pp.pickett_plot). Data: GeoLink, NLOD 2.0.")
 
 <details>
 <summary>The figures step</summary>

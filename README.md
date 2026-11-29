@@ -255,7 +255,7 @@ checker's outcome.
 **Every number, traced.** A click on 0.1988 v/v lights its path: the measured logs, the Petrophys steps that computed
 the curve, the result that shows it, the two findings that cite it and the answer.
 
-<sub>Data: GeoLink, CC BY-SA 4.0.</sub>
+<sub>Data: GeoLink, NLOD 2.0.</sub>
 
 ## How it works
 

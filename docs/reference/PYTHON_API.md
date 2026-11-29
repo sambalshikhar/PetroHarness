@@ -333,7 +333,7 @@ p.view.prep.steps["porosity"]["decisions"]          # among them:
 ```
 
 Data: Kansas Geological Survey (kgs.ku.edu). Costa Gomes, Geiger and Arnold (2022), COSTA model, Heriot-Watt
-University, CC BY. GeoLink, CC BY-SA 4.0.
+University, CC BY. GeoLink, NLOD 2.0.
 
 </details>
 
@@ -708,7 +708,7 @@ second.figures[0]
 # [('normalization', 'named'), ('vclay', 'named'), ('porosity', 'named'), ('core_correction', 'named')]
 ```
 
-![The figure second.figures[0] names](../images/geolink-30_6-5-brent-perm-crossplot.png "The file second.figures[0] names, in second.folder: core-calibrated permeability PERM_CC against the log's PERM in the Brent Group of 30/6-5, coloured by depth, with the 1:1 line. Drawn by Petrophys from result E17. Data: GeoLink, CC BY-SA 4.0.")
+![The figure second.figures[0] names](../images/geolink-30_6-5-brent-perm-crossplot.png "The file second.figures[0] names, in second.folder: core-calibrated permeability PERM_CC against the log's PERM in the Brent Group of 30/6-5, coloured by depth, with the 1:1 line. Drawn by Petrophys from result E17. Data: GeoLink, NLOD 2.0.")
 
 <details>
 <summary>Fields of Turn</summary>

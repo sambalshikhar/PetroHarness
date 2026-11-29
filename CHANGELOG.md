@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Data credits.** The GeoLink sample wells are credited under the release's own licence, the Norwegian Licence for
+  Open Government Data (NLOD 2.0), in the README, the documentation and `THIRD_PARTY_DATA.md`. The earlier CC BY-SA
+  4.0 label came from a third-party repository about the same release.
+
 ## 1.4.0 (2026-11-29)
 
 The run page of the web UI, redesigned: steps, cards, and the logs beside the findings.

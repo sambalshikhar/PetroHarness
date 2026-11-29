@@ -59,7 +59,7 @@ The stages do not change from well to well; what `build` finds does, and the map
 | Teapot 17-WX-21, no interval given | An old well in feet; a whole-log question | The whole log, 0–5649.5 ft: 11,300 samples; 102 lithology zones from Petrophys's mineral solver, the first (0–500 ft) and the last (5641–5649.5 ft) labelled NO_LITHOLOGY_DATA |
 | Taranaki tuhua-7, Manganui | A name its tops file lists twice | Stopped before any model call (below) |
 
-Data: GeoLink, CC BY-SA 4.0. Taranaki Basin Curated Well Logs Dataset (New Zealand Petroleum & Minerals),
+Data: GeoLink, NLOD 2.0. Taranaki Basin Curated Well Logs Dataset (New Zealand Petroleum & Minerals),
 CDLA-Sharing-1.0. Costa Gomes, Geiger and Arnold (2022), COSTA model, Heriot-Watt University, CC BY. Teapot Dome
 (NPR-3), RMOTC, U.S. Department of Energy.
 

@@ -354,7 +354,7 @@ best reservoir quality, and how the log permeability compares with the core.
 | figures | Two log displays and a Buckles plot | A crossplot of PERM_CC against PERM and two log displays |
 | commit | `turns/01/`: `answer.md`, `trace.json`, `figures/`; a `turn_end` event | `turns/02/`, the same |
 
-![Core-calibrated against log permeability in the Brent Group](images/geolink-30_6-5-brent-perm-crossplot.png "A figure the figures node chose for question 2: core-calibrated permeability (PERM_CC) against the uncalibrated log permeability (PERM) in the 12 zones where both exist, 343 samples, with the 1:1 line. Drawn by Petrophys from result E17. Data: GeoLink, CC BY-SA 4.0.")
+![Core-calibrated against log permeability in the Brent Group](images/geolink-30_6-5-brent-perm-crossplot.png "A figure the figures node chose for question 2: core-calibrated permeability (PERM_CC) against the uncalibrated log permeability (PERM) in the 12 zones where both exist, 343 samples, with the 1:1 line. Drawn by Petrophys from result E17. Data: GeoLink, NLOD 2.0.")
 
 What each answer rests on, read from this log alone: [Audit an answer](EVIDENCE.md).
 

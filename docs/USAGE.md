@@ -5,7 +5,7 @@ of that interval: Petrophys interprets the log, a language model investigates th
 Petrophys's tools, and code checks every number the answer states against the computed results. The answer comes
 with its evidence, its figures and a record of every step.
 
-![The Brent Group in GeoLink well 30/6-5](images/geolink-30_6-5-brent.png "The interval the examples on this page ask about: the Brent Group (2841–2958 m) in GeoLink well 30/6-5, as Petrophys displays it. Left to right: the lithology log, the measured logs, and every curve Petrophys computed, with core points where the well has them. Data: GeoLink, CC BY-SA 4.0.")
+![The Brent Group in GeoLink well 30/6-5](images/geolink-30_6-5-brent.png "The interval the examples on this page ask about: the Brent Group (2841–2958 m) in GeoLink well 30/6-5, as Petrophys displays it. Left to right: the lithology log, the measured logs, and every curve Petrophys computed, with core points where the well has them. Data: GeoLink, NLOD 2.0.")
 
 ## Ask
 
@@ -33,7 +33,7 @@ What comes back:
 > **PRIME_OIL_TARGET on 23.6 m (28.4 % of the zoned thickness)** in Z1, Z4–Z5, Z6, Z7, Z8 and Z9. These flags are
 > library-cutoff screens (NET_PAY = 1 requires VCL < 0.30, PHIE_CC > 0.08, SW < 0.70), not fluid identifications. […]
 
-![A Buckles plot of the Brent Group](images/geolink-30_6-5-brent-buckles.png "One of the answer's figures, drawn by Petrophys from the results the answer cites: effective porosity against water saturation, coloured by permeability, with lines of constant bulk volume water. Data: GeoLink, CC BY-SA 4.0.")
+![A Buckles plot of the Brent Group](images/geolink-30_6-5-brent-buckles.png "One of the answer's figures, drawn by Petrophys from the results the answer cites: effective porosity against water saturation, coloured by permeability, with lines of constant bulk volume water. Data: GeoLink, NLOD 2.0.")
 
 ## Choose the interval
 
@@ -58,7 +58,7 @@ its runs. Without one, the zones are runs of the lithology Petrophys's mineral s
 says so. A well with neither is zoned by bands of shale volume: clean (VCL below 0.3), shaly (0.3 to 0.6) and
 shale-prone (above 0.6).
 
-![Zones from a lithology log](images/zones-lithology-log.png "With a lithology log: GeoLink 30/6-5, Brent Group. Sand, silt, coal and cross-bedded sand, as logged. Data: GeoLink, CC BY-SA 4.0.") ![Zones from a solved lithology](images/zones-solved-lithology.png "Without one: Taranaki tuhua-7, McKee Formation. The zones are runs of the lithology Petrophys's mineral solver gives, here shale and sandstone. Data: Taranaki Basin Curated Well Logs Dataset (New Zealand Petroleum & Minerals), CDLA-Sharing-1.0.")
+![Zones from a lithology log](images/zones-lithology-log.png "With a lithology log: GeoLink 30/6-5, Brent Group. Sand, silt, coal and cross-bedded sand, as logged. Data: GeoLink, NLOD 2.0.") ![Zones from a solved lithology](images/zones-solved-lithology.png "Without one: Taranaki tuhua-7, McKee Formation. The zones are runs of the lithology Petrophys's mineral solver gives, here shale and sandstone. Data: Taranaki Basin Curated Well Logs Dataset (New Zealand Petroleum & Minerals), CDLA-Sharing-1.0.")
 
 A lithology log is found by its mnemonic or description (lithology or facies, integer codes). Name it with
 `--lithology-curve MNEMONIC` when detection misses it, and pass what you know of the rock with
@@ -212,4 +212,4 @@ The keyword arguments mirror the options; `interpretation={...}` changes Petroph
 
 Every option: [Command line](reference/CLI.md). Complex questions answered on these wells: [Examples](EXAMPLES.md).
 
-The example wells ship with Petrophys. Data: GeoLink, CC BY-SA 4.0; Taranaki Basin Curated Well Logs Dataset (New Zealand Petroleum & Minerals), CDLA-Sharing-1.0; Costa Gomes, Geiger and Arnold (2022), COSTA model, Heriot-Watt University, CC BY; Teapot Dome (NPR-3), RMOTC, U.S. Department of Energy.
+The example wells ship with Petrophys. Data: GeoLink, NLOD 2.0; Taranaki Basin Curated Well Logs Dataset (New Zealand Petroleum & Minerals), CDLA-Sharing-1.0; Costa Gomes, Geiger and Arnold (2022), COSTA model, Heriot-Watt University, CC BY; Teapot Dome (NPR-3), RMOTC, U.S. Department of Energy.

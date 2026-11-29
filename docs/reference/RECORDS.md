@@ -183,7 +183,7 @@ answer:
 
 Each figure is a PNG beside the answer, drawn by Petrophys and logged in a `figure` event ([section 7](#7-the-session-log)):
 
-![A figure of question 2: PERM_CC against PERM](../images/geolink-30_6-5-brent-perm-crossplot.png "turns/02/figures/figure_1_crossplot.png of the Brent conversation: PERM_CC against PERM with the 1:1 line, drawn by Petrophys from result E17. Data: GeoLink, CC BY-SA 4.0.")
+![A figure of question 2: PERM_CC against PERM](../images/geolink-30_6-5-brent-perm-crossplot.png "turns/02/figures/figure_1_crossplot.png of the Brent conversation: PERM_CC against PERM with the 1:1 line, drawn by Petrophys from result E17. Data: GeoLink, NLOD 2.0.")
 
 ## 5. trace.json
 

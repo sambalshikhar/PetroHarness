@@ -466,7 +466,7 @@ DISPLAYS = {
 }
 ```
 
-![A Pickett plot of the Brent Group](../images/geolink-30_6-5-brent-pickett.png "What the one line for pickett_plot gives on the Brent Group of GeoLink 30/6-5: Petrophys draws the plot from the interval's PHIE and RDEP, on clean rock (198 samples with VCL up to 0.15; 570 left out), with rw 0.07195 (the median of RW over the interval), m 2 and n 2 (the record's saturation step) and a 1 (Petrophys's default), as the binding chose them. Data: GeoLink, CC BY-SA 4.0.")
+![A Pickett plot of the Brent Group](../images/geolink-30_6-5-brent-pickett.png "What the one line for pickett_plot gives on the Brent Group of GeoLink 30/6-5: Petrophys draws the plot from the interval's PHIE and RDEP, on clean rock (198 samples with VCL up to 0.15; 570 left out), with rw 0.07195 (the median of RW over the interval), m 2 and n 2 (the record's saturation step) and a 1 (Petrophys's default), as the binding chose them. Data: GeoLink, NLOD 2.0.")
 
 1. **The plot.** Add it to Petrophys, on `petrophys` (`pp.<name>`). Its docstring's first sentence becomes the
    candidate's title (`figures.summary`).

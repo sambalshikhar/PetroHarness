@@ -29,7 +29,7 @@ r = ask(petrophys.sample("30/6-5"), "Which zone has the best reservoir quality?"
 ```
 
 What a setting does on GeoLink 30/6-5, Brent Group (2841-2958 m), read back from Petrophys's step record
-(`settings.used`) and the zoning (real runs). Data: GeoLink, CC BY-SA 4.0. A carbonate interval beside it:
+(`settings.used`) and the zoning (real runs). Data: GeoLink, NLOD 2.0. A carbonate interval beside it:
 [section 4](#4-setting-reference).
 
 | Given | Petrophys applied (step) | Zones |
@@ -195,7 +195,7 @@ Petrophys's step records):
 | `a`, `m`, `n` | lithology_dependent, 2.0, 2.0 | 1.0, 2.03, 2.0 | 1.0, 2.03, 2.0 |
 | NET_PAY in the interval | 185 samples (28.18 m) | 380 samples (190 ft) | 388 samples (194 ft) |
 
-Data: GeoLink, CC BY-SA 4.0 (30/6-5); Costa Gomes, Geiger and Arnold (2022), COSTA model, Heriot-Watt University,
+Data: GeoLink, NLOD 2.0 (30/6-5); Costa Gomes, Geiger and Arnold (2022), COSTA model, Heriot-Watt University,
 CC BY (HW-3).
 
 <details>
@@ -391,7 +391,7 @@ Notes:
   (set rwb to use Dual Water)"; on GeoLink 16/7-1 (whole well), 839 samples used the Indonesia equation.
 - What `auto` chose on the sample wells: archie+simandoux on 30/6-5, Brent Group; archie on all 431 samples of COSTA
   HW-3, KHARAIB-2; simandoux+archie on KGS 1046123714, Lansing-Kansas City; indonesia+archie on 16/7-1 and on Teapot
-  17-WX-21 (whole wells). Data: GeoLink, CC BY-SA 4.0; Costa Gomes, Geiger and Arnold (2022), COSTA model,
+  17-WX-21 (whole wells). Data: GeoLink, NLOD 2.0; Costa Gomes, Geiger and Arnold (2022), COSTA model,
   Heriot-Watt University, CC BY; Kansas Geological Survey (kgs.ku.edu); Teapot Dome (NPR-3), RMOTC, U.S. Department
   of Energy.
 

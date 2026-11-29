@@ -4,7 +4,7 @@ PetroHarness runs formation evaluation from a raw LAS file: Petrophys interprets
 investigates the interval step by step with Petrophys's tools, and code checks and records every step, so every number
 in an answer traces back to the log. Start with the reading path for what you want to do.
 
-![The Brent Group in GeoLink well 30/6-5](images/geolink-30_6-5-brent.png "The interval most examples in these pages evaluate: the Brent Group (2841–2958 m) in GeoLink well 30/6-5, a well that ships with Petrophys, with a lithology log and core. Data: GeoLink, CC BY-SA 4.0.")
+![The Brent Group in GeoLink well 30/6-5](images/geolink-30_6-5-brent.png "The interval most examples in these pages evaluate: the Brent Group (2841–2958 m) in GeoLink well 30/6-5, a well that ships with Petrophys, with a lithology log and core. Data: GeoLink, NLOD 2.0.")
 
 ## 1. Start here
 
@@ -104,10 +104,10 @@ The examples run on wells that ship with Petrophys, each chosen for the case it 
 
 | Case | Well | Data |
 |---|---|---|
-| A clastic reservoir with a lithology log, core and a tops file: the main example | GeoLink 30/6-5, Brent Group | GeoLink, CC BY-SA 4.0 |
-| Core against the logs, the interval given by depth | GeoLink 25/5-1 | GeoLink, CC BY-SA 4.0 |
-| Missing logs (no neutron, no PEF) and an evaporite section | GeoLink 16/7-1 | GeoLink, CC BY-SA 4.0 |
-| A mineral solve with a vendor lithology log | GeoLink 15/9-14 | GeoLink, CC BY-SA 4.0 |
+| A clastic reservoir with a lithology log, core and a tops file: the main example | GeoLink 30/6-5, Brent Group | GeoLink, NLOD 2.0 |
+| Core against the logs, the interval given by depth | GeoLink 25/5-1 | GeoLink, NLOD 2.0 |
+| Missing logs (no neutron, no PEF) and an evaporite section | GeoLink 16/7-1 | GeoLink, NLOD 2.0 |
+| A mineral solve with a vendor lithology log | GeoLink 15/9-14 | GeoLink, NLOD 2.0 |
 | No lithology log: zones from the lithology Petrophys's mineral solver gives | Taranaki tuhua-7, cheal-1 | Taranaki Basin Curated Well Logs Dataset (New Zealand Petroleum & Minerals), CDLA-Sharing-1.0 |
 | A carbonate logged in feet, one tops table for many wells | COSTA HW-3 to HW-32 | Costa Gomes, Geiger and Arnold (2022), COSTA model, Heriot-Watt University, CC BY |
 | Bad curve units and a generic tops file | KGS 1046123714 (Morgan No. 1-17) | Kansas Geological Survey (kgs.ku.edu) |

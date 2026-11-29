@@ -40,11 +40,11 @@ The quick start, the documentation and its screenshots, the worked examples and 
 ship with Petrophys. Their full notices are in Petrophys's
 [THIRD_PARTY_DATA.md](https://github.com/sambalshikhar/petrophys/blob/main/THIRD_PARTY_DATA.md); in short:
 
-- **GeoLink** (30/6-5, 25/5-1, 16/7-1). Data attribution: GEOLINK-S2. The public
-  [GeoLink distribution](https://github.com/LukasMosser/geolink_dataset) identifies its data and analysis as
-  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Contains data under the Norwegian Licence for Open
-  Government Data (NLOD) distributed by the Norwegian Offshore Directorate
-  ([FactPages](https://factpages.sodir.no/en), [NLOD terms](https://data.norge.no/nlod/en/2.0)).
+- **GeoLink** (30/6-5, 25/5-1, 16/7-1). Data attribution: GEOLINK (<https://www.geolink-s2.com/>), which released
+  these wells through the [MalenoV repository](https://github.com/bolgebrygg/MalenoV) under the Norwegian Licence for
+  Open Government Data ([NLOD 2.0](https://data.norge.no/nlod/en/2.0)). Contains data under the Norwegian licence for
+  Open Government data (NLOD) distributed by GEOLINK and by the Norwegian Offshore Directorate
+  ([FactPages](https://factpages.sodir.no/en)).
 - **COSTA** (HW-3 and other wells, Kharaib-2 interval). Jorge Costa Gomes, Sebastian Geiger and Daniel Arnold (2022),
   Heriot-Watt University, *COSTA MODEL: Hierarchical carbonate reservoir benchmarking case study*,
   [doi:10.17861/6e36e28d-50d9-4e31-9790-18db4bce6e5d](https://doi.org/10.17861/6e36e28d-50d9-4e31-9790-18db4bce6e5d),

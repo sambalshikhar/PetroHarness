@@ -212,7 +212,7 @@ Units Petrophys can read are standardized; a blank resistivity, density or gamma
 wrong for its log (a caliper in `GAPI`) is kept, so every label shows it. Unrecognised curves (BVTX, MI, ITT, ...)
 keep their names, with the status `input curve`.
 
-**Readings out of range.** On GeoLink 16/7-1, 2100-2600 m (data: GeoLink, CC BY-SA 4.0), more than half of the sonic
+**Readings out of range.** On GeoLink 16/7-1, 2100-2600 m (data: GeoLink, NLOD 2.0), more than half of the sonic
 lies outside its plausible range and is masked whole (the map then lists DTC among logs with no values here,
 [section 15](#15-what-the-model-is-shown-at-the-start)); the deep resistivity of the 414 m Zechstein halite stays as
 logged (real output, abridged):
@@ -731,7 +731,7 @@ Every answer reports zone by zone. With a lithology log the zones are its runs; 
 Petrophys's mineral solver wrote; with neither, runs of one shale-volume band (VCL below 0.3, 0.3 to 0.6, above 0.6).
 In each case a run must be thicker than 2.0 m to be a zone (`formation.segment_zones`, policy `zones`).
 
-![Zones from a lithology log](../images/zones-lithology-log.png "With a lithology log: GeoLink 30/6-5, Brent Group, zoned by the runs of LITHOLOGY_GEOLINK. The white gaps are runs no thicker than 2 m, left outside any zone. Data: GeoLink, CC BY-SA 4.0.") ![Zones from a solved lithology](../images/zones-solved-lithology.png "Without one: Taranaki tuhua-7, McKee Formation. The zones are runs of the lithology Petrophys's mineral solver gives, here shale and sandstone. Data: Taranaki Basin Curated Well Logs Dataset (New Zealand Petroleum & Minerals), CDLA-Sharing-1.0.")
+![Zones from a lithology log](../images/zones-lithology-log.png "With a lithology log: GeoLink 30/6-5, Brent Group, zoned by the runs of LITHOLOGY_GEOLINK. The white gaps are runs no thicker than 2 m, left outside any zone. Data: GeoLink, NLOD 2.0.") ![Zones from a solved lithology](../images/zones-solved-lithology.png "Without one: Taranaki tuhua-7, McKee Formation. The zones are runs of the lithology Petrophys's mineral solver gives, here shale and sandstone. Data: Taranaki Basin Curated Well Logs Dataset (New Zealand Petroleum & Minerals), CDLA-Sharing-1.0.")
 
 The Brent Group's lithology log reads 51 runs; 20 are thicker than 2 m and become zones, which hold 567 of the 768
 samples (real output, abridged):
@@ -882,7 +882,7 @@ rounded to 4 decimals), `n_samples`, `indices` (interval sample indices), `state
 `FormationView` is the interval every later layer reads: samples, zones, curves and units, with depths in the
 reporting unit. Petrophys draws it as the interval display; the map's first lines state it:
 
-![The Brent Group in GeoLink well 30/6-5](../images/geolink-30_6-5-brent.png "The prepared interval as Petrophys displays it: the Brent Group (2841–2958 m) of GeoLink well 30/6-5. Left to right: the lithology log, the measured logs, and the curves Petrophys computed, with core points where the well has them. Data: GeoLink, CC BY-SA 4.0.")
+![The Brent Group in GeoLink well 30/6-5](../images/geolink-30_6-5-brent.png "The prepared interval as Petrophys displays it: the Brent Group (2841–2958 m) of GeoLink well 30/6-5. Left to right: the lithology log, the measured logs, and the curves Petrophys computed, with core points where the well has them. Data: GeoLink, NLOD 2.0.")
 
 ```text
 WELL 30_6-5, FORMATION BRENT GP.
@@ -1076,7 +1076,7 @@ Notes on this interval
 ```
 
 A well missing logs is said the same way: what is absent, how each step worked around it, and what could not be
-tested. GeoLink 16/7-1, 2100-2600 m (real output, abridged; data: GeoLink, CC BY-SA 4.0):
+tested. GeoLink 16/7-1, 2100-2600 m (real output, abridged; data: GeoLink, NLOD 2.0):
 
 ```text
   measured logs not in the input: NPHI (Neutron Porosity), PEF (Photoelectric Factor), DTS (sonic log), RXO (Resistivity - Flushed Zone)
@@ -1288,7 +1288,7 @@ label; the short tag follows the curve's name on every value line (`engine.tagge
 | `not computed here` | a flag never set whose catalog inputs have no data in the interval | `not computed here: SW has no value in this interval, and the flag is never set` | `engine.cautions` |
 
 Status and value-line tags (real output): 30/6-5 Brent; GeoLink 15/9-14 at 1968-2088 m, with no RXO there; KGS
-1046123714, with no RMF (data: GeoLink, CC BY-SA 4.0; Kansas Geological Survey, kgs.ku.edu):
+1046123714, with no RMF (data: GeoLink, NLOD 2.0; Kansas Geological Survey, kgs.ku.edu):
 
 ```text
 PHIE           | model output of the porosity step; uncalibrated: the core-calibrated PHIE_CC is in this interval | PHIE (uncalibrated)

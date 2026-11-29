@@ -144,7 +144,7 @@ cases 30/6-5 does not have:
 | The Brent Group (the main example) | GeoLink 30/6-5 | `--tops formations_30_6-5.csv --formation "BRENT GP."` | `BRENT GP.: 2841-2958 m (768 samples; tops file formations_30_6-5.csv, base: stated base)`; zones from the lithology log LITHOLOGY_GEOLINK, 20 zones |
 
 Each path is `petrophys.sample(NAME)`, NAME being the file named here or the well (`1046123714`, `HW-3`, `25/5-1`,
-`teapot_17-wx-21`, `30/6-5`). Data: GeoLink, CC BY-SA 4.0. Kansas Geological Survey (kgs.ku.edu). Costa Gomes,
+`teapot_17-wx-21`, `30/6-5`). Data: GeoLink, NLOD 2.0. Kansas Geological Survey (kgs.ku.edu). Costa Gomes,
 Geiger and Arnold (2022), COSTA model, Heriot-Watt University, CC BY. Teapot Dome (NPR-3), RMOTC, U.S. Department of
 Energy.
 
@@ -769,7 +769,7 @@ petroharness: WHAT: the tops file formations_costa.csv has no rows for this well
 
 Each exits 2. Taranaki tuhua-7 has no lithology log and its tops file lists some formations twice; KGS 1046123714 is
 logged in feet; `formations_costa.csv` holds the COSTA wells only. Data: Taranaki Basin Curated Well Logs Dataset
-(New Zealand Petroleum & Minerals), CDLA-Sharing-1.0. Kansas Geological Survey (kgs.ku.edu). GeoLink, CC BY-SA 4.0.
+(New Zealand Petroleum & Minerals), CDLA-Sharing-1.0. Kansas Geological Survey (kgs.ku.edu). GeoLink, NLOD 2.0.
 Costa Gomes, Geiger and Arnold (2022), COSTA model, Heriot-Watt University, CC BY.
 
 <details>

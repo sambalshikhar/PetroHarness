@@ -101,7 +101,7 @@ Petrophys saturation: Invalid steps.saturation() parameters:
   - model='dual_water' needs rwb= (bound-water resistivity, ohm.m); it is not estimated
 ```
 
-Every number an answer states must come from results like these. Data: GeoLink, CC BY-SA 4.0.
+Every number an answer states must come from results like these. Data: GeoLink, NLOD 2.0.
 
 ## Shortcuts
 
@@ -177,7 +177,7 @@ Each estimate is shown against the record's value of the same parameter.
 - **moveable_hydrocarbons:** moveable and residual oil saturation, where SXO comes from a flushed-zone log.
 
 On GeoLink 15/9-14 between 2700 and 3200 m (46 zones from its lithology log), `{"classify": {"what": "minerals"}}`
-begins (Data: GeoLink, CC BY-SA 4.0):
+begins (Data: GeoLink, NLOD 2.0):
 
 ```text
 minerals by Petrophys MultiMineralSolver (porosity solved with the minerals, VCL given) on rows RHOB, NPHI, PEF, DT; solved 100.0% of samples; poor fit (residual over the library's tolerance) 7.4%

@@ -254,4 +254,4 @@ keep one for every question.
   [Investigation state](reference/INVESTIGATION_STATE.md).
 - Writing, checking and repairing: [Writer and checker](reference/WRITER_AND_CHECKER.md).
 
-Data: GeoLink, CC BY-SA 4.0.
+Data: GeoLink, NLOD 2.0.

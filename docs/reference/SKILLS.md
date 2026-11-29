@@ -534,7 +534,7 @@ opened four sections and one `stats` with it:
 
 What a guide opens, and which of its Compare lines it shows, depend on the well. The `porosity` guide as the primary
 topic's guide, on 30/6-5 Brent and on GeoLink 16/7-1, 2000–2560 m, which has no neutron, no PEF and no core
-(`Library.calls`, `sections` and `workflow_stats` on each well; data: GeoLink, CC BY-SA 4.0):
+(`Library.calls`, `sections` and `workflow_stats` on each well; data: GeoLink, NLOD 2.0):
 
 | | 30/6-5 Brent | 16/7-1, 2000–2560 m |
 |---|---|---|

@@ -86,7 +86,7 @@ model call sees the question, the answer and the plots that can be drawn from wh
 which to show, or none. Petrophys draws them (`petrophys.visualization`); the harness has no drawing code, and the
 answer's text never goes back through the model.
 
-![Log permeability against core-calibrated permeability](images/geolink-30_6-5-brent-perm-crossplot.png "Question 2, figure 1: Petrophys's crossplot of result E17, core-calibrated PERM_CC against the log's PERM in the 12 zones that hold both, 343 samples coloured by depth, with the 1:1 line. Data: GeoLink, CC BY-SA 4.0.") ![Porosity, permeability and rock quality beside the zones](images/geolink-30_6-5-brent-perm-logs.png "Question 2, figure 3: Petrophys's log viewer of result E11, porosity, permeability and rock quality (RQI, FZI) beside the zones' lithology. Data: GeoLink, CC BY-SA 4.0.")
+![Log permeability against core-calibrated permeability](images/geolink-30_6-5-brent-perm-crossplot.png "Question 2, figure 1: Petrophys's crossplot of result E17, core-calibrated PERM_CC against the log's PERM in the 12 zones that hold both, 343 samples coloured by depth, with the 1:1 line. Data: GeoLink, NLOD 2.0.") ![Porosity, permeability and rock quality beside the zones](images/geolink-30_6-5-brent-perm-logs.png "Question 2, figure 3: Petrophys's log viewer of result E11, porosity, permeability and rock quality (RQI, FZI) beside the zones' lithology. Data: GeoLink, NLOD 2.0.")
 
 Figures are files in `turns/NN/figures/`, linked at the end of `answer.md`, each captioned with the Petrophys function
 and the result or curves it drew. When a conversation starts, Petrophys's log viewer also draws the whole interval once

@@ -386,7 +386,7 @@ Where the way a number is summarised changes the answer (per zone or overall; zo
 | `empty_note` | `empty_note.md` | `{items}` | curves the question names that the record holds with no values in this interval | `vocabulary.kept` |
 
 On GeoLink 16/7-1 (2000–2560 m), which has no neutron and no PEF, for a question that names both (`vocabulary.note`
-on that well; data: GeoLink, CC BY-SA 4.0):
+on that well; data: GeoLink, NLOD 2.0):
 
 ```text
 Named but not in this well's record: neutron porosity (NPHI); photoelectric factor (PEF)

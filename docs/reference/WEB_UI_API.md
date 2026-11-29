@@ -85,7 +85,7 @@ Then poll `GET /api/job/RUN_1?since=N` until `status` is no longer `queued` or `
 model's recorded replies played back, so its model calls take no time in them; their token counts are the model's.
 A run id is `YYYYmmdd-HHMMSS-xxxxxx`, the time it was made and 6 random hex digits; the examples write the two runs'
 ids as `RUN_1` (the question) and `RUN_2` (the follow-up), and every time stamp as `YYYY-mm-ddTHH:MM:SS+00:00`.
-Data: GeoLink, CC BY-SA 4.0.
+Data: GeoLink, NLOD 2.0.
 
 ## 2. How it works
 

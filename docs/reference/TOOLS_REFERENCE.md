@@ -6,7 +6,7 @@ and runs a call. Every example that shows well data is a real call on the Brent 
 30/6-5, the interval of [Evaluate a formation](../USAGE.md). Where a tool reads differently on another well, its
 block adds that well's real output: COSTA HW-3, a carbonate logged in feet with no lithology log, caliper, PEF or
 shallow resistivity (Data: Costa Gomes, Geiger and Arnold (2022), COSTA model, Heriot-Watt University, CC BY.), and
-GeoLink 16/7-1, a halite section with no neutron or PEF log (Data: GeoLink, CC BY-SA 4.0.). The HW-3 examples run at
+GeoLink 16/7-1, a halite section with no neutron or PEF log (Data: GeoLink, NLOD 2.0.). The HW-3 examples run at
 the default settings unless they say otherwise: Petrophys's lithology domain is then clastic, and its mineral solver
 labels the well's lithology zones sandstone and dolomite. The guide-level overview is [Tools](../TOOLS.md); how the
 tools reach Petrophys is in [Petrophys integration](PETROPHYS_INTEGRATION.md).
@@ -949,7 +949,7 @@ SW [v/v] = water saturation in the uninvaded zone, v/v (model output of the satu
   ...
 ```
 
-**GeoLink 16/7-1**, 2100–2600 m (GeoLink data, CC BY-SA 4.0). A curve with no data is named first; the others run:
+**GeoLink 16/7-1**, 2100–2600 m (GeoLink data, NLOD 2.0). A curve with no data is named first; the others run:
 
 ```json
 {"stats": {"curves": ["RDEP", "NPHI"]}}
@@ -1275,7 +1275,7 @@ Curves and conditions against each other, and the zones grouped.
   zones pooled: n 567 of 567, mean PHID 0.1603, mean PHIN 0.2564, difference mean -0.09612, ...
 ```
 
-**GeoLink 16/7-1**, 2100–2600 m (GeoLink data, CC BY-SA 4.0). With no neutron there is no PHIN, and the call is refused with the curves that have data:
+**GeoLink 16/7-1**, 2100–2600 m (GeoLink data, NLOD 2.0). With no neutron there is no PHIN, and the call is refused with the curves that have data:
 
 ```json
 {"compare": {"a": "PHID", "b": "PHIN"}}
@@ -1616,7 +1616,7 @@ RHOB [g/cm3] = Bulk Density (measurement)
   ...
 ```
 
-**GeoLink 16/7-1**, 2100–2600 m (GeoLink data, CC BY-SA 4.0). A bound below 0 for a resistivity reads `none`:
+**GeoLink 16/7-1**, 2100–2600 m (GeoLink data, NLOD 2.0). A bound below 0 for a resistivity reads `none`:
 
 ```json
 {"spike_flags": {"curves": ["RDEP"]}}
@@ -1923,7 +1923,7 @@ Formation-water resistivity from the clean, porous samples of the Brent Group:
   ...
 ```
 
-**GeoLink 16/7-1**, 2100–2600 m (GeoLink data, CC BY-SA 4.0). The same call without neutron:
+**GeoLink 16/7-1**, 2100–2600 m (GeoLink data, NLOD 2.0). The same call without neutron:
 
 ```text
 estimate not run: needs one of NPHI; none has data here
@@ -2017,7 +2017,7 @@ Classes of the rock, its fluids and its flow.
   written: FLOW_UNIT (classes 1-3; a class curve of this question)
 ```
 
-**GeoLink 16/7-1**, 2100–2600 m (GeoLink data, CC BY-SA 4.0). `{"classify": {"what": "minerals"}}` without neutron:
+**GeoLink 16/7-1**, 2100–2600 m (GeoLink data, NLOD 2.0). `{"classify": {"what": "minerals"}}` without neutron:
 
 ```text
 classify not run: needs NPHI; it has no data here

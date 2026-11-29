@@ -877,7 +877,7 @@ calculate not run: Petrophys did not compute porosity with method neutron_densit
 the answer's text is not touched). The candidates are the plots of the cited results and the standard displays built
 from the same curves; one model call chooses up to three, and Petrophys draws them.
 
-![A Pickett plot of the Brent Group](../images/geolink-30_6-5-brent-pickett.png "A standard display: the Pickett plot of the Brent Group, 30/6-5, with the inputs bound from the interval (rw 0.07195, the median of RW; a 1, Petrophys's default; m 2 and n 2 from the record). Data: GeoLink, CC BY-SA 4.0.") ![A crossplot of a cited result](../images/geolink-30_6-5-brent-perm-crossplot.png "A plot of a cited result: PERM_CC against PERM with the 1:1 line, chosen for the second answer of the Brent conversation (result E17). Data: GeoLink, CC BY-SA 4.0.")
+![A Pickett plot of the Brent Group](../images/geolink-30_6-5-brent-pickett.png "A standard display: the Pickett plot of the Brent Group, 30/6-5, with the inputs bound from the interval (rw 0.07195, the median of RW; a 1, Petrophys's default; m 2 and n 2 from the record). Data: GeoLink, NLOD 2.0.") ![A crossplot of a cited result](../images/geolink-30_6-5-brent-perm-crossplot.png "A plot of a cited result: PERM_CC against PERM with the 1:1 line, chosen for the second answer of the Brent conversation (result E17). Data: GeoLink, NLOD 2.0.")
 
 <details>
 <summary>Constants</summary>
