@@ -968,7 +968,7 @@ with given_settings(given2):
 
 | Field | Type | Default | Meaning | Defined in |
 |---|---|---|---|---|
-| `harness` | str | required | The package version (`1.4.0`). | `core.setup.Setup` |
+| `harness` | str | required | The package version (`1.5.0`). | `core.setup.Setup` |
 | `commit` | str | required | The checkout's short commit, `+dirty` when `src/` has changes; "" for an installed package. | `harness_commit` |
 | `petrophys` | str | required | The Petrophys build (version and commit, or a hash of its installed files). | `well.prepare.library_identity` |
 | `components` | dict | required | Prompt component (`C1` ... `C10`) -> version. | `agent.components.versions` |
@@ -1126,7 +1126,7 @@ print(turn.status, replayer.left())     # ok 0
 | Member | Type | Default | Meaning | Defined in |
 |---|---|---|---|---|
 | `chat(stage, messages, usage, max_tokens, json_schema=None, temperature=None, retry=False)` | method -> str | required | One completion: the reply text. `usage` is a `petroharness.llm.Usage`. | `llm.LLM.chat` |
-| `set_light(on)` | method | optional | Switches the card's light thinking setting on or off (used for the figures call). | `agent.graph._light` |
+| `set_light(on)` | method | optional | Switches the card's light thinking setting on or off (used for a repair's patches and the figures call). | `agent.graph._light` |
 | `client.chat.completions.create` | attribute | `LLM` only | The OpenAI SDK call; tapes wrap it. | `llm.LLM.__init__` |
 
 </details>

@@ -205,11 +205,12 @@ def _cfg():
 @pytest.mark.data
 @pytest.mark.parametrize("variant,rounds", [("", 1), ("open", 2)])
 def test_untraced_numbers_get_the_variant_s_repair_rounds(real, variant, rounds):
+    """Each round asks for patches first; a reply with none to place goes on as the whole answer again."""
     bad = "## Answer\nNet pay is 987.654 m thick [E1].\n\n{{ZONE_TABLE}}\n\n## Conclusions\nPay holds 987.654 m."
-    llm = in_turn([bad] * 4, then="")
+    llm = in_turn([bad] * (1 + 2 * rounds), then="")
     trace = {}
     text, status = write_answer(llm, real, _cfg(), Usage(), trace, variant=variant)
-    assert llm.stages() == ["writer"] + [f"repair_{r}" for r in range(1, rounds + 1)]
+    assert llm.stages() == ["writer"] + [x for r in range(1, rounds + 1) for x in (f"repair_{r}", f"repair_{r}_whole")]
     assert status == "unresolved_numbers" and len(trace["verify_rounds"]) == rounds + 1
     assert "987.654" in llm.sent[-1]["messages"][-1]["content"] and "[E1]" not in text and \
         ("| Depth Interval (" in text or "| Zone |" in text)        # the profile's table, or the writer's own
@@ -219,8 +220,8 @@ def test_untraced_numbers_get_the_variant_s_repair_rounds(real, variant, rounds)
 def test_a_repair_that_traces_every_number_ends_the_rounds(real):
     total = runs_total(real.ledger.items[0].text)
     bad = "## Answer\nNet pay is 987.654 m thick [E1].\n\n## Conclusions\nok"
-    good = f"## Answer\nNet pay totals {total} {real.f.inv.depth_unit} [E1].\n\n## Conclusions\nok"
-    llm = in_turn([bad, good, bad], then="")
+    patch = {"edits": [{"passage": "P1", "new": f"Net pay totals {total} {real.f.inv.depth_unit} [E1]."}]}
+    llm = in_turn([bad, patch, bad], then="")
     trace = {}
     text, status = write_answer(llm, real, _cfg(), Usage(), trace, variant="open")
     assert status == "ok" and len(llm.sent) == 2 and total in text and trace["verify_rounds"][-1]["unsupported"] == []
@@ -229,17 +230,19 @@ def test_a_repair_that_traces_every_number_ends_the_rounds(real):
 @pytest.mark.data
 def test_a_repair_that_drops_most_of_the_answer_is_refused(real):
     bad = "## Answer\nNet pay is 987.654 m thick [E1]. " + "The zones are described below. " * 20 + "\n\n## Conclusions\nok"
-    llm = in_turn([bad, "## Answer\nshort"], then="")
+    llm = in_turn([bad, "## Answer\nshort", "## Answer\nshort"], then="")      # no patch to place: the whole answer
     trace = {}
     text, _ = write_answer(llm, real, _cfg(), Usage(), trace, variant="open")
-    assert trace["verify_rounds"][-1].get("kept_draft") and "described below" in text and len(llm.sent) == 2
+    assert trace["verify_rounds"][-1].get("kept_draft") and "described below" in text
+    assert llm.stages() == ["writer", "repair_1", "repair_1_whole"]
 
 
 @pytest.mark.data
 def test_process_words_are_repaired_with_the_numbers(real):
     draft = "## Answer\nPay is in the listed zones; thresholds are not shown in the opened record.\n\n## Conclusions\nok [C1]."
-    fixed = "## Answer\nPay is in the listed zones; the record gives no thresholds for this interval.\n\n## Conclusions\nok [C1]."
-    llm = in_turn([draft, fixed], then="")
+    patch = {"edits": [{"old": "thresholds are not shown in the opened record",
+                        "new": "the record gives no thresholds for this interval"}]}
+    llm = in_turn([draft, patch], then="")
     trace = {}
     text, status = write_answer(llm, real, _cfg(), Usage(), trace, variant="open")
     assert "opened record" in llm.sent[1]["messages"][-1]["content"] and trace["verify_rounds"][-1]["process"] == []
@@ -251,8 +254,8 @@ def test_process_words_are_repaired_with_the_numbers(real):
 def test_working_notes_inside_the_answer_are_repaired(real):
     """A self-correction left in the text ("SIL... wait,") is shown to the model in a repair round."""
     draft = "## Answer\nPay is in the SIL... wait, SILT zones.\n\n## Conclusions\nok [C1]."
-    fixed = "## Answer\nPay is in the SILT zones.\n\n## Conclusions\nok [C1]."
-    llm = in_turn([draft, fixed], then="")
+    patch = {"edits": [{"old": "SIL... wait, SILT", "new": "SILT"}]}
+    llm = in_turn([draft, patch], then="")
     trace = {}
     text, status = write_answer(llm, real, _cfg(), Usage(), trace, variant="")
     assert trace["verify_rounds"][0]["leaks"] and "working notes" in llm.sent[1]["messages"][-1]["content"]

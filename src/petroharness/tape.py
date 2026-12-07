@@ -185,6 +185,8 @@ def replay(llm, tape: list, collect: bool = False) -> Replayer:
 
 # --- comparing a replayed run with the recording ---------------------------------------------------------------------
 
+MEASURED = {"seconds", "prompt_chars", "prefix_chars"}   # a usage entry's measurements: timing, and sizes the requests
+#                                                            (compared call by call by the replayer) already decide
 VOLATILE = {"harness", "commit", "seconds", "traceback"}     # a run's trace keys that do not decide behaviour
 
 
@@ -251,7 +253,7 @@ def compare_run(got: dict, want: dict, replayer: "Replayer | None" = None, fixed
         t.pop("setup", None)
         if isinstance(t.get("setup_parts"), dict):
             t["setup_parts"] = {k: v for k, v in t["setup_parts"].items() if k not in VOLATILE}
-    timing = lambda log: [{k: v for k, v in e.items() if k != "seconds"} for e in log or []]
+    timing = lambda log: [{k: v for k, v in e.items() if k not in MEASURED} for e in log or []]
     g["usage"], w["usage"] = timing(g.get("usage")), timing(w.get("usage"))
     added = {k: v for k, v in (g.get("options") or {}).items() if k not in (w.get("options") or {})}
     if any(added.values()):

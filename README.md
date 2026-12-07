@@ -294,7 +294,7 @@ flowchart LR
 |---|---|
 | **1 · The well** | Petrophys interprets the raw LAS and cuts it to your interval, zoned by its lithology. |
 | **2 · Read** | The model reads the question: its topics, the measurements it names, and whether a lookup answers it or it needs an investigation. |
-| **3 · Investigate** | Up to eight steps. The model opens results with tools, has Petrophys compute what the record does not hold, and builds claims that cite them. |
+| **3 · Investigate** | Up to eight steps, until the model is done or a step finds nothing new. The model opens results with tools, has Petrophys compute what the record does not hold, and builds claims that cite them. |
 | **4 · Settle** | With every opened result in view, the claims become final. |
 | **5 · Write and check** | The writer concludes from the evidence. A checker sends back any number that nothing supports, for repair. |
 

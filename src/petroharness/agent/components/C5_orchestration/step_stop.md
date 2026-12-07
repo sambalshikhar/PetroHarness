@@ -1,0 +1,1 @@
+ A step whose lookups open nothing new (only get or find, or lookups already opened) ends the investigation; the answer's writer then reads every result you opened.

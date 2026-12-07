@@ -31,6 +31,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 # model settings that say where and how patiently the model is reached, not what it is asked
 _NOT_THE_MODEL = ("base_url", "api_key_env", "timeout_s", "max_retries", "label")
+# request settings added after setups were first recorded: left out of the card's hash while unset, so a card that does
+# not set one keeps the hash it had
+_HASHED_WHEN_SET = ("call_template_kwargs",)
 # data settings that are places on this machine, not choices
 _PLACES = ("las_dir", "tops_csv", "cache_dir", "engines_dir", "lithology_nomenclature")
 
@@ -115,7 +118,8 @@ def of(cfg, *, writer: str = "open", fmt: str = "profile", max_steps: int | None
     return Setup(harness=__version__, commit=harness_commit(), petrophys=library_identity(),
                  components=dict(C.versions()), functions=functions_hash(),
                  skills=direction.stamp(direction.plugged(cfg)), model=str(model.get("model")),
-                 card=_sha({k: v for k, v in model.items() if k not in _NOT_THE_MODEL + ("model",)}),
+                 card=_sha({k: v for k, v in model.items() if k not in _NOT_THE_MODEL + ("model",)
+                            and not (k in _HASHED_WHEN_SET and v is None)}),
                  data=_sha(data), policy=hashlib.sha256(policy.read_bytes()).hexdigest()[:12] if policy.is_file() else "",
                  writer=writer, fmt=fmt, max_steps=int(max_steps or MAX_STEPS), mode=mode, depth=bool(depth))
 

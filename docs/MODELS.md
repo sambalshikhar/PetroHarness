@@ -152,10 +152,13 @@ A model card is a YAML file with one section, `model`: the served model's name a
 are in `src/petroharness/resources/models/`:
 
 - `k2_horizon_7b.yaml`: K2-Horizon-7B, the default card with an endpoint given (registry key `k2-horizon-7b`). It
-  thinks at high effort, and at low effort for the one retry after an empty reply and for the call that chooses an
-  answer's figures.
+  thinks at high effort in reading the question, the investigation's steps and a repair of the whole answer, at medium
+  effort for the settle call and the answer (`call_template_kwargs`), and at low effort for a repair's patches, the
+  call that chooses an answer's figures and the one retry after an empty reply.
 - `welllogllm_7b.yaml`, `welllogllm_3_7b.yaml`: WellLogLLM-7B and -3.7B on vLLM, served as `welllogllm-7b` and
-  `welllogllm-3.7b`, called as K2-Horizon-7B's card calls it.
+  `welllogllm-3.7b`. The 7B card calls it as K2-Horizon-7B's card does. The 3.7B card sets no thinking per kind of
+  call: it thinks at high effort, and at low effort for a repair's patches, the figures and the one retry after an
+  empty reply.
 - `welllogllm_3_7b_gguf.yaml`: WellLogLLM-3.7B as a GGUF in Ollama (`welllogllm-3.7b:q8_0` at
   `http://localhost:11434/v1`): the same, with JSON asked for in the prompt alone (`structured_output: none`) and three
   hours for a request (`timeout_s`), since a computer without a GPU writes far more slowly.
@@ -235,7 +238,8 @@ model:
 | `chat_template_kwargs` | `{enable_thinking: <enable_thinking>}` | chat-template variables sent with each request (vLLM, SGLang) |
 | `enable_thinking` | `false` | the template variable sent when `chat_template_kwargs` is not set |
 | `retry_template_kwargs` | none | the template variables of the one retry after an empty reply |
-| `light_template_kwargs` | none | the template variables of a call that needs little reasoning, for example `{reasoning_effort: low}` or `{enable_thinking: false}`. Used by the call that chooses an answer's figures. Without it every call thinks alike |
+| `light_template_kwargs` | none | the template variables of a call that needs little reasoning, for example `{reasoning_effort: low}` or `{enable_thinking: false}`. Used by a repair's patches and by the call that chooses an answer's figures. Without it every call thinks alike |
+| `call_template_kwargs` | none | the template variables of each kind of call where it differs from `chat_template_kwargs`: a kind (`read`, `step`, `fix`, `settle`, `writer`, `repair`, `figures`) mapped to its variables, for example `{writer: {reasoning_effort: medium}, settle: {reasoning_effort: medium}}`. A kind it does not name thinks as before; the retry after an empty reply still sends `retry_template_kwargs`, and a kind it names is sent in place of `light_template_kwargs` as well |
 | `reasoning_end` | none | where the server leaves the reasoning in a light call's reply, the marker that ends it; the reply is the text after the last marker |
 | `send_template_kwargs` | `true` | whether to send `chat_template_kwargs` at all |
 | `send_temperature` | `true` | whether to send `temperature` |

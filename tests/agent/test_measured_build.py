@@ -93,8 +93,9 @@ def test_once_every_point_is_settled_the_step_asks_for_the_brief_s_checks():
     assert check.startswith(' Every point has a settled claim. Before you set done, go through the list under "Before '
                             'you finish" in your brief:') and check.endswith("Set done to true when none of these is left.")
     open_, settled = _settled_run(4)
-    assert open_.endswith(C.text("C5", "step_next")) and "Every point has a settled claim" not in open_   # a hypothesis
-    assert settled.endswith(C.text("C5", "step_next") + check)                    # settled, steps left: the checks
+    stop = C.text("C5", "step_next") + C.text("C5", "step_stop")                 # every step but the last: how it ends
+    assert open_.endswith(stop) and "Every point has a settled claim" not in open_   # a hypothesis
+    assert settled.endswith(stop + check)                                         # settled, steps left: the checks
 
 
 @pytest.mark.data

@@ -1,17 +1,19 @@
 id: C2
 name: guardrails
-purpose: 'what code says when a check fails: claim flags, the done refusal, the syntax fix, repair requests'
+purpose: 'what code says when a check fails: claim flags, the syntax fix, repair requests'
 texts:
   fix: fix.md
   skip: skip.md
-  not_done: not_done.md
   repair_contradictions: repair_contradictions.md
   repair_numbers: repair_numbers.md
   repair_words: repair_words.md
   repair_keep: repair_keep.md
+  repair_patch: repair_patch.md    # a repair as patches with no place quoted: old and new text
+  repair_passages: repair_passages.md    # a repair as patches: every place the findings stand, numbered P1.., and how to name them
   flags: flags.json
   repair_leaks: repair_leaks.md    # working notes left in the answer
   repair_names: repair_names.md    # a curve name the record does not hold, close to one it holds
 frames:
 - agent/claims.py
 - agent/checks.py
+- agent/repairs.py

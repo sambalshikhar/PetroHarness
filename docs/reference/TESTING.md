@@ -180,9 +180,10 @@ env -u PETROHARNESS_DATA -u WELLLOGBENCH -u PETROHARNESS_SAMPLE_LAS -u PETROHARN
   check of well and formation names, which reads the data config ([section 8](#the-lint)).
 - The golden tapes and the prompt fixture are not in the public repository, so their tests have nothing to compare
   there; the public mini set is the request-level gate that CI runs.
-- CI installs Petrophys from GitHub at the pinned commit, the build the mini set was recorded with, so the mini set
-  replays there. Petrophys installed by pip from a local folder records no commit, so it counts as another build
-  (`files-` and a hash of its files), and the mini set skips ([The public mini set](#the-public-mini-set)).
+- CI installs Petrophys 3.0.0 from PyPI, the build the mini set was recorded with (`files-` and a hash of its
+  installed files), so the mini set replays there. Petrophys installed any other way, from a Git checkout (named by
+  its commit) or from a local folder (a hash of other files), counts as another build, and the mini set skips
+  ([The public mini set](#the-public-mini-set)).
 - Remove `configs/data.local.yaml` (or move it aside) to reproduce CI exactly: the data config is read from it when
   `PETROHARNESS_DATA` is unset.
 
@@ -387,12 +388,13 @@ They take both routes a question can take:
 
 | Question | Route | Status | Steps | Model calls | Figures chosen |
 |---|---|---|---|---|---|
-| 1 | investigation | ok | 8 | 14 | histogram of E1, log viewer of E5, histogram of E6 |
-| 2 | investigation | ok | 8 | 13 | log viewer of E18, histogram of E13, Buckles plot of the interval |
-| 3 | direct (a short answer) | ok | 1 | 4 | histogram of E21, log viewer of E21 |
+| 1 | investigation | ok | 8 | 18 | none |
+| 2 | investigation | ok | 7 | 12 | none |
+| 3 | direct (a short answer) | ok | 2 look steps | 6 | none |
 
-The model calls are the recorded ones on each tape; the last is the call that chooses the figures. Every request the
-code builds must equal the recorded one byte for byte, and everything else a user gets must come out the same:
+The model calls are the recorded ones on each tape; the last two are the call that chooses the figures and its retry
+after an empty reply, and both came back empty in this recording, so no figure was chosen. Every request the code
+builds must equal the recorded one byte for byte, and everything else a user gets must come out the same:
 
 ```mermaid
 flowchart TD
@@ -406,12 +408,11 @@ flowchart TD
 
 An answer the replay must reproduce word for word (question 3, `turns/03.answer.md`):
 
-> The saturation used RW = 0.0719 ohm.m on average across the Brent Group’s zoned samples (0.07099–0.07295 ohm.m
-> range, n=567), model output of the `rw` step (`las_metadata_temperature_profile_corrected`), feeding the
-> `archie+simandoux` saturation model. […]
+> The saturation used the RW from the rw step: **0.0700 ohm.m @ 230 deg F corrected along the temperature profile**,
+> giving **0.07099–0.07295 ohm.m** across the Brent Group interval 2841.0193–2957.9102 m. […]
 
-The set is recorded with Petrophys `3.0.0@7aa9968e72e7c09a28e68af383471184af9f5f52`, installed from GitHub at that
-commit, as CI installs it. Running it and re-recording it by replay:
+The set is recorded with Petrophys `3.0.0@files-6ddae85c6081`, installed from PyPI, as CI installs it. Running it and
+re-recording it by replay:
 
 ```bash
 # the test: a replay, no server, no data
@@ -429,12 +430,12 @@ brent question 3: ok, answer unchanged
 brent: expectations rewritten from the tapes in <checkout>/tests/gate/mini/brent
 ```
 
-With Petrophys installed any other way, the replay test skips and says why; the other four gate tests still run:
+With Petrophys installed any other way, the replay test skips and says why; the other five gate tests still run:
 
 ```text
-..s..                                                                    [100%]
-SKIPPED [1] tests/gate/test_mini.py:92: recorded with another build of Petrophys 3.0.0 (3.0.0@7aa9968e72e7c09a28e68af383471184af9f5f52; this is 3.0.0@files-c5de047fe601): its curves may differ
-4 passed, 1 skipped in 1.57s
+...s..                                                                   [100%]
+SKIPPED [1] tests/gate/test_mini.py:30: recorded with another build of Petrophys 3.0.0 (3.0.0@files-6ddae85c6081; this is 3.0.0@dc8c17173abb3c02492fe90e1c23e0f2b519dfcf): its curves may differ
+5 passed, 1 skipped in 23.66s
 ```
 
 <details>
@@ -579,8 +580,8 @@ component's version, a hash of its files, is stamped into every trace and the se
 mini set was recorded with (`tests/gate/mini/brent/set.json`, `setup.components`):
 
 ```json
-{"C1": "6f8f4c39893a", "C2": "1bd4a923bb18", "C3": "a35c7f5f0be5", "C4": "57cd02cee605", "C5": "b40542f539d8",
- "C6": "5fc0e8cf8998", "C7": "f5c6434e1229", "C8": "beafa87e2cf0", "C9": "5c430eea66e9", "C10": "20c9aaaad36a"}
+{"C1": "07d1417c992e", "C2": "bb1ca8bc0801", "C3": "14f2a1fffda6", "C4": "5a4682c59896", "C5": "c9939b3d051e",
+ "C6": "677b211bf74b", "C7": "43976ca46554", "C8": "3cf7a22bb2f7", "C9": "449bc9cf4e69", "C10": "933d94291935"}
 ```
 
 A stamp is not behaviour: a comment edited in a frame file changes the version and the setup hash, while every gate

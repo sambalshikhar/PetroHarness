@@ -180,6 +180,11 @@ class ModelConfig(_Strict):
     # chat_template_kwargs instead, e.g. the lowest effort or thinking off. None: every call thinks as the first does.
     # Not the look steps of a direct question: with thinking reduced there, the answers lost accuracy (docs/GRAPH.md).
     light_template_kwargs: Optional[dict[str, Any]] = None
+    # The thinking of each kind of call, where it differs from chat_template_kwargs: a kind of call (read, step, fix,
+    # settle, writer, repair, figures; llm.call_kind) -> the chat_template_kwargs it sends instead, e.g.
+    # {writer: {reasoning_effort: medium}, settle: {reasoning_effort: medium}}. A kind it does not name thinks as
+    # before; the retry after an empty reply still sends retry_template_kwargs. None: no kind differs.
+    call_template_kwargs: Optional[dict[str, dict[str, Any]]] = None
     # Where the server leaves the reasoning in a light call's reply, the marker that ends it: the reply is the text
     # after the last marker. None: the reply is taken as it comes.
     reasoning_end: Optional[str] = None

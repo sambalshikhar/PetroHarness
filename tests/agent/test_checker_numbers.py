@@ -87,21 +87,21 @@ def test_the_golden_answers_numbers_against_what_their_writer_was_shown(ds, task
 
 
 def test_the_repair_request_quotes_where_each_number_stands():
-    from petroharness.agent.graph import _repair_ask, where_said
+    from petroharness.agent.repairs import Findings, request, where_said
     draft = ("Correlation: EXCELLENT_LOG_CONSISTENCY 50.8 % (E6). Zone-baseline 2 std screens find 50 samples beyond "
              "2 std across DTC, RDEP, GR, PERM and NPHI (9-12 per curve). Adjacent changes exceed 1 us/ft.")
     assert where_said(draft, "50") == ("Zone-baseline 2 std screens find 50 samples beyond 2 std across DTC, RDEP, GR, "
                                        "PERM and NPHI (9-12 per curve)")
-    ask = _repair_ask(["50"], [], [], [], draft)
+    ask = request(Findings(bad=["50"]), draft)
     assert '50 (in "Zone-baseline 2 std screens find 50 samples beyond' in ask
     assert "A total, a difference or a share you worked out passes when the shown numbers it comes from stand beside it" in ask
-    assert where_said(draft, "77") == "" and '77' in _repair_ask(["77"], [], [], [], draft)
+    assert where_said(draft, "77") == "" and '77' in request(Findings(bad=["77"]), draft)
 
 
 @pytest.mark.parametrize("raw,written", [("-0.05", "-0.05"), ("-0.05", "\u22120.05"), ("\u22120.05", "-0.05"),
                                          ("9-12", "9\u201312"), ("-3.2%", "-3.2 %")])
 def test_the_repair_request_finds_a_number_written_with_any_dash(raw, written):
-    from petroharness.agent.graph import where_said
+    from petroharness.agent.repairs import where_said
     draft = f"The density shift is {written} over the zone. Nothing else."
     assert where_said(draft, raw) == f"The density shift is {written} over the zone"
 

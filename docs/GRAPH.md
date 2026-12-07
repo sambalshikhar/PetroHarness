@@ -37,7 +37,7 @@ flowchart TB
         skip -.->|"k + 1"| ask
     end
     decide -.->|done| close
-    act -.->|converged| close
+    act -.->|"nothing new, or converged"| close
     skip -.-> close
     close -.-> no_answer
     close -.-> settle
@@ -64,31 +64,35 @@ flowchart TB
 ```
 
 Blue nodes are model calls, white nodes code. A solid arrow is always taken; a dotted one is a route that code
-decides. The model never judges its own completion: `decide` (the claims' done rule) and `verify` (the number check)
-are code, and they route.
+decides. How the investigation ends is one rule in code (`agent/ending.py`), read by `decide` (a `done`, or a step
+that asks for nothing) and `act` (a step whose lookups opened nothing new); `verify` (the number check) is code too,
+and they route.
 
 ### A real path
 
-The first question of the Brent Group conversation on GeoLink 30/6-5 ("What are the porosity, water saturation and
-permeability of the Brent Group, and is any of it hydrocarbon-bearing?"), as its trace records it:
+The first question of the public mini set on GeoLink 30/6-5, Brent Group (`tests/gate/mini/brent`, "What are the
+porosity and water saturation of the Brent Group, and is any of it hydrocarbon-bearing?"), as its tape records it:
 
 | Nodes | What happened |
 |---|---|
-| `build → read → first_look` | 20 zones from `LITHOLOGY_GEOLINK`; the READ call chose four topics and an investigation; the first look opened E1 |
-| `ask → plan → decide → act` | Step 1: the points, the first claims, 2 guides read and 2 analyzer sections opened |
-| `ask → decide → act`, six times | Steps 2–7: lookups and sections into the ledger, E4–E10 |
+| `build → read → first_look` | The READ call chose four topics and an investigation; the first look opened E1 |
+| `ask → plan → decide → act` | Step 1: four claims, all hypotheses; the points asked for in one more call (`step_1_points`); 2 guides read, a `compare` and a `runs`: E2–E8 opened |
+| `ask → decide → act`, six times | Steps 2, 3 and 5 opened E9, E10–E12 and E13. Steps 4, 6 and 7 opened nothing new and went on because each showed results held back from the step before |
 | `ask → decide → close` | Step 8, the cap: done |
-| `settle → write → verify` | 9 claims settled; the draft stated 4 numbers no result shows and 2 phrases about the work |
-| `repair → verify → finalize` | One repair; the check passed; status `ok` |
+| `settle → write → verify` | The checker found statements the record contradicts, among other findings, in the draft |
+| `repair → verify`, twice | Each round's patches (`repair_1`, `repair_2`) were placed, but the checker still found one of the round's findings in the patched draft, so the round asked for the whole answer from it (`repair_1_whole`, `repair_2_whole`) |
+| `verify → finalize` | Both rounds used; status `ok` |
 
-Twelve model calls in the graph: READ, eight steps, settle, the writer and one repair.
+Sixteen model calls in the graph: READ, eight steps, the points request, settle, the writer and four repair calls. In
+the same recording the second question ended before the cap: its step 7 asked only for two `get` calls, with no result
+held back from step 6, so it opened nothing new and ended the investigation.
 
 ### Why a graph
 
-- **Branches and retries:** a step can be unreadable and skipped, refused as done, converged, or capped; the answer
-  can go round the repair loop.
+- **Branches and retries:** a step can be unreadable and skipped, end the investigation by its `done` or by opening
+  nothing new, converge, or be capped; the answer can go round the repair loop.
 - **State worth keeping:** each step's record, the claims, and what was opened.
-- **Verifiable results:** the claims' done rule and the writer's number check are code, and they route.
+- **Verifiable results:** the rule that ends the investigation and the writer's number check are code, and they route.
 - **Independent units:** questions, run as a batch.
 
 Each stopping decision is a route that can be read, tested and logged on its own.
@@ -125,7 +129,7 @@ are how a run is reproduced. The graph state is the control data that routes, an
 | `shown_new` | overwrite | ids the last step's NEW shows whole (left out of OPENED's digests) |
 | `withheld` | overwrite | ids the last step opened or asked again that NEW's budget left out: first in the next step's NEW |
 | `guides_new` | overwrite | the guides the last step read: whole in the next prompt's GUIDES block, short after that |
-| `refused`, `polish` | overwrite | done refused once by the done rule; steps in a row that only rephrased a settled answer |
+| `polish` | overwrite | steps in a row that only rephrased a settled answer |
 | `text`, `user`, `reply` | overwrite | this step's reply as recorded, its prompt, its step object (None: unreadable) |
 | `rec` | overwrite | this step's record |
 | `steps` | append | the step records |
@@ -162,8 +166,8 @@ Named but not in this well's record: neutron (NPHI); photoelectric (PEF)
 | `ask` | model | build step k's prompt from the state (GUIDES with the guides read, the last step's whole and the earlier ones short, before NEW); one call (one retry after an empty reply); read the reply. The protocol is JSON (`parse`: read, salvage, or the model fixes its own syntax) |
 | `skip` | code | an unreadable reply: the step is recorded, and NEW says so |
 | `plan` | code (+ model once) | step 1 only: what the question asks, the points, the intent, the claims. One extra call when the reply's edits number points it does not list |
-| `decide` | code | apply the claim edits; read the actions; a guide read the first time opens what bears on the READ's first topic: its sections of that topic's families and, for a guide on that topic, the workflow curves it names (no topics: nothing; with no skill library a guide call is said back as not run); the done check |
-| `act` | code | run the actions into the ledger; build NEW within its budget from results only: the results the last step withheld first, a call opened before and a `get` without a term shown whole again, a result that does not fit withheld for the next step; a guide read goes to GUIDES, outside NEW; the convergence check |
+| `decide` | code | apply the claim edits; read the actions; a guide read the first time opens what bears on the READ's first topic: its sections of that topic's families and, for a guide on that topic, the workflow curves it names (no topics: nothing; with no skill library a guide call is said back as not run); whether a `done`, or a step that asks for nothing, ends the investigation (`ending.ends`) |
+| `act` | code | run the actions into the ledger; build NEW within its budget from results only: the results the last step withheld first, a call opened before and a `get` without a term shown whole again, a result that does not fit withheld for the next step; a guide read goes to GUIDES, outside NEW; whether the step opened nothing new (`ending.nothing_new`); the convergence check |
 | `close` | code | the investigation's record (steps, points, opened, claims) |
 | `ask_user` | code | the question back to the user, nothing computed: a unit the tops file lists more than once, a unit whose row the tops reader cannot use, a name close to several units, or a bare name several units share (which one is meant is the user's to say, status `ask_user`, with the choices); or a request outside what the harness does (status `outside`, with example questions) |
 | `no_answer` | code | the question fails: step 1 was unreadable, so there are no claims to write from |
@@ -171,7 +175,7 @@ Named but not in this well's record: neutron (NPHI); photoelectric (PEF)
 | `write` | model | the writer's draft from the question's points and the limits the settled claims found (their weakness notes; the claims themselves are not in the prompt), every opened result, the provenance card of the curves they and the claims name, the zone table and the map without its notes; a retry after an empty reply, and the working-notes check |
 | `write_brief` | model | the short answer of a direct question (and, in the later-question graph, of a later question the model chose to answer briefly): the writer's call under the short brief, with no zone table; the checker and the repair rounds follow as for `write`. A direct question's writer may hand the question to an investigation instead of answering, where the results do not state what is asked |
 | `verify` | code | the checker: numbers no result (or the rest of what the writer was shown: the card, the map without its notes, the zone table, the points and limits; or the question) shows, words about the process, statements the record contradicts, working notes left in the text |
-| `repair` | model | one repair round on the checker's findings (at most two with the `open` writer, one otherwise) |
+| `repair` | model | one repair round on the checker's findings (at most two with the `open` writer, one otherwise): a call for the changed passages only, at the card's light thinking, placed in the draft by code; a call for the whole answer when none can be placed or the checker still finds one of the round's findings in the patched draft |
 | `finalize` | code | the draft kept in the trace; the answer delivered from it (`delivered`: the zone table placed, evidence ids out, numbers as the results show them); the status (`ok`, `unresolved_numbers`, or an error when the last draft is empty) |
 
 </details>
@@ -185,7 +189,7 @@ together. The decision is the model's; the graph carries it. Every question can 
 
 | | An investigation | A direct question |
 |---|---|---|
-| Thinking | the model card's normal setting | the same: every call thinks as the card says |
+| Thinking | the model card's setting for each kind of call ([MODELS.md](MODELS.md)) | the same: every call thinks as the card says |
 | Steps | up to 8, with points and claims | up to 2 `look` steps of at most 4 lookups |
 | Settle | one call | none |
 | Answer | the report form | the short form: the answer first, then only what it rests on |
@@ -244,8 +248,9 @@ Every route is a function of the state that code evaluates; the table lists each
 | `ask` | readable and k = 1 | `plan` |
 | `ask` | readable and k > 1 | `decide` |
 | `plan` | always | `decide` |
-| `decide` | done, no actions or last step, and (done rule holds, done already refused once, or last step) | `close` |
-| `decide` | otherwise | `act` (when done was refused: NEW says why, and the actions are dropped if the model set done) |
+| `decide` | done, no actions or last step, and `ending.ends`: the last step, no done issues, or after step 1 a done or a step that asks for nothing whose actions were all read | `close` |
+| `decide` | otherwise | `act` (at step 1 the actions run beside a done; a done while results are withheld runs none and shows them first) |
+| `act` | after step 1, the step opened nothing new (`ending.nothing_new`: no result opened, none held back shown now, no lookup failed or unread, no guide read the first time) | `close` (`stopped: nothing_new`) |
 | `act` | converged (POLISH_STEPS steps in a row only rephrased) | `close` |
 | `act` | otherwise | `ask` (k+1; `decide` always ends the last step, so `act` never runs at k = max_steps) |
 | `close` | no answer state (step 1 unreadable) | `no_answer` |
@@ -257,8 +262,8 @@ Every route is a function of the state that code evaluates; the table lists each
 | `write_brief` | `after_write_brief`: a direct question its writer handed to an investigation | `ask`, else `verify` |
 | `verify` | issues, rounds left, draft not empty | `repair` |
 | `verify` | otherwise | `finalize` |
-| `repair` | the repaired draft was kept (60% of the draft or shorter, or empty) | `finalize` |
-| `repair` | accepted | `verify` |
+| `repair` | the whole-answer reply was not taken (60% of the draft or shorter, or empty): the draft the round reached is kept | `finalize` |
+| `repair` | accepted: the patched draft, or the whole answer | `verify` |
 | `finalize` | always | END |
 
 </details>

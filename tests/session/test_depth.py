@@ -81,7 +81,7 @@ def test_a_light_call_uses_the_cards_light_setting_and_drops_reasoning_left_in_t
     model = NS(model="m", max_tokens_param="max_tokens", send_temperature=False, send_template_kwargs=True, top_p=None,
                temperature=0.0, structured_output="none", chat_template_kwargs={"reasoning_effort": "high"},
                retry_template_kwargs={"reasoning_effort": "low"}, light_template_kwargs={"reasoning_effort": "low"},
-               reasoning_end="</end>", enable_thinking=False, reasoning=True)
+               call_template_kwargs=None, reasoning_end="</end>", enable_thinking=False, reasoning=True)
     llm = LLM.__new__(LLM)
     llm.cfg, sent = NS(model=model), []
 

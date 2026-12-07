@@ -156,24 +156,24 @@ def test_guides_and_calculations_beyond_a_step_s_caps_are_said_as_actions_are():
 
 
 @pytest.mark.data
-def test_done_is_refused_once_while_points_are_open_then_the_last_step_ends_it():
+def test_a_done_at_step_1_goes_on_and_a_done_after_it_ends_the_investigation():
     s = _session()
     llm = in_turn([
         {"points": ["Where is net pay?"], "intent": "locate", "edits": [{"op": "add", "point": 1, "text": "Pay in the upper zones", "grade": "hypothesis"}],
-         "next": [], "done": True},                                        # done with a hypothesis: refused once
-        {"edits": [], "next": [], "done": True},                           # done again: accepted (the refusal is spent)
+         "next": [], "done": True},                                        # step 1 writes hypotheses: it goes on
+        {"edits": [], "next": [], "done": True},                           # a done after step 1 stands
     ])
     trace = {}
     claims = investigate(llm, s, Usage(), 4000, trace, max_steps=5)
-    assert "NOT DONE" in llm.sent[1]["messages"][-1]["content"]
+    assert "NOT DONE" not in llm.sent[1]["messages"][-1]["content"]
     assert len(trace["steps"]) == 2 and trace["done_issues"]
 
 
 @pytest.mark.data
 def test_the_last_step_says_so_and_ends():
     s = _session()
-    step = {"edits": [], "next": [{"runs": "NET_PAY"}], "done": False}
-    llm = in_turn([{"points": ["p"], "intent": "value", "edits": [], "next": [{"runs": "NET_PAY"}], "done": False}, step, step])
+    more = [{"edits": [], "next": [{"stats": {"curves": [c]}}], "done": False} for c in ("SW", "PHIE")]   # each new
+    llm = in_turn([{"points": ["p"], "intent": "value", "edits": [], "next": [{"runs": "NET_PAY"}], "done": False}] + more)
     trace = {}
     investigate(llm, s, Usage(), 4000, trace, max_steps=3)
     assert "This is the last step" in llm.sent[-1]["messages"][-1]["content"] and len(trace["steps"]) == 3

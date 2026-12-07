@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import os
 import re
 import time
 from dataclasses import dataclass, field
@@ -57,6 +59,19 @@ WHITESPACE_RUN = 400      # characters of nothing but whitespace on end in a rep
 RAN_ON = "whitespace"     # the finish reason of a reply ended there (the usage log's finish_reason)
 
 
+def call_kind(stage: str) -> str:
+    """The kind of a call from its stage name (the card's call_template_kwargs is keyed by it): read (read,
+    read_scope), step (step_3, step_3_retry, step_1_points), fix (a reply's syntax fix: step_3_fix, settle_fix),
+    settle, writer (writer, writer_retry, writer_again), repair (repair_1, repair_1_again, repair_1_whole), figures;
+    any other stage is its own kind."""
+    if stage.endswith("_fix"):
+        return "fix"
+    for kind in ("read", "step", "settle", "writer", "repair", "figures"):
+        if stage == kind or stage.startswith(kind + "_"):
+            return kind
+    return stage
+
+
 class Stopped(Exception):
     """The user stopped the question (LLM.stop_if): the call in flight is left where it is and no other is made. Not
     a failure: the question ends with the status "stopped" (agent.graph.turn), and its conversation goes on."""
@@ -85,8 +100,9 @@ class LLM:
         kwargs: dict[str, Any] = {"model": m.model, "messages": messages, m.max_tokens_param: max_tokens}
         if m.send_temperature:
             kwargs["temperature"] = m.temperature if temperature is None else temperature
+        thinking, source = self.thinking(retry, stage)
         if m.send_template_kwargs:
-            kwargs["extra_body"] = {"chat_template_kwargs": self.template_kwargs(retry)}
+            kwargs["extra_body"] = {"chat_template_kwargs": thinking}
         if m.top_p is not None:
             kwargs["top_p"] = m.top_p
         if json_schema is not None and m.structured_output == "json_schema":
@@ -103,11 +119,15 @@ class LLM:
         self.last_reasoning = reasoning
         usage.add(stage, resp.usage, time.perf_counter() - t0, content_chars=len(content),
                   reasoning_chars=len(reasoning), finish_reason=choice.finish_reason)
+        sent = json.dumps(messages, ensure_ascii=False)          # what a server that keeps the last prompt reads again
+        usage.log[-1]["prompt_chars"] = len(sent)
+        usage.log[-1]["prefix_chars"] = len(os.path.commonprefix([self._last_sent, sent]))
+        self._last_sent = sent
         if shrunk:
             usage.log[-1]["max_tokens_shrunk"] = shrunk
-        if retry and m.retry_template_kwargs is not None:
-            usage.log[-1]["template_kwargs"] = dict(m.retry_template_kwargs)
-        elif self.light and m.light_template_kwargs is not None:
+        if source in ("retry", "kind"):                         # the thinking of a call that differs from the card's
+            usage.log[-1]["template_kwargs"] = dict(thinking)
+        elif source == "light":
             usage.log[-1]["light"] = True
         if m.reasoning_end and m.reasoning_end in content:      # reasoning the server left in the reply: any call's
             content = content.rsplit(m.reasoning_end, 1)[1].lstrip()
@@ -190,6 +210,7 @@ class LLM:
         return m.reasoning if m.replay_reasoning_field is None else m.replay_reasoning_field
 
     light = False                     # the calls that follow need little reasoning (set_light)
+    _last_sent = ""                   # the last call's messages as sent (a call's prefix_chars)
     last_reasoning = ""               # the last call's reasoning text, for the web UI to show; the run never reads it
     stop_if = None                    # stop_if() says whether the question's user stopped it (the web UI's Stop):
                                       # asked before a call and as a reply streams; a call then raises Stopped
@@ -202,11 +223,22 @@ class LLM:
         A card without a light setting is not changed by this."""
         self.light = bool(on)
 
-    def template_kwargs(self, retry: bool = False) -> dict:
+    def thinking(self, retry: bool = False, stage: str = "") -> tuple:
+        """A call's chat_template_kwargs and where they come from, the first that applies: "retry" (the retry after an
+        empty reply: retry_template_kwargs), "kind" (the card's for this kind of call: call_template_kwargs, keyed by
+        call_kind), "light" (light_template_kwargs while set_light is on), "card" (chat_template_kwargs, else
+        enable_thinking). The usage log records the first two, and marks a light call."""
         m = self.cfg.model
         if retry and m.retry_template_kwargs is not None:
-            return dict(m.retry_template_kwargs)
+            return dict(m.retry_template_kwargs), "retry"
+        if stage and (kind := (m.call_template_kwargs or {}).get(call_kind(stage))) is not None:
+            return dict(kind), "kind"
         if self.light and m.light_template_kwargs is not None:
-            return dict(m.light_template_kwargs)
-        return dict(m.chat_template_kwargs) if m.chat_template_kwargs is not None else {"enable_thinking": m.enable_thinking}
+            return dict(m.light_template_kwargs), "light"
+        card = dict(m.chat_template_kwargs) if m.chat_template_kwargs is not None else {"enable_thinking": m.enable_thinking}
+        return card, "card"
+
+    def template_kwargs(self, retry: bool = False, stage: str = "") -> dict:
+        """The chat_template_kwargs of a call (thinking)."""
+        return self.thinking(retry, stage)[0]
 

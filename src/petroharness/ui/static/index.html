@@ -3689,7 +3689,7 @@ function stepsOf(j, m, res, finished) {
       s.title = live ? "Writing the answer" : "Wrote the answer";
       s.sub = live || !wr || !wr.reply.chars ? "" : `${fmtN(wr.reply.chars)} characters`;
     } else if (s.kind === "repair") {
-      const n = s.calls.filter(c => c.type === "repair").length;
+      const n = repairRounds(s.calls).length;
       s.title = live ? "Fixing what the checker flagged" : "Fixed what the checker flagged";
       s.sub = `${n} round${n === 1 ? "" : "s"}`;
     } else { s.title = workLabel(s.calls[0], live); s.sub = ""; }
@@ -3885,10 +3885,13 @@ function writerBody(s, finished) {
   return `<div class="sc-sec"><div>Written once, from the findings and the results they cite.</div>
     ${finished ? `<div><button class="link" data-jump="full">Read the whole answer ↓</button></div>` : ""}</div>`;
 }
+function repairRounds(calls) {          // a round's calls (its patches, the whole answer, a retry) share its number
+  return [...new Set(calls.filter(c => c.type === "repair").map(c => c.number))];
+}
 function repairBody(s, res) {
-  const rounds = s.calls.filter(c => c.type === "repair");
-  return rounds.map((c, i) => {
-    const round = ((res && res.verify_rounds) || [])[c.number - 1];
+  return repairRounds(s.calls).map((no, i) => {
+    const c = s.calls.find(x => x.type === "repair" && x.number === no);
+    const round = ((res && res.verify_rounds) || [])[no - 1];
     const parts = round ? checkerFound(round) : c.findings ? [["The checker found", `<pre class="rawpre">${esc(c.findings)}</pre>`]] : [];
     return `<div class="sc-sec"><span class="sc-k">Round ${i + 1}</span>${parts.length ? parts.map(([l, v]) => `<div><b>${l}</b>${v}</div>`).join("") : "<div>The answer was sent back to be rewritten.</div>"}</div>`;
   }).join("");
@@ -3980,7 +3983,7 @@ window.addEventListener("scroll", () => { if (S.logs) requestAnimationFrame(logs
 window.addEventListener("resize", () => { if (S.logs) { clearTimeout(S.lpTimer); S.lpTimer = setTimeout(rerender, 150); } });
 function howLine(m, res) {
   const parts = ((res && res.points) || []).length, nres = res && res.opened ? res.opened.length : m.results.size, nst = m.lastStep;
-  const nf = res && res.claims ? res.claims.length : 0, rounds = m.calls.filter(c => c.type === "repair").length, bits = [];
+  const nf = res && res.claims ? res.claims.length : 0, rounds = repairRounds(m.calls).length, bits = [];
   if (parts > 1) bits.push(`split the question into ${parts} parts`);
   if (nres) bits.push(`opened ${nres} computed result${nres === 1 ? "" : "s"}${nst ? ` over ${nst} step${nst === 1 ? "" : "s"}` : ""}`);
   if (nf) bits.push(`settled ${nf} finding${nf === 1 ? "" : "s"}`);

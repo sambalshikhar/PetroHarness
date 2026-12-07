@@ -1,7 +1,28 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 (2026-12-07)
 
+Leaner answers: the same answer quality with about a third fewer output tokens.
+
+- **The investigation stops when a step finds nothing new.** After step 1, a step whose lookups open nothing new ends
+  the investigation, and so does the model's done or a step that asks for nothing; each step's request says so. An
+  unsettled point or a flagged claim no longer holds the investigation open until the step limit: the settle step
+  reads every result next, and the checker reads the answer. Step 1 writes hypotheses and still never ends on a done
+  while a point is open.
+- **A repair changes only what the checker flagged.** A repair round quotes each place in the answer where a finding
+  stands, numbered, and the model writes the new text of those places only, at light thinking; the harness puts them
+  in. Each place is quoted as its whole clause, so the new text leaves nothing of the old one behind. When none can
+  be placed, or the new text still holds a number the checker flagged, the round asks for the whole answer again, as
+  before.
+- **Thinking matched to each call.** The K2-Horizon-7B and WellLogLLM-7B cards write the answer and the settle step
+  at medium reasoning effort; reading the question and the investigation's steps stay at high
+  (`call_template_kwargs`, `docs/MODELS.md`). The WellLogLLM-3.7B cards are unchanged.
+- Together, on the benchmark questions with WellLogLLM-7B: about a third fewer output tokens and 16% fewer prompt
+  tokens per question, and fewer investigation steps (about five where seven were taken), with the same answer
+  quality.
+- The trace: each call in the usage log records `prompt_chars` and `prefix_chars` (what it shares with the call
+  before it); `patches` records each repair as patches; a step that ended the investigation by finding nothing new is
+  `stopped: "nothing_new"`.
 - **Data credits.** The GeoLink sample wells are credited under the release's own licence, the Norwegian Licence for
   Open Government Data (NLOD 2.0), in the README, the documentation and `THIRD_PARTY_DATA.md`. The earlier CC BY-SA
   4.0 label came from a third-party repository about the same release.

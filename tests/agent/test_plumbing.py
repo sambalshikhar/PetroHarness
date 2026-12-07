@@ -75,10 +75,11 @@ def test_two_long_guides_and_five_results_withhold_no_result_that_fits(monkeypat
     sizes = [len(probe.run(coerce_action(a))[0]) for a in FIVE]
     budget = sum(sizes) + 300                                                     # each fits alone, and all together
     guides = ["porosity", "water_saturation"]
-    s, users, trace = _run([{"next": [{"guide": g} for g in guides] + FIVE}, {"edits": [], "next": [], "done": False}],
+    s, users, trace = _run([{"next": [{"guide": g} for g in guides] + FIVE},               # step 2 opens one more result
+                            {"edits": [], "next": [{"profile": "PHIE"}], "done": False}],
                            3, monkeypatch, budget=budget, guide_chars=9000)
     rec = trace["steps"][0]
-    opened = [e.id for e in s.ledger.items[1:]]
+    opened = [e.id for e in s.ledger.items[1:6]]
     assert len(opened) == 5 and rec["withheld"] == [] and rec["guides_read"] == guides
     new, block = _new(users["step_2"]), _guides(users["step_2"])
     assert all(f"[{i}] " in new for i in opened) and "GUIDE " not in new and "not shown this step" not in new
@@ -105,7 +106,7 @@ def _one_at_a_time() -> int:
 
 @pytest.mark.data
 def test_a_withheld_result_comes_first_at_the_next_step(monkeypatch):
-    s, users, trace = _run([{"next": FIVE[1:3]}, {"edits": [], "next": [], "done": False}], 3, monkeypatch,
+    s, users, trace = _run([{"next": FIVE[1:3]}, {"edits": [], "next": [FIVE[3]], "done": False}], 3, monkeypatch,
                            budget=_one_at_a_time())
     sw, phie = s.ledger.items[1], s.ledger.items[2]
     assert trace["steps"][0]["withheld"] == [phie.id]
@@ -123,11 +124,11 @@ def test_before_the_last_step_the_note_says_settle_shows_them(monkeypatch):
 
 @pytest.mark.data
 def test_a_repeated_call_and_get_alone_show_the_result_whole(monkeypatch):
-    s, users, trace = _run([{"next": [FIVE[1]]}, {"edits": [], "next": [FIVE[1], {"get": "E2"}], "done": False}], 3,
-                           monkeypatch)
+    s, users, trace = _run([{"next": [FIVE[1]]}, {"edits": [], "next": [FIVE[1], {"get": "E2"}, FIVE[2]], "done": False}],
+                           3, monkeypatch)                    # with one new lookup: a step that opens nothing new ends it
     item = s.ledger.items[1]
     new = _new(users["step_3"])
-    assert len(s.ledger.items) == 2 and f"[{item.id}] (opened before: {item.call_text()}) {item.text}" in new
+    assert len(s.ledger.items) == 3 and f"[{item.id}] (opened before: {item.call_text()}) {item.text}" in new
     assert C.fill("C8", "shown_above", id=item.id) in new                          # once in one NEW
     assert s.run(("get", item.id, ""))[1] is item and s.run(("get", item.id, "Z1"))[1] is None
 

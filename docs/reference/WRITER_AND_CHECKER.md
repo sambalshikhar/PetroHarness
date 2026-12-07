@@ -16,7 +16,7 @@ flowchart TB
     brief -- "INVESTIGATE" --> ask["investigation from step 1"]:::code
     write --> verify["verify: code checker<br/>numbers, words, contradictions, notes, names"]:::code
     brief --> verify
-    verify -- "findings, rounds left" --> repair["repair: one model call"]:::model
+    verify -- "findings, rounds left" --> repair["repair: the changed passages,<br/>else the whole answer"]:::model
     repair -- "accepted" --> verify
     repair -- "draft kept" --> finalize
     verify -- "clean, or no rounds left" --> finalize["finalize: zone table placed, ids removed"]:::code
@@ -29,7 +29,9 @@ flowchart TB
     classDef petrophys fill:#e3f2ee,stroke:#197e6f,color:#0f4f45
 ```
 
-What the checker found in a conversation on GeoLink 30/6-5, Brent Group (2841-2958 m), as the traces record it:
+What the checker found in a conversation on GeoLink 30/6-5, Brent Group (2841-2958 m), as the traces record it. They
+were recorded when each repair round was one call for the whole answer; a round now asks for patches first
+(section 8):
 
 | | Question 1: porosity, SW, permeability, hydrocarbons | Question 2: best zone, log vs core permeability |
 |---|---|---|
@@ -52,7 +54,8 @@ The writer nodes of the question graph are `write`, `write_brief`, `verify`, `re
 1. **Pick the form.** `after_close` sends a direct question to `write_brief`, an investigated one to `settle` and then
    `write` (straight to `write` when no result was opened). On a later question, `after_close_later` and `reply_form`
    choose `write_brief` when step 1 said `"reply": "brief"`.
-2. **Write.** `_write` switches the client to normal thinking (`_light(llm, False)`), builds the prompt with
+2. **Write.** `_write` switches the client to normal thinking (`_light(llm, False)`; a card's `call_template_kwargs`
+   can give the writer its own setting: medium effort in the packaged 7B cards), builds the prompt with
    `writer.prompt` (section 3) and makes one call, stage `writer`, capped at the card's `max_tokens_writer` (32768 in
    the K2-Horizon-7B card, 16384 in the generic card, 6000 when a card sets none). An empty reply is asked once more
    as `writer_retry` with the card's retry settings.
@@ -60,7 +63,8 @@ The writer nodes of the question graph are `write`, `write_brief`, `verify`, `re
    writer is asked again as `writer_again`, and if that is also notes the first draft is kept.
 4. **Hand over** (short form only): a direct question's draft `INVESTIGATE` goes to an investigation (section 4).
 5. **Check and repair.** `verify` runs `_check` and appends a round record (section 7); `after_verify` sends a draft
-   with findings to `repair` while rounds are left and the draft is not empty (section 8), otherwise to `finalize`.
+   with findings to `repair` while rounds are left and the draft is not empty (section 8), otherwise to `finalize`. A
+   repair round asks for the changed passages first, and for the whole answer when they do not clear its findings.
 6. **Finalize.** `finalize` stores the last draft, the zone table and the rounds in the trace, delivers the answer with
    `delivered` and sets the status (section 9).
 7. **After the answer.** In a conversation the session graph reads the methods and number links off the answer
@@ -605,33 +609,65 @@ after the notes, `false` when the writer had to be asked again. Neither Brent an
 
 ## 8. The repair loop
 
-The first Brent answer's repair request, as sent:
-
-```text
-These numbers are not shown by any result, the map or the question: 4.86 (in "<its clause>"); 0.055 (in "<its clause>"); 0.060 (in "<its clause>"); 0.756 (in "<its clause>"). A total, a difference or a share you worked out passes when the shown numbers it comes from stand beside it in the same sentence, and only when it is right: where one is named after a number above, keep the number and write those beside it. Any other: take it exactly as a claim or a result shows it (with its id in brackets), or remove it. These words talk about the investigation, not the formation: 'not opened', 'the MAP'. Say each as a fact about this well's data (what it shows, or which data it lacks), or remove it. Keep everything else as it is. Reply with the whole corrected answer only, starting with its first heading: no notes about what you changed.
-```
-
-The repaired draft passed round 1 clean. The rules below are in `agent/graph.py` (`after_verify`, `repair`,
-`after_repair`, `finalize`).
+A repair round first asks for the changed passages only (patches): code quotes every place the findings stand in the
+draft, numbered P1.., the model replies with the new text of each place it changes, and code places the edits. This
+call runs at the card's light thinking (`light_template_kwargs`). The round asks for the whole answer instead, at the
+card's normal thinking, when no edit can be placed, or when the checker still finds in the patched draft a finding
+the patches were asked to fix; that request starts from the patched draft and names what the checker finds there.
+The rules below are in `agent/graph.py` (`after_verify`, `repair`, `_patched`, `after_repair`, `finalize`); the
+requests are built and the edits placed in `agent/repairs.py`.
 
 <details>
 <summary>The repair request</summary>
 
-`graph.repair` builds one user message from the last round's findings, in this order, from component C2's texts
-(`agent/components/C2_guardrails/`):
+`repairs.request` builds the request for the whole answer from the last round's findings (`repairs.Findings`), in
+this order, from component C2's texts (`agent/components/C2_guardrails/`):
 
 | Part | Text entry | Items shown | Template |
 |---|---|---|---|
 | Contradictions | `repair_contradictions` | first 4 messages, joined by spaces | `These statements contradict this interval's data; correct each: ` |
-| Numbers | `repair_numbers` | first 12 numbers, joined by `; `, each with the clause it stands in (`x (in "<clause>")`, `where_said`, up to `WHERE_CHARS` = 180 characters around it); where the answer's other numbers give it (`writer.derived`), ` = <arithmetic>, numbers the answer states elsewhere: keep it and write them beside it`, and where arithmetic the answer writes out gives another value, `: <expression> is <v>, write <v>` | `These numbers are not shown by any result, the map or the question: {numbers}. A total, a difference or a share you worked out passes when the shown numbers it comes from stand beside it in the same sentence, and only when it is right: where one is named after a number above, keep the number and write those beside it. Any other: take it exactly as a claim or a result shows it (with its id in brackets), or remove it.` |
+| Numbers | `repair_numbers` | first 12 numbers, joined by `; `, each with the clause it stands in (`x (in "<clause>")`, `repairs.where_said`, up to `repairs.WHERE_CHARS` = 180 characters around it); where the answer's other numbers give it (`writer.derived`), ` = <arithmetic>, numbers the answer states elsewhere: keep it and write them beside it`, and where arithmetic the answer writes out gives another value, `: <expression> is <v>, write <v>` | `These numbers are not shown by any result, the map or the question: {numbers}. A total, a difference or a share you worked out passes when the shown numbers it comes from stand beside it in the same sentence, and only when it is right: where one is named after a number above, keep the number and write those beside it. Any other: take it exactly as a claim or a result shows it (with its id in brackets), or remove it.` |
 | Process words | `repair_words` | first 8, each quoted with `repr` | `These words talk about the investigation, not the formation: {words}. Say each as a fact about this well's data (what it shows, or which data it lacks), or remove it.` |
 | Working notes | `repair_leaks` | first 4, each quoted with `repr` | `These are working notes, not part of the answer: {leaks}. Write each passage as its final text only.` |
 | Names | `repair_names` | first 6, each `NAME (the record holds CURVE)`, joined by `; ` | `These names are not curves of this record: {names}. Use the record's name, or drop the name.` |
 | Closing | `repair_keep` | always | ` Keep everything else as it is. Reply with the whole corrected answer only, starting with its first heading: no notes about what you changed.` |
 
+`repairs.patch_request` builds the request for patches from the same parts, each number without its clause, and
+closes it with `repair_passages` in place of `repair_keep`:
+
+```text
+ Where they stand in your answer, each place as you wrote it:
+{passages}
+
+Change only what these findings name. Reply with one JSON object and nothing else: {"edits": [{"passage": "P1", "new": "<the passage as it should read>"}]}, one edit for each listed passage you change (a passage you keep needs none); for a place not listed, {"old": "<a short passage of your answer, copied exactly as you wrote it>", "new": "<the text that replaces it>"}. The rest of the answer stays as it is.
+```
+
+`{passages}` holds one `P<i>: <place>` line per place. With no place to quote (a round whose only findings are
+contradictions) it closes with `repair_patch` instead:
+
+```text
+ Change only the passages these findings name. Reply with one JSON object and nothing else: {"edits": [{"old": "<a passage of your answer, copied exactly as you wrote it>", "new": "<the text that replaces it>"}]}, one edit per passage, each old passage short (a sentence or a table row); the rest of the answer stays as it is.
+```
+
 The call's messages: the writer's system message, the writer's user message, the current draft as an assistant turn
 (`llm.assistant_turn`: with an empty reasoning field for a reasoning model, the card's `replay_reasoning_field` when
 set, else its `reasoning`, or when the last call logged returned reasoning), then the repair request.
+
+</details>
+
+<details>
+<summary>The patches</summary>
+
+| Name | Value | Meaning |
+|---|---|---|
+| Places | `repairs.passages` | Every place a flagged number, a process word, a working note or a curve name the record does not hold stands in the draft (not only the first), each as the span of its whole clause (its sentence, a table cell or a line, never cut: the new text replaces the place, so a clause cut short would leave its old end behind), overlapping spans joined, in the draft's order, at most `PASSAGES` = 16. A number is not read inside an evidence id (`E11`) or a longer number |
+| Reply | `repairs.SCHEMA`, `repairs.edits_of` | One JSON object `{"edits": [...]}`, sent as the call's schema; read whole, or between the reply's first `{` and last `}` |
+| Placing | `repairs.place_edits`, `repairs.put` | An edit naming a quoted place (`{"passage": "P2", "new": ...}`) replaces it, from the last place to the first; then each `{"old", "new"}` edit replaces the first place its old text stands, written exactly, else with its spacing read loosely. A `P2:` label at the start of the new text is dropped (unless the place itself opens with it), and so is a closing stop the draft goes on with |
+| Not placed | `missed` | A passage number that was not quoted, or an old text not found in the draft |
+| Accepted | at least one edit placed, and none of the round's findings in the patched draft | The patched draft goes to `verify` as the next round |
+| Whole answer | stage `repair_<n>_whole` | No edit placed: the request for the whole answer on the draft. A finding left in the patched draft (`repairs.kept`): the request for the whole answer on the patched draft, with what the checker finds there |
+| Thinking | the card's `light_template_kwargs` | The patches only; the whole answer at the card's normal thinking |
+| Record | `trace["patches"]` | One entry per round: `round`, `passages`, `edits`, `placed`, `missed`, `kept` ([RECORDS.md](RECORDS.md)) |
 
 </details>
 
@@ -642,13 +678,14 @@ set, else its `reasoning`, or when the last call logged returned reasoning), the
 |---|---|---|
 | Round limit | 2 when `Run.writer == "open"`, else 1 | `after_verify` repairs while `len(rounds) - 1 < limit` |
 | Repair trigger | any finding list not empty, and the draft not empty | Otherwise `finalize` |
-| Stage names | `repair_<n>`, then `repair_<n>_again` | `n` is the number of rounds so far (1 for the first repair); `_again` is asked once when the cleaned reply is `""` |
-| Acceptance | `repaired.strip()` and `len(repaired) > 0.6 * len(draft)` | The repaired text becomes the draft and goes back to `verify` |
-| Kept draft | round record `{"round": n, "kept_draft": true, ...}` | The old draft stays; the record repeats the last findings; the graph goes to `finalize` |
+| Stage names | `repair_<n>`, then `repair_<n>_whole`, then `repair_<n>_again` | `n` is the number of rounds so far (1 for the first repair); `repair_<n>` asks for the patches; `_whole` for the whole answer when they did not clear the round; `_again` is asked once, with the card's retry settings, when the cleaned whole-answer reply is `""` |
+| Acceptance | patches: an edit placed and none of the round's findings left; the whole answer: `repaired.strip()` and `len(repaired) > 0.6 * len(draft)` | The patched or repaired text becomes the draft and goes back to `verify` |
+| Kept draft | round record `{"round": n, "kept_draft": true, ...}` | The draft the round reached stays (the patched draft when patches were placed); the record repeats the round's findings; the graph goes to `finalize` |
 | Writer cap | `max_tokens_writer` | Output cap of each repair call (`Run`) |
 
-The second Brent answer used both rounds (`repair_1`, `repair_2`); both repairs were accepted, the process word went
-after the first, and the same V4 contradiction is listed in rounds 0, 1 and 2.
+The second Brent answer used both rounds (`repair_1`, `repair_2`, each then one call for the whole answer); both
+repairs were accepted, the process word went after the first, and the same V4 contradiction is listed in rounds 0, 1
+and 2.
 
 </details>
 
@@ -864,7 +901,8 @@ trace.
 | The final draft is empty | no repair; answer `""`, status `error: empty answer (the writer's last draft was empty)`, `trace.error` `the writer's last draft was empty`; `answer.md` shows `(no answer: the writer's last draft was empty)`; a conversation draws no figures for it | `agent/graph.py`, `after_verify`, `finalize`, `answer_status` |
 | `RESULTS` exceeds 60,000 characters | cut with `... (cut)`; the checker still accepts numbers from every result (section 3) | `agent/writer.py`, `prompt` |
 | A number survives the last round | status `unresolved_numbers` (only numbers change the status) | `agent/graph.py`, `answer_status` |
-| A repair reply is empty, notes or at most 60% of the draft | the draft kept and the loop ended (section 8); the status follows the findings repeated | `agent/graph.py`, `repair` |
+| A patch reply holds no edit that can be placed, or leaves a finding in place | the round asks for the whole answer (`repair_<n>_whole`, section 8) | `agent/graph.py`, `repair`; `agent/repairs.py` |
+| A whole-answer repair reply is empty, notes or at most 60% of the draft | the draft kept and the loop ended (section 8); the status follows the findings repeated | `agent/graph.py`, `repair` |
 | An id survives stripping | delivered; listed in `trace.render_leftovers` (section 9) | `agent/graph.py`, `finalize` |
 | The report style file named by the policy is missing | `FileNotFoundError` with WHAT and FIX (section 5) | `profile.py`, `profile` |
 | A direct question's writer replies `INVESTIGATE` | an investigation from step 1 (section 4) | `agent/graph.py`, `write_brief` |

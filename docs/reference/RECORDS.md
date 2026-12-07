@@ -213,7 +213,7 @@ Set in `agent/graph.py` unless noted.
 | `answer` | str | always | The delivered answer | `ask.py`, `session/graph.py`, `cli.py` |
 
 ```json
-{"task_id": "a2f8275dd57", "well": "30_6-5", "formation": "BRENT GP.", "harness": "petroharness 1.4.0",
+{"task_id": "a2f8275dd57", "well": "30_6-5", "formation": "BRENT GP.", "harness": "petroharness 1.5.0",
  "commit": "<commit>", "model": "K2-Horizon-7B", "skills": {"library": "researched", "version": "18c03ad5d3f8"},
  "components": {"C1": "6f8f4c39893a", "...": "..."}, "reads_depth": true, "status": "ok", "seconds": 903.5}
 ```
@@ -262,7 +262,7 @@ Set in `agent/graph.py` unless noted.
 | `errors` | list of str | after the investigation | Each rejected tool call's message, first 200 characters | `close` |
 | `claims` | list of objects | claims exist | The claims in force ([Claim records](#claim-records)), after `settle` when it ran | `close`; `agent/settle.py`, `settle` |
 | `dropped` | list of objects | claims exist | The claims dropped, same fields | `close`; `agent/settle.py`, `settle` |
-| `done_issues` | list of str | claims exist | What the done rule still finds: points without a settled claim, hypotheses left, flagged claims | `agent/claims.py`, `done_issues` |
+| `done_issues` | list of str | claims exist | What is still unsettled when the investigation ends: points without a settled claim, hypotheses left, flagged claims | `agent/claims.py`, `done_issues` |
 | `settle` | object | the settle step ran | The settle record ([below](#the-settle-record)) | `agent/settle.py`, `settle` |
 
 Question 1: `"opened": [["E1", "stats PHIT, PHIE, ..."], ...]`, `"done_issues": ["flagged claims: C3 (fix or drop each)"]`.
@@ -291,10 +291,10 @@ Each entry of `steps` is one step of the investigation, or one look step of a di
 | `actions` | list of str | readable steps | The actions run, as `action_text` (`stats {...}`, `get E5 Z3`, `guide porosity`) | `decide`, `look` |
 | `guide_sections` | list of str | readable steps | Sections and stats a guide read the first time opened | `decide` |
 | `unread` | list of str | an action could not be read | Each unreadable action as JSON, 200 characters | `decide`, `look` |
-| `done`, `done_issues`, `held_done` | bool, list, list | as set | Whether the model set done; the done rule's issues; results withheld when done was set | `decide` |
+| `done`, `done_issues`, `held_done` | bool, list, list | as set | Whether the model set done; what was unsettled when the step set done, asked for nothing or was the last (`Claims.done_issues`); results withheld when done was set | `decide` |
 | `withheld`, `carried`, `guides_read` | lists | after actions ran | Results left out of NEW for its budget; withheld results shown now; guides read | `act` |
 | `new_chars` | int | after actions ran | Characters of the next NEW block | `act` |
-| `stopped` | str | converged | `converged` after `POLISH_STEPS = 2` steps that only rephrased | `act` |
+| `stopped` | str | the step ended the investigation in `act` | `nothing_new` when the step, after step 1, opened nothing new (no result opened, none held back from the last step shown now, no lookup that failed or could not be read, no guide read the first time: `ending.nothing_new`); `converged` after `POLISH_STEPS = 2` steps that only rephrased | `act` |
 | `answer` | str | readable steps | The claims as rendered after the step | `decide`, `act` |
 | `error` | str | unreadable | `unreadable reply` | `skip` |
 | `over_cap`, `to_investigation` | int, str | look steps | Lookups beyond `DIRECT_ACTIONS = 4`; why the question went to an investigation | `look` |
@@ -344,7 +344,7 @@ Set in `agent/settle.py`, `settle` unless noted.
 | Field | Type | Present | Meaning | Set by |
 |---|---|---|---|---|
 | `claims_before`, `claims_after` | int | always | Claims before and after the step | `settle` |
-| `issues_before`, `issues_after` | list of str | always | The done rule's issues before and after | `settle` |
+| `issues_before`, `issues_after` | list of str | always | The done issues (`Claims.done_issues`) before and after | `settle` |
 | `bookkeeping` | str | always | The lists shown to the model (`""` when empty) | `bookkeeping` |
 | `reply`, `prompt_chars` | str, int | always | The reply (6,000 characters) and the user message's length | `settle` |
 | `edits`, `edit_msgs` | list | a readable reply | The edits and the messages of edits not applied | `settle` |
@@ -368,6 +368,7 @@ Set in `agent/graph.py`.
 | `fetched_lines` | object | the investigation fetched lines with get or find | Lines fetched per result id (`{id: count}`), read with their results | `_write` |
 | `draft_chars` | int | a writer ran | Length of the first draft after note cleaning | `_write` |
 | `draft_notes_removed` | bool | the first reply held working notes | `true`: the answer after the notes was kept; `false`: the writer was asked again | `_write` |
+| `patches` | list of objects | a repair round ran | Each round's patches (its first call): `round`, `passages` (how many places of the draft the request quoted), `edits` (how many the reply held; null when it held none that could be read), `placed`, `missed` (up to four edits not placed: an old passage not found in the draft, or a passage number not quoted) and, when an edit was placed, `kept` (up to four findings the checker still finds in the patched draft: the round goes on as the whole answer); a round with nothing placed, or one that kept a finding, asked for the whole answer (`repair_<n>_whole` in `usage`) | `repair` |
 | `verify_rounds` | list of objects | finalize ran | Each checker round: `round`, `unsupported`, `process`, `contradictions`, `leaks`, and `kept_draft` on a refused repair | `verify`, `repair` |
 | `zone_table` | str | finalize ran | The code-composed table, `""` for none | `finalize` |
 | `draft` | str | finalize ran | The writer's last draft as written, with its ids and the `{{ZONE_TABLE}}` token | `finalize` |
@@ -392,7 +393,7 @@ figure choice's call after them, attributed to prompt components by `components.
 
 | Field | Type | Default | Meaning | Defined in |
 |---|---|---|---|---|
-| `stage` | str | none | `read`, `read_retry`, `step_<k>`, `step_<k>_retry`, `step_<k>_fix`, `step_1_points`, `settle`, `settle_fix`, `writer`, `writer_retry`, `writer_again`, `repair_<n>`, `repair_<n>_again`, `figures`, `figures_retry` | `agent/graph.py`, `agent/read.py`, `agent/settle.py`, `figures.py` |
+| `stage` | str | none | `read`, `read_retry`, `step_<k>`, `step_<k>_retry`, `step_<k>_fix`, `step_1_points`, `settle`, `settle_fix`, `writer`, `writer_retry`, `writer_again`, `repair_<n>` (the patches), `repair_<n>_whole`, `repair_<n>_again`, `figures`, `figures_retry` | `agent/graph.py`, `agent/read.py`, `agent/settle.py`, `figures.py` |
 | `messages[].role` | str | none | `system`, `user` or `assistant` | `agent/components.py`, `record_call` |
 | `messages[].segments` | list of `[component, version, start, end]` | none | Character spans covering the message exactly: a component's text found in the message is that component's; the rest belongs to the nearest preceding section header's owner (C5 `section_owners`), else to the message's owner by stage (`components.OWNERS`) | `agent/components.py`, `attribute` |
 
@@ -423,10 +424,11 @@ The writer call of question 1:
 | `stage` | str | always | The call's stage, as in `calls` | `Usage.add` |
 | `prompt_tokens`, `completion_tokens` | int | always | As the server reports them (0 when none) | `Usage.add` |
 | `seconds` | float | always | Time of the call, to 0.01 s | `Usage.add` |
+| `prompt_chars`, `prefix_chars` | int | always | The request's messages as sent, in characters (as JSON), and how many of their first characters equal the previous call's of the same client: what a server that keeps its last prompt (one slot, prefix caching) need not read again | `LLM.chat` |
 | `reasoning_chars`, `content_tokens` | int | the reply carried reasoning | Reasoning length; completion tokens apportioned to the content by character share | `Usage.add` |
 | `finish_reason` | str | not `stop` | The server's finish reason (`length` and so on); `whitespace` for a reply the client ended because it ran whitespace on end | `Usage.add`, `LLM._streamed` |
 | `max_tokens_shrunk` | int | the server refused the prompt as too long | The output allowance the request was sent again with | `LLM.chat` |
-| `template_kwargs` | object | a retry call with the card's retry settings | The chat template settings used | `LLM.chat` |
+| `template_kwargs` | object | a retry call with the card's retry settings, or a call of a kind the card's `call_template_kwargs` names | The chat template settings used (`LLM.thinking`) | `LLM.chat` |
 | `light` | bool | a call at the card's light thinking setting | `true` | `LLM.chat` |
 | `discarded` | str | a reply the client did not pass on | `truncated reasoning reply` (a reasoning model's reply cut at the cap) or `whitespace without end` (a reply ended as it ran whitespace; its token counts are not known and read 0): the reply was returned as `""` | `LLM.chat` |
 
@@ -601,7 +603,7 @@ The setup record of the process answering from this question on ([section 9](#9-
 
 ```json
 {"seq": 3, "time": "<time>", "turn": 1, "type": "setup", "hash": "d70dbbf039dd",
- "harness": "1.4.0", "commit": "<commit>", "petrophys": "3.0.0@files-c5de047fe601",
+ "harness": "1.5.0", "commit": "<commit>", "petrophys": "3.0.0@files-c5de047fe601",
  "components": {"C1": "6f8f4c39893a", "...": "..."}, "functions": "1e177d0c7ca2", "model": "<served model name>",
  "card": "33012b760d52", "data": "61dcbf7ecfe4", "policy": "7631a4a859eb", "writer": "open", "max_steps": 8, "...": "..."}
 ```
@@ -880,7 +882,7 @@ Set in `core/setup.py`, `of` unless noted.
 
 | Field | Type | Default | Meaning | Defined in |
 |---|---|---|---|---|
-| `harness` | str | none | The package version (`petroharness.__version__`, `1.4.0`) | `of` |
+| `harness` | str | none | The package version (`petroharness.__version__`, `1.5.0`) | `of` |
 | `commit` | str | `""` for an installed package | The harness commit when `core/setup.py` is a tracked file, with `+dirty` when `src/` has changes | `harness_commit` |
 | `petrophys` | str | none | The Petrophys build (`library_identity`) | `well/prepare.py` |
 | `components` | object | none | Each component's version | `agent/components.py`, `versions` |
@@ -1110,10 +1112,11 @@ read as the checker reads (`checks.number_provenance`). `project` calls it with 
 ```
 
 Both Brent answers reach the cap of 300 numbers. In the mini set's `set.json` (`turns.<NN>.shows`), question 3 ("What
-water resistivity did the saturation use?", one look step that opened `E21`) links seven numbers:
+water resistivity did the saturation use?", a first look that opened `E26` and two look steps, the first of which
+opened `E27` and `E28`) links eleven numbers:
 
 ```json
-"shows": {"0.0719": ["E21"], "0.07099": ["E21"], "0.07295": ["E21"], "567": ["E1", "E5", "...", "E21"], "...": "..."}
+"shows": {"0.0700": ["E27"], "230": ["E27"], "0.07099": ["E26", "E27"], "0.07295": ["E26", "E27"], "...": "..."}
 ```
 
 <details>
@@ -1222,7 +1225,7 @@ Defined in `evidence/report.py`, `markdown` unless noted.
 - **Interval:** BRENT GP. (2841.0-2958.0 m; 768 samples)
 - **LAS file:** `<site-packages>/petrophys/datasets/geolink/30_6-5.las`, SHA-256 `5ecf2c53...801b9`
 - ...
-- **PetroHarness:** 1.4.0 commit <commit>, setup `d70dbbf039dd`
+- **PetroHarness:** 1.5.0 commit <commit>, setup `d70dbbf039dd`
 - **Questions:** 2 answered of 2 asked
 ```
 
@@ -1232,17 +1235,18 @@ Defined in `evidence/report.py`, `markdown` unless noted.
 
 `tape.record(llm, path)` wraps the client's `chat.completions.create` and appends one JSON line per call: the request
 as sent and the reply as received, so a question replays without a model server. The mini set
-(`tests/gate/mini/brent/turns/`) keeps one per question: question 1's has 14 lines (`n` 0 to 12, then 0 again for the
-figure choice); question 3, read as direct, has 4 (READ, one look step, the short answer, the figure choice).
-Question 1's first line, cut:
+(`tests/gate/mini/brent/turns/`) keeps one per question: question 1's, an investigation, has 18 lines (`n` 0 to 15, then 0
+and 1 again for the figure choice and its retry); question 2's, an investigation, has 12 (`n` 0 to 9, then the figure
+choice and its retry); question 3's, read as direct, has 6 (READ, two look steps, the short answer, the figure choice
+and its retry). Question 1's first line, cut:
 
 ```json
 {"n": 0,
  "request": {"model": "<served model name>", "messages": [{"role": "system", "content": "..."}, {"role": "user", "content": "..."}],
              "max_tokens": 32768, "temperature": 1.0, "extra_body": {"chat_template_kwargs": {"reasoning_effort": "high"}},
              "top_p": 0.95, "response_format": {"type": "json_schema", "json_schema": {"name": "read", "...": "..."}}},
- "reply": {"content": "{\"topics\": [\"porosity\", ...], ...}", "tool_calls": [], "finish_reason": "stop", "reasoning": "...",
-           "usage": {"prompt_tokens": 14277, "completion_tokens": 492, "total_tokens": 14769}}}
+ "reply": {"content": "{\"topics\": [\"hydrocarbon_detection\", ...], ...}", "tool_calls": [], "finish_reason": "stop", "reasoning": "...",
+           "usage": {"prompt_tokens": 16548, "completion_tokens": 2207, "total_tokens": 18755}}}
 ```
 
 <details>

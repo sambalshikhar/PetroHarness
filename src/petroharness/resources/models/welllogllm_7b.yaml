@@ -2,8 +2,9 @@
 # later under the name in `model` below:
 #   vllm serve sambal/WellLogLLM-7B --served-model-name welllogllm-7b --max-model-len 65536 --trust-remote-code \
 #       --reasoning-parser k2_horizon --chat-template-content-format string
-# The request settings are K2-Horizon's (k2_horizon_7b.yaml): it thinks at high effort, and at low effort for the one
-# retry after an empty reply and for the call that chooses an answer's figures. The fields: docs/MODELS.md.
+# The request settings are K2-Horizon's (k2_horizon_7b.yaml): it thinks at high effort in reading the question, the
+# investigation's steps and a repair of the whole answer, at medium effort for the answer and the settle call, and at
+# low effort for a repair's patches, the figures and the one retry after an empty reply. The fields: docs/MODELS.md.
 model:
   base_url: http://localhost:8000/v1
   model: welllogllm-7b
@@ -11,7 +12,7 @@ model:
   reasoning: true
   chat_template_kwargs: {reasoning_effort: high}
   retry_template_kwargs: {reasoning_effort: low}    # after an empty reply (reasoning used every token)
-  light_template_kwargs: {reasoning_effort: low}    # a call that needs little reasoning (choosing an answer's figures)
+  light_template_kwargs: {reasoning_effort: low}    # a call that needs little reasoning (a repair's patches, the figures)
   reasoning_end: "</ifm|think>"                     # at low effort the server leaves the reasoning before this marker
   temperature: 1.0
   top_p: 0.95
@@ -19,3 +20,6 @@ model:
   max_tokens_writer: 32768
   timeout_s: 3600
   max_retries: 1
+  call_template_kwargs:                             # the thinking of each kind of call where it differs
+    writer: {reasoning_effort: medium}              # writing the answer
+    settle: {reasoning_effort: medium}              # the claims made final against every result

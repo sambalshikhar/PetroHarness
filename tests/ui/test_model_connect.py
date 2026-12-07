@@ -158,18 +158,22 @@ def test_a_card_reads_its_key_from_its_own_variable():
 # --- the packaged WellLogLLM cards ----------------------------------------------------------------------------------
 
 def test_the_welllogllm_cards_call_the_model_as_k2_horizon_s_card_does():
+    """As K2-Horizon-7B's card, but for the thinking per kind of call: the 7B's table (read low, the writer and settle
+    medium), the 3.7B's none (every call at the card's effort, as before: the table is the 7B's, measured on it)."""
     k2 = card_settings("models/k2_horizon_7b.yaml")
-    differs = {"model", "label", "base_url"}
-    for name, served, label in [("welllogllm_7b", "welllogllm-7b", "WellLogLLM-7B"),
-                                ("welllogllm_3_7b", "welllogllm-3.7b", "WellLogLLM-3.7B")]:
+    differs = {"model", "label", "base_url", "call_template_kwargs"}
+    for name, served, label, table in [("welllogllm_7b", "welllogllm-7b", "WellLogLLM-7B", k2["call_template_kwargs"]),
+                                       ("welllogllm_3_7b", "welllogllm-3.7b", "WellLogLLM-3.7B", None)]:
         got = card_settings(f"models/{name}.yaml")
-        assert (got["model"], got["label"]) == (served, label)
+        assert (got["model"], got["label"], got["call_template_kwargs"]) == (served, label, table)
         assert {k: v for k, v in got.items() if k not in differs} == {k: v for k, v in k2.items() if k not in differs}
+    assert k2["call_template_kwargs"]
     for size, g in C.GGUF.items():
         gguf = card_settings(f"models/{g['card']}.yaml")
         assert (gguf["label"], gguf["base_url"]) == (g["label"], "http://localhost:11434/v1")
         assert gguf["model"] == C.ollama_copy_name(f"hf.co/{g['repo']}:{g['quant']}") == f"{g['copy']}:q8_0"
         assert gguf["structured_output"] == "none" and gguf["timeout_s"] > k2["timeout_s"]
+        assert gguf["call_template_kwargs"] is None
         assert {k: v for k, v in gguf.items() if k not in differs | {"structured_output", "timeout_s"}} == \
                {k: v for k, v in k2.items() if k not in differs | {"structured_output", "timeout_s"}}
         assert all(gb > 0 for gb in g["quants"].values()) and (CARDS / f"{g['card']}.yaml").is_file()

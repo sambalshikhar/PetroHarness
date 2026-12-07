@@ -521,14 +521,14 @@ def test_a_curve_name_the_record_does_not_hold_close_to_one_it_holds_is_flagged(
     not shown, when it is a near miss of a curve the record holds; the repair names the record's curve. A word, a class
     label or a name the writer was shown is left alone (measured on 168 answers: the near misses were misspellings)."""
     from types import SimpleNamespace as NS
-    from petroharness.agent.graph import _repair_ask
+    from petroharness.agent.repairs import Findings, request
     from petroharness.agent.writer import unknown_names
     f = formation_of(CASES["brent"])
     assert "INVASION_RATIO" in f.inv.curves
     text = "INVAISION_RATIO reads 3.2; INVASION_RATIO reads 3.1; GOOD_PERMEABILITY; HIGH rock; FOO_BAR_9 here"
     got = unknown_names(text, NS(f=f), shown="the classes GOOD_PERMEABILITY and VERY_GOOD_PERMEABILITY")
     assert got == [("INVAISION_RATIO", "INVASION_RATIO")], got
-    ask = _repair_ask([], [], [], [], text, got)
+    ask = request(Findings(names=got), text)
     assert "INVAISION_RATIO (the record holds INVASION_RATIO)" in ask
 
 
@@ -849,14 +849,14 @@ def test_a_difference_of_numbers_stated_elsewhere_is_named_for_the_repair():
     numbers the answer states elsewhere, each shown by a result, and the repair ask names it so the writer keeps the
     number with its inputs beside it; the check itself still reads the sentence."""
     from petroharness.agent.checks import derivations, number_provenance
-    from petroharness.agent.graph import _repair_ask
+    from petroharness.agent.repairs import Findings, request
     card = "GR mean 75.0116 in R1; GR mean 56.1434 in R2"
     draft = "GR is higher in the Ness by about 18.87 API. Ness mean 75.0116 API; Etive mean 56.1434 API."
     bad, _ = number_provenance(draft, card, [])
     assert bad == ["18.87"], bad
     worked = derivations(draft, card, [], bad)
     assert worked == {"18.87": ("elsewhere", "75.0116 - 56.1434")}, worked
-    ask = _repair_ask(bad, [], [], [], draft, (), worked)
+    ask = request(Findings(bad=bad), draft, worked)
     assert "18.87" in ask and "= 75.0116 - 56.1434" in ask and "keep the number and write those beside it" in ask
     assert derivations("It is 12.5 here. Ness mean 75.0116.", card, [], ["12.5"]) == {}    # no arithmetic gives it
     fixed = "GR is higher in the Ness by about 18.87 API (75.0116 - 56.1434)."
@@ -897,7 +897,7 @@ def test_arithmetic_written_out_is_given_its_value_and_a_product_or_a_mean_is_de
     product and a mean of a listed run are derived numbers; arithmetic written out right before a flagged number is
     computed, and the repair says its value."""
     from petroharness.agent.checks import derivations, number_provenance
-    from petroharness.agent.graph import _repair_ask
+    from petroharness.agent.repairs import Findings, request
     card = "Z1 BVW 0.1417 PHIE_CC 0.2688\nNET_PAY fraction 0.875 zoned 27.5 ft\nratios 1.6911 1.541 1.6435\n4640 samples, 3159 valid"
     assert number_provenance("Z2 pay is 0.875 x 27.5 ft = 24.0625 ft.", card, [])[0] == []
     assert number_provenance("The sands read roughly 1.63 (1.6911, 1.541, 1.6435).", card, [])[0] == []
@@ -906,7 +906,7 @@ def test_arithmetic_written_out_is_given_its_value_and_a_product_or_a_mean_is_de
     assert set(bad) >= {"0.5277", "481"}, bad
     worked = derivations(text, card, [], bad)
     assert worked["0.5277"] == ("wrong", "0.1417 / 0.2688", "0.5272") and worked["481"] == ("wrong", "4640 - 3159", "1481")
-    ask = _repair_ask(bad, [], [], [], text, (), worked)
+    ask = request(Findings(bad=bad), text, worked)
     assert "0.1417 / 0.2688 is 0.5272, write 0.5272" in ask and "4640 - 3159 is 1481, write 1481" in ask, ask
 
 

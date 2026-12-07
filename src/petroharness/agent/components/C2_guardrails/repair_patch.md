@@ -1,0 +1,1 @@
+ Change only the passages these findings name. Reply with one JSON object and nothing else: {"edits": [{"old": "<a passage of your answer, copied exactly as you wrote it>", "new": "<the text that replaces it>"}]}, one edit per passage, each old passage short (a sentence or a table row); the rest of the answer stays as it is.

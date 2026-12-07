@@ -18,10 +18,10 @@ from petroharness.llm import LLM, STOPPED, Stopped, Usage, assistant_turn
 
 from petroharness.agent import components as C
 from petroharness import options
-from petroharness.agent import direction, vocabulary
+from petroharness.agent import direction, ending, vocabulary
 from petroharness.agent.claims import Claims, coerce_edit
 from petroharness.agent.inventory import calibrated_twins
-from petroharness.agent import prompts as PR, read as RD, settle as SE, state as ST                    # the loop's tunables and prompt texts, read where used (tests set them)
+from petroharness.agent import prompts as PR, read as RD, repairs as RP, settle as SE, state as ST                    # the loop's tunables and prompt texts, read where used (tests set them)
 from petroharness.agent.state import MAX_STEPS, Session
 from petroharness.agent.replies import action_text, coerce_action, parse, read_reply, split_actions
 from petroharness.agent.prompts import brief
@@ -87,7 +87,6 @@ class State(TypedDict, total=False):
     shown_new: list              # ids NEW shows whole (left out of OPENED's digests)
     withheld: list               # ids opened and not shown for NEW's budget: first in the next step's NEW
     guides_new: list             # guides the last step read: in full in GUIDES (the others short)
-    refused: bool                # done refused once by the claims' done rule
     polish: int                  # steps in a row that only rephrased a settled answer
     text: str                    # this step's reply as recorded
     user: str                    # this step's user prompt
@@ -188,7 +187,7 @@ def first_look(state: State, runtime: Runtime[Run]) -> dict:
             chose = f" for the topics you chose: {', '.join(s.topics)};" if s.topics else ","
             look = f"FIRST LOOK (each zone's key curves{chose} opened for you):\n{out}\n\n"
     r.first_look = look
-    return {"k": 1, "new": "", "shown_new": [], "withheld": [], "guides_new": [], "refused": False, "polish": 0}
+    return {"k": 1, "new": "", "shown_new": [], "withheld": [], "guides_new": [], "polish": 0}
 
 
 def ask(state: State, runtime: Runtime[Run]) -> dict:
@@ -206,6 +205,8 @@ def ask(state: State, runtime: Runtime[Run]) -> dict:
         pts = "\n".join(f"{i + 1}. {p}" for i, p in enumerate(s.points))
         done_ = "set done to true"
         ask_ = C.fill("C5", "step_last", done=done_) if last else C.text("C5", "step_next")
+        if not last:                                    # how the investigation ends, said where it acts (agent.ending)
+            ask_ += C.text("C5", "step_stop")
         if not last and not s.claims.done_issues():
             ask_ += C.text("C5", "step_settled_check")
         user = (r.head + f"YOUR POINTS:\n{pts}\n\nYOUR ANSWER (after step {k - 1} of {state['max_steps']}):\n"
@@ -293,7 +294,7 @@ def look(state: State, runtime: Runtime[Run]) -> dict:
             rec["unread"] = [json.dumps(a, default=str)[:200] for a, _ in read]
         r.trace["depth"] = {"read": "direct", "investigated_from_step": k, "why": why}
         return {"steps": [rec], "k": 1, "new": "", "shown_new": [], "withheld": [], "guides_new": [],
-                "refused": False, "polish": 0, "finished": False}
+                "polish": 0, "finished": False}
     acts = [] if obj.get("done") else wanted[:ST.DIRECT_ACTIONS]
     if len(wanted) > len(acts) and not obj.get("done"):
         rec["over_cap"] = len(wanted) - len(acts)       # lookups asked beyond the step's cap: not run
@@ -363,10 +364,10 @@ def plan(state: State, runtime: Runtime[Run]) -> dict:
 
 def decide(state: State, runtime: Runtime[Run]) -> dict:
     """The edits applied, the actions read (guides open their sections; with no skill library a guide call is no action,
-    said back as not run), and the done check: the claims' rule, not the model's say-so, ends the investigation."""
+    said back as not run), and whether a done or a step that asks for nothing ends the investigation (agent.ending)."""
     r = runtime.context
     s, k, obj, rec = r.session, state["k"], state["reply"], dict(state["rec"])
-    last, refused = k == state["max_steps"], state["refused"]
+    last = k == state["max_steps"]
     raw_edits = obj.get("edits") if isinstance(obj.get("edits"), list) else []
     settled_before = k > 1 and not s.claims.done_issues()
     msgs = s.claims.apply(raw_edits)
@@ -420,20 +421,15 @@ def decide(state: State, runtime: Runtime[Run]) -> dict:
         rec["held_done"] = list(state["withheld"])          # opened, not yet shown: shown first, then decide again
         notes.append(C.fill("C8", "done_waits", items=", ".join(state["withheld"])))
         return {"rec": rec, "acts": [], "notes": notes, "msgs": msgs, "raw_edits": raw_edits,
-                "settled_before": settled_before, "refused": refused, "finished": False}
-    if obj.get("done") or not acts or last:
+                "settled_before": settled_before, "finished": False}
+    if obj.get("done") or not acts or last:            # whether this ends the investigation (agent.ending)
         issues = s.claims.done_issues()
         rec["done_issues"] = issues
-        if not issues or refused or last:
+        if ending.ends(k, bool(obj.get("done")), unread, issues, last):
             rec["answer"] = s.claims.render()
             return {"rec": rec, "steps": [rec], "finished": True}
-        refused = True
-        notes.append(C.fill("C2", "not_done", why="you set done" if obj.get("done") else "no actions",
-                            issues="; ".join(issues)))
-        if obj.get("done"):
-            acts = []
     return {"rec": rec, "acts": acts, "notes": notes, "msgs": msgs, "raw_edits": raw_edits,
-            "settled_before": settled_before, "refused": refused, "finished": False}
+            "settled_before": settled_before, "finished": False}
 
 
 def act(state: State, runtime: Runtime[Run]) -> dict:
@@ -464,6 +460,7 @@ def act(state: State, runtime: Runtime[Run]) -> dict:
         if item is not None:
             place(s.ledger.show(item), item)
     known = {e.id for e in s.ledger.items}
+    guides_before, failed = set(s.guides), 0
     for a in state["acts"]:
         out, item = s.run(a)
         if a[0] == "guide" and (name := str(a[1]).strip().lower()) in s.guides:   # to GUIDES, whole at the next step
@@ -471,12 +468,17 @@ def act(state: State, runtime: Runtime[Run]) -> dict:
             continue
         if item is not None and item.id not in known:
             opened.append(item.id)
+        failed += item is None and a[0] not in ("get", "find")     # a lookup that did not run: its message is news
         place(out, item)
     if withheld:                                # before the last step no NEW follows: settle shows every result
         head = C.text("C8", "withheld_last" if state["k"] + 1 >= state["max_steps"] else "withheld")
         parts.append(head + "\n".join(f"[{i}] {s.ledger.by_id(i).call_text()}" for i in withheld))
     rec.update(withheld=withheld, carried=[i for i in state.get("withheld") or [] if i in shown], guides_read=read)
     s.claims.refresh()
+    if ending.nothing_new(state["k"], opened, rec["carried"], failed, rec.get("unread"), set(read) - guides_before):
+        rec.update(answer=s.claims.render(), stopped="nothing_new")
+        return {"rec": rec, "steps": [rec], "shown_new": shown, "withheld": withheld, "guides_new": read,
+                "finished": True}
     ops = {str(coerce_edit(e)["op"]) for e in state["raw_edits"] if coerce_edit(e)}
     polish = state["polish"] + 1 if (state["settled_before"] and not s.claims.done_issues() and not opened
                                      and not ops & {"add", "drop"}) else 0
@@ -553,8 +555,8 @@ def write_brief(state: State, runtime: Runtime[Run]) -> dict:
         s.depth, s.claims, s.points, s.fetched, s.got = "investigate", None, [], [], {}
         r.trace["depth"] = {"read": "direct", "investigated_from": "the writer",
                             "why": "the writer found that the results do not state what is asked"}
-        return {"draft": "", "k": 1, "new": "", "shown_new": [], "withheld": [], "guides_new": [], "refused": False,
-                "polish": 0, "finished": False}
+        return {"draft": "", "k": 1, "new": "", "shown_new": [], "withheld": [], "guides_new": [], "polish": 0,
+                "finished": False}
     return out
 
 
@@ -585,54 +587,6 @@ def _write(r: Run, brief: bool = False) -> dict:
     return {"draft": draft}
 
 
-WHERE_CHARS = 180           # the words around a number the repair request quotes (half on each side)
-
-
-def where_said(draft: str, raw: str) -> str:
-    """The clause of the draft a flagged number stands in (its sentence, cut to WHERE_CHARS around it), so the repair
-    finds it: a bare "50" was kept twice in an answer that also wrote "50.8 %"."""
-    import re as _re
-    num = "[-\u2212\u2013]".join(_re.escape(p) for p in _re.split("[-\u2212\u2013]", raw.rstrip("%")))   # any dash
-    m = _re.search(r"(?<![\d.,])" + num + r"(?!\d|[.,]\d)", draft or "")      # not inside 50.8 or 20,700
-    if m is None:
-        return ""
-    a = max([draft.rfind(c, 0, m.start()) for c in (". ", "\n", "; ", "|")] + [-1]) + 1
-    b = min([i for i in (draft.find(c, m.end()) for c in (". ", "\n", "; ", "|")) if i >= 0] + [len(draft)])
-    if m.start() - a > WHERE_CHARS // 2:                 # a long sentence: the words around it, cut at spaces
-        a = draft.find(" ", m.start() - WHERE_CHARS // 2, m.start()) + 1 or a
-    if b - m.end() > WHERE_CHARS // 2:
-        b = draft.rfind(" ", m.end(), m.end() + WHERE_CHARS // 2) if draft.rfind(" ", m.end(), m.end() + WHERE_CHARS // 2) > 0 else b
-    return " ".join(draft[a:b].split())
-
-
-def _repair_ask(bad: list, talk: list, contra: list, notes: list, draft: str = "", names: list = (),
-                worked: dict = None) -> str:
-    """The repair request for the checker's findings ("" when there are none): the repair node's texts; each
-    flagged number with the words it stands in, and the arithmetic of numbers the answer states elsewhere that gives
-    it (`worked`: writer.derived); each curve name the record does not hold with the one it holds."""
-    asks = []
-    worked = worked or {}
-    if contra:
-        asks.append(C.text("C2", "repair_contradictions") + " ".join(contra[:4]))
-    if bad:
-        def how(x):                                 # how to pass: its inputs, or the value of the arithmetic written
-            w = worked.get(x)
-            if not w:
-                return ""
-            if w[0] == "wrong":
-                return f": {w[1]} is {w[2]}, write {w[2]}"
-            return f" = {w[1]}, numbers the answer states elsewhere: keep it and write them beside it"
-        located = [(f'{x} (in "{w}")' if (w := where_said(draft, x)) else x) + how(x) for x in bad[:12]]
-        asks.append(C.fill("C2", "repair_numbers", numbers="; ".join(located)))
-    if talk:
-        asks.append(C.fill("C2", "repair_words", words=", ".join(repr(x) for x in talk[:8])))
-    if notes:
-        asks.append(C.fill("C2", "repair_leaks", leaks=", ".join(repr(x) for x in notes[:4])))
-    if names:
-        asks.append(C.fill("C2", "repair_names", names="; ".join(f"{a} (the record holds {b})" for a, b in names[:6])))
-    return " ".join(asks) + C.text("C2", "repair_keep") if asks else ""
-
-
 def _check(draft: str, r: Run) -> tuple:
     from petroharness.agent.writer import contradictions, leaks, process_words, strip_ids, unknown_names, unsupported
     shown = "\n".join(str(m.get("content") or "") for m in (r.w_messages or []))
@@ -649,26 +603,65 @@ def verify(state: State, runtime: Runtime[Run]) -> dict:
 
 
 def repair(state: State, runtime: Runtime[Run]) -> dict:
-    """One repair round on the checker's findings; a reply that is notes, empty or much shorter keeps the draft."""
+    """One repair round on the checker's findings (agent.repairs). It asks for the changed passages only (_patched), at
+    the card's light thinking; it goes on as a whole-answer repair at normal thinking when none of them can be placed,
+    or, from the patched draft, when the checker still finds there a finding the patches were asked to fix
+    (repairs.kept: the new text wrote the number again). A whole-answer reply that is notes, empty or much shorter
+    keeps the draft."""
     from petroharness.agent.writer import clean_reply
     r = runtime.context
     llm, usage, cap, draft = r.llm, r.usage, r.max_tokens_writer, state["draft"]
-    last = state["rounds"][-1]
-    bad, talk, contra, n = last["unsupported"], last["process"], last["contradictions"], len(state["rounds"])
-    notes, names = last.get("leaks") or [], last.get("names") or []
-    worked = {}
-    if bad:                                         # a number worked out from numbers stated elsewhere: how to keep it
-        from petroharness.agent.writer import derived, strip_ids
-        worked = derived(strip_ids(draft), r.session, bad, r.w_table)
-    fix = _repair_ask(bad, talk, contra, notes, draft, names, worked) or C.text("C2", "repair_keep")
-    msgs = r.w_messages + [assistant_turn(draft, usage, llm.replays_reasoning()), {"role": "user", "content": fix}]
-    repaired = clean_reply(llm.chat(f"repair_{n}", msgs, usage, cap), draft)
+    f, n = RP.Findings.of(state["rounds"][-1]), len(state["rounds"])
+    worked = _worked(r, draft, f)
+    stage = f"repair_{n}"
+    ask, spans = RP.patch_request(f, draft, worked)
+    if ask:
+        patched = _patched(r, n, draft, assistant_turn(draft, usage, llm.replays_reasoning()), ask, spans)
+        if patched is not None:
+            after = RP.Findings(*_check(patched, r))
+            left = RP.kept(f, after)
+            r.trace["patches"][-1]["kept"] = left[:4]
+            if not left:
+                return {"draft": patched}
+            draft, f, worked = patched, after, _worked(r, patched, after)
+        stage = f"repair_{n}_whole"                 # the whole answer again
+    turn_ = assistant_turn(draft, usage, llm.replays_reasoning())
+    fix = RP.request(f, draft, worked) or C.text("C2", "repair_keep")
+    msgs = r.w_messages + [turn_, {"role": "user", "content": fix}]
+    repaired = clean_reply(llm.chat(stage, msgs, usage, cap), draft)
     if not repaired:                                # notes instead of an answer: ask once more
         repaired = clean_reply(llm.chat(f"repair_{n}_again", msgs, usage, cap, retry=True), draft)
     if repaired.strip() and len(repaired) > 0.6 * len(draft):
         return {"draft": repaired}
-    return {"rounds": [{"round": n, "kept_draft": True, "unsupported": bad, "process": talk, "contradictions": contra,
-                        "leaks": notes, **({"names": names} if names else {})}]}
+    return {"draft": draft,                         # the draft this round reached (patched, when patches were placed)
+            "rounds": [{"round": n, "kept_draft": True, "unsupported": f.bad, "process": f.talk,
+                        "contradictions": f.contra, "leaks": f.notes, **({"names": f.names} if f.names else {})}]}
+
+
+def _worked(r: Run, draft: str, f: RP.Findings) -> dict:
+    """For each flagged number the draft works out from numbers it states elsewhere, how to keep it (writer.derived)."""
+    if not f.bad:
+        return {}
+    from petroharness.agent.writer import derived, strip_ids
+    return derived(strip_ids(draft), r.session, f.bad, r.w_table)
+
+
+def _patched(r: Run, n: int, draft: str, turn_: dict, ask: str, spans: list) -> Optional[str]:
+    """A repair round as patches: one call at the card's light thinking (placing a few
+    corrections needs little reasoning), its edits placed (agent.repairs) and recorded in the trace's patches. The
+    patched draft, or None when no edit could be placed."""
+    llm = r.llm
+    _light(llm, True)
+    try:
+        reply = llm.chat(f"repair_{n}", r.w_messages + [turn_, {"role": "user", "content": ask}], r.usage,
+                         r.max_tokens_writer, json_schema=RP.SCHEMA)
+    finally:
+        _light(llm, False)
+    patched, edits, placed, missed = RP.place(draft, spans, _reply_proper(llm, reply))
+    r.trace.setdefault("patches", []).append({"round": n, "passages": len(spans),
+                                              "edits": len(edits) if isinstance(edits, list) else None,
+                                              "placed": placed, "missed": missed[:4]})
+    return patched if placed else None
 
 
 def delivered(draft: str, table: str) -> str:

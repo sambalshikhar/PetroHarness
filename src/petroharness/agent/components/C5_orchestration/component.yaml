@@ -19,6 +19,7 @@ texts:
   settle_lists: settle_lists.json      # the settle step's bookkeeping lists
   step_last: step_last.md
   step_next: step_next.md
+  step_stop: step_stop.md                 # how the investigation ends, said with every step's request but the last
   step_settled_check: step_settled_check.md   # the brief's checks once every point is settled
   section_owners: section_owners.json
 frames:

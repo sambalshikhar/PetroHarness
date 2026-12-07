@@ -13,7 +13,7 @@ Brent Group (2841–2958 m).
 | Component | READ | Steps | Settle | Writer | Repair | Figures |
 |---|---|---|---|---|---|---|
 | C1 system | brief | brief | brief | | | |
-| C2 guardrails | | claim flags, NOT DONE, syntax fix | claim flags, syntax fix | | the request | |
+| C2 guardrails | | claim flags, syntax fix | claim flags, syntax fix | | the request | |
 | C3 memory | earlier questions | points, answer, OPENED | points, answer | points, limits | the draft | |
 | C4 tools | tool list | tool list, tool errors | tool list | | | |
 | C5 orchestration | instructions, QUESTION | instructions, QUESTION | instructions, BOOKKEEPING | QUESTION | QUESTION | QUESTION |
@@ -59,7 +59,7 @@ flowchart LR
 2. **Fill.** `components.fill(cid, entry, **values)` fills each `{name}` slot that has a value, in one pass, so a value is never read as a slot; a few
    slots are filled by the stage builder with `str.replace` or `str.format` (section 4).
 3. **Assemble.** The stage builders (`read.read_question`, `graph.look`, `graph.ask`, `graph.plan`, `replies.parse`,
-   `settle.settle`, `writer.prompt`, `graph.repair`, `figures.pick`) join component texts with the state's text into a
+   `settle.settle`, `writer.prompt`, `repairs.request`, `figures.pick`) join component texts with the state's text into a
    system and a user message (section 6).
 4. **Version.** `graph.turn` writes `components.versions()` to `trace["components"]`.
 5. **Attribute.** `components.recording(llm, trace, library)` wraps the client's `chat`; after each successful call
@@ -149,7 +149,7 @@ Each component's frames are listed in section 4.
 | Component | Owns | Frames |
 |---|---|---|
 | C1 system | the role, the protocol and the reply format (the system message of READ, every step, settle) | none |
-| C2 guardrails | what code says when a check fails: claim flags, the done refusal, the syntax fix, repair requests | `agent/claims.py`, `agent/checks.py` |
+| C2 guardrails | what code says when a check fails: claim flags, the syntax fix, repair requests | `agent/claims.py`, `agent/checks.py`, `agent/repairs.py` |
 | C3 memory | the state the model reads back: its points, its claims, the ledger, the earlier questions of a conversation | `agent/ledger.py`, `agent/claims.py`, `session/earlier.py` |
 | C4 tools | what the model can call and how: tool descriptions, argument vocabularies, the condition grammar | `agent/schemas.py`, `agent/toolset.py`, `tools/spec.py`, `agent/engine/base.py`, `agent/engine/curves.py`, `agent/engine/conditions.py`, `agent/engine/output.py`, `agent/engine/measures.py` |
 | C5 orchestration | what each stage asks (reading, step 1, step k, points, settle and its bookkeeping), and each section header's owner | `agent/graph.py`, `agent/state.py`, `agent/prompts.py`, `agent/read.py`, `agent/replies.py`, `agent/settle.py` |
@@ -188,15 +188,16 @@ under "Before you finish" is left.`).
 | Entry | File | Slots | Holds | Used by |
 |---|---|---|---|---|
 | `flags` | `flags.json` | per key: `{missing}`, `{numbers}`, `{number}`, `{items}`, `{said}`, `{curves}`, `{name}`, `{shown}`, `{how}` | the claim flags: keys `K1` to `K4`, `K5_present`, `K5_route`, `K7_unavailable`, `K7_absent`, `K8` to `K11` (`K3_held`, `K3_none` are K3's parts) | `claims._flag` |
-| `not_done` | `not_done.md` | `{why}`, `{issues}` | `NOT DONE ({why}): {issues}. Settle each, then set done.` | `graph.decide` |
 | `skip` | `skip.md` | | NEW after an unreadable reply | `graph.skip` |
 | `fix` | `fix.md` | `{error}`, `{text}` (`str.format`) | the request to fix a reply's JSON syntax | `replies.parse` |
-| `repair_contradictions` | `repair_contradictions.md` | | the head of up to 4 contradiction messages | `graph.repair` |
-| `repair_numbers` | `repair_numbers.md` | `{numbers}` | up to 12 numbers no result, the map or the question shows | `graph.repair` |
-| `repair_words` | `repair_words.md` | `{words}` | up to 8 phrases about the investigation | `graph.repair` |
-| `repair_leaks` | `repair_leaks.md` | `{leaks}` | up to 4 working notes left in the answer | `graph.repair` |
-| `repair_keep` | `repair_keep.md` | | `Keep everything else as it is. ...` closing every repair request | `graph.repair` |
-| `repair_names` | `repair_names.md` | `{names}` | `These names are not curves of this record: {names}. ...`: a curve name the record does not hold, close to one it holds | `graph._repair_ask` |
+| `repair_contradictions` | `repair_contradictions.md` | | the head of up to 4 contradiction messages | `repairs.request` |
+| `repair_numbers` | `repair_numbers.md` | `{numbers}` | up to 12 numbers no result, the map or the question shows | `repairs.request` |
+| `repair_words` | `repair_words.md` | `{words}` | up to 8 phrases about the investigation | `repairs.request` |
+| `repair_leaks` | `repair_leaks.md` | `{leaks}` | up to 4 working notes left in the answer | `repairs.request` |
+| `repair_keep` | `repair_keep.md` | | `Keep everything else as it is. ...` closing every request for the whole answer | `repairs.request` |
+| `repair_patch` | `repair_patch.md` | | `Change only the passages these findings name. ...` closing a request for patches (a repair round's first call) that quotes no place (a contradiction only): the passages as old and new text | `repairs.patch_request` |
+| `repair_passages` | `repair_passages.md` | `{passages}` | closing a request for patches (a repair round's first call): every place the findings stand in the answer (up to 16 clauses), numbered P1.., and the reply as the new text of each place it changes (a place not listed as old and new text) | `repairs.passage_block` |
+| `repair_names` | `repair_names.md` | `{names}` | `These names are not curves of this record: {names}. ...`: a curve name the record does not hold, close to one it holds | `repairs.request` |
 
 One key of `flags.json`:
 
@@ -259,6 +260,7 @@ A new tool's description goes into `tool_descriptions.json` ([TOOLS_REFERENCE.md
 | `points_scope` | `points_scope.md` | | points stay within the question | `graph.ask` (step 1) |
 | `points_ask` | `points_ask.md` | `{n}` | step 1's points asked for once, when its edits number points its reply did not write | `graph.plan` |
 | `step_next` | `step_next.md` | | the closing line of step k | `graph.ask` |
+| `step_stop` | `step_stop.md` | | `A step whose lookups open nothing new ...` after the closing line of step k, at every step but the last: how the investigation ends (`agent/ending.py`) | `graph.ask` |
 | `step_last` | `step_last.md` | `{done}` | the last step: no actions | `graph.ask` |
 | `step_settled_check` | `step_settled_check.md` | | added when every point is settled: go through "Before you finish" | `graph.ask` |
 | `settle` | `settle.md` | | the final step's instructions | `settle.settle` |
@@ -397,7 +399,8 @@ Named but not in this well's record: neutron porosity (NPHI); photoelectric fact
 ## 5. Components by stage
 
 A change that touches one component changes that component's version only, and the trace's spans show which calls
-carry its texts. One recorded investigation step (step 3 of the first Brent question), characters by component:
+carry its texts. One recorded investigation step (step 3 of the first Brent question, recorded before a step's request
+closed with C5 `step_stop` as well), characters by component:
 
 | Message | Characters | By component |
 |---|---|---|
@@ -412,14 +415,14 @@ Which stage's requests each component reaches (its files are in its block in sec
 | Component | Stages that use it |
 |---|---|
 | C1 system | `read`, `read_retry`, every `step_k` and `step_k_retry` (look and investigation), `step_1_points`, `settle` |
-| C2 guardrails | `step_k` (flags in YOUR ANSWER; `skip` and `not_done` in NEW), `step_k_fix`, `settle_fix`, `settle` (flags), `repair_n` |
-| C3 memory | `step_k` (YOUR TOPICS, YOUR POINTS, YOUR ANSWER, OPENED), `settle`, `writer` (THE QUESTION'S POINTS, LIMITS THE INVESTIGATION FOUND), `step_1_points` and `repair_n` (the replayed assistant turn), any call with EARLIER IN THIS SESSION |
+| C2 guardrails | `step_k` (flags in YOUR ANSWER; `skip` in NEW), `step_k_fix`, `settle_fix`, `settle` (flags), `repair_n`, `repair_n_whole` |
+| C3 memory | `step_k` (YOUR TOPICS, YOUR POINTS, YOUR ANSWER, OPENED), `settle`, `writer` (THE QUESTION'S POINTS, LIMITS THE INVESTIGATION FOUND), `step_1_points`, `repair_n` and `repair_n_whole` (the replayed assistant turn), any call with EARLIER IN THIS SESSION |
 | C4 tools | every call with the brief (the tool list); `step_k` (tool error messages in NEW) |
 | C5 orchestration | `read`, `step_k`, `step_1_points`, `settle`; the QUESTION section of every user message |
 | C6 skills | `read` (TOPIC AREAS), `step_k` (DIRECTION, GUIDES; guide text in a look step's NEW) |
 | C7 scripts | `read` and `step_k` (THE MAP), `step_1` (FIRST LOOK), `step_k` (NEW), `settle` (THE MAP, ALL RESULTS), `writer` (RESULTS, THE MAP) |
 | C8 middleware | `step_k` (NEW's notes), look steps (`nothing_new`) |
-| C9 answer | `writer`, `writer_retry`, `writer_again`, `repair_n`, `repair_n_again`, `figures`; `settle` (`aspects_rule`); the conventions block (THIS DATA'S REPORTING CONVENTIONS) in the steps and the writer |
+| C9 answer | `writer`, `writer_retry`, `writer_again`, `repair_n`, `repair_n_whole`, `repair_n_again`, `figures`; `settle` (`aspects_rule`); the conventions block (THIS DATA'S REPORTING CONVENTIONS) in the steps and the writer |
 | C10 reading | every call with the brief (`brief_weaknesses`, `brief_levels`); `settle` (`settle_weaknesses`); the absent note in steps, settle and the writer |
 
 </details>
@@ -427,7 +430,8 @@ Which stage's requests each component reaches (its files are in its block in sec
 ## 6. How each request is assembled
 
 Each request is a system message and a user message built from sections; a section's header names its owner. The user
-message of step 3 of the first Brent question, section by section, with its characters:
+message of step 3 of the first Brent question, section by section, with its characters (recorded before the closing
+line took C5 `step_stop` after `step_next`, so it shows `step_next` alone):
 
 ```mermaid
 flowchart TB
@@ -493,15 +497,15 @@ A direct question's step: one call that states the results are open, or names at
 | user | C5 `direct_step` | C5 | the look step's instructions | `graph.look` |
 
 A recorded look step: the public mini set's third question, "What water resistivity did the saturation use?", read
-as direct (`tests/gate/mini/brent/turns/03.tape.jsonl.gz`, line `n` 1). After the head (`QUESTION:`, `EARLIER IN THIS
-SESSION (`, `THE MAP`, `DIRECTION`; 30,123 of its 38,129 characters):
+as direct (`tests/gate/mini/brent/turns/03.tape.jsonl.gz`, line `n` 1, the first look step). After the head
+(`QUESTION:`, `EARLIER IN THIS SESSION (`, `THE MAP`, `DIRECTION`; 34,536 of its 42,593 characters):
 
 ```text
 YOUR TOPICS: water_saturation
 
 FIRST LOOK (each zone's key curves for the topics you chose: water_saturation; opened for you):
-[E21] Each zone, every curve (its mean; a flag: the share set; class codes: each class's share):
-  Z1: SW mean 0.7765; RDEP mean 5.2172; RW mean 0.0729; ...
+[E26] Each zone, every curve (its mean; a flag: the share set; class codes: each class's share):
+  Z1: SW mean 0.7787; RDEP mean 5.2172; RW mean 0.0729; ...
 
 You read this question as direct: it asks for something one or two results state as they are. ...
 - If the results opened above already state what is asked, reply {"done": true}.
@@ -527,7 +531,7 @@ Step 1 sets the points and the first draft; step k reads NEW and edits the claim
 | user, step k | `OPENED (fetch exact lines` | C3 | the ledger's listing and digests | `Session.opened` |
 | user, step k | `GUIDES (a guide` | C6 | the guides read | `Session.guides_text` |
 | user, step k | `NEW (from step` | C7 (notes C8, C2) | what the last actions returned | `graph.act` |
-| user, step k | C5 `step_next` or `step_last`, and `step_settled_check` | C5 | the closing instruction | `graph.ask` |
+| user, step k | C5 `step_next` and `step_stop`, or `step_last` at the cap; and `step_settled_check` | C5 | the closing instruction | `graph.ask` |
 
 In step 3 of the first Brent question (the diagram above), the C3 section holds two C2 spans, 27989–28155 and
 30843–31009: K10 flags inside YOUR ANSWER. An entry found in the text is its component's, whatever section it is in.
@@ -615,21 +619,20 @@ span: `QUESTION:` (C5, 0–126); the points, and the limits from 729 (C3, 126–
 <details>
 <summary>Verify and repair</summary>
 
-The checker is code; a repair is one call that replays the writer's request with the draft and the findings.
+The checker is code; a repair call replays the writer's request with the draft and the findings. A round's first call
+asks for the changed passages only (patches); a second call asks for the whole answer when no patch can be placed, or
+when the checker still finds one of the round's findings in the patched draft.
 
 | Message | Part | Component | Meaning | Defined in |
 |---|---|---|---|---|
-| 1, 2 | the writer's system and user messages | C9 owners | as sent | `graph.repair` |
-| 3 | the draft as an assistant turn | C3 | the model's own text | `llm.assistant_turn` |
-| 4 | C2 `repair_contradictions` + up to 4 messages; `repair_numbers`; `repair_words`; `repair_leaks`; `repair_keep` | C2 | the findings and the request to keep the rest | `graph.repair` |
+| 1, 2 | the writer's system and user messages | C9 owners | as sent | `graph.repair`, `graph._patched` |
+| 3 | the draft as an assistant turn (for the whole answer after placed patches, the patched draft) | C3 | the model's own text | `llm.assistant_turn` |
+| 4, patches | C2 `repair_contradictions` + up to 4 messages; `repair_numbers` (the numbers without their clauses); `repair_words`; `repair_leaks`; `repair_names`; then `repair_passages` with every place the findings stand, numbered P1.., or `repair_patch` when there is no place to quote | C2 | the findings, where they stand, and the reply as JSON edits | `repairs.patch_request` |
+| 4, whole answer | C2 `repair_contradictions` + up to 4 messages; `repair_numbers` (each number with its clause); `repair_words`; `repair_leaks`; `repair_names`; `repair_keep` | C2 | the findings and the request to keep the rest | `repairs.request` |
 
-The fourth message of the first repair of the first Brent question:
-
-```text
-These numbers are not shown by any result, the map or the question: 4.86, 0.055, 0.060, 0.756. Take each exactly as a claim or a result shows it (with its id in brackets), or remove it. These words talk about the investigation, not the formation: 'not opened', 'the MAP'. ... Keep everything else as it is. ...
-```
-
-- Stages `repair_<n>` and `repair_<n>_again`; owners `C9`, `C9`, `C3`, `C2`.
+- Stages `repair_<n>` (the patches, at the card's light thinking, with the reply's JSON schema `repairs.SCHEMA`),
+  `repair_<n>_whole` (the whole answer) and `repair_<n>_again` (the whole answer asked once more after an empty or
+  notes-only reply); owners of each `C9`, `C9`, `C3`, `C2`.
 - At most two repair rounds with the writer variant `open` (the default), one otherwise (`graph.after_verify`).
 
 </details>
@@ -688,13 +691,12 @@ Question 1: What are the porosity, water saturation and permeability of the Bren
 
 ## 7. Versions
 
-A version changes when the component's texts or framing code change. The ten versions in the Brent conversation's
-setup record (the same in `trace["components"]` and in the mini set's `tests/gate/mini/brent/set.json`,
-`setup.components`):
+A version changes when the component's texts or framing code change. The ten versions in the public mini set's setup
+record (`tests/gate/mini/brent/set.json`, `setup.components`; a trace records the same in `trace["components"]`):
 
 ```json
-{"C1": "6f8f4c39893a", "C2": "1bd4a923bb18", "C3": "a35c7f5f0be5", "C4": "57cd02cee605", "C5": "b40542f539d8",
- "C6": "5fc0e8cf8998", "C7": "f5c6434e1229", "C8": "beafa87e2cf0", "C9": "5c430eea66e9", "C10": "20c9aaaad36a"}
+{"C1": "07d1417c992e", "C2": "bb1ca8bc0801", "C3": "14f2a1fffda6", "C4": "5a4682c59896", "C5": "c9939b3d051e",
+ "C6": "677b211bf74b", "C7": "43976ca46554", "C8": "3cf7a22bb2f7", "C9": "449bc9cf4e69", "C10": "933d94291935"}
 ```
 
 To try other texts, copy the folder and point `PETROHARNESS_COMPONENTS` at the copy before the process starts:
@@ -813,7 +815,7 @@ position.
 | `step_1_points` | C1, C5, C3, C5 |
 | `settle` | C1, C5 |
 | `writer`, `writer_retry`, `writer_again` | C9, C9 |
-| `repair_<n>`, `repair_<n>_again` | C9, C9, C3, C2 |
+| `repair_<n>`, `repair_<n>_whole`, `repair_<n>_again` | C9, C9, C3, C2 |
 | `figures`, `figures_retry` | C9, C9 |
 | any other stage, or a position past the list | C3: the model's own text in an assistant turn (`components.owners`) |
 

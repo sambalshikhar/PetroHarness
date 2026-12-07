@@ -141,6 +141,11 @@ def read_reply_of(stage: str, text: str) -> dict:
                 if obj.get(key):
                     out[key] = str(obj[key])[:240]
         return out
+    if kind == "repair" and re.fullmatch(r"repair_\d+", stage):    # a round's first call: the changed passages only
+        from petroharness.agent.repairs import edits_of
+        edits = edits_of(text)
+        if isinstance(edits, list):
+            return {"patches": len(edits), "chars": len(text)}
     if kind in ("writer", "repair"):
         return {"draft": text[:TEXT_CHARS], "chars": len(text)}
     return {"text": text[:TEXT_CHARS]}

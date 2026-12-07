@@ -32,13 +32,15 @@ get. Each step is one model call rebuilt from the state: there is no multi-turn 
 
 `cli.main` → `agent.graph.answer`, on the first question of a conversation on GeoLink 30/6-5, as its trace records it:
 "What are the porosity, water saturation and permeability of the Brent Group, and is any of it hydrocarbon-bearing?"
+The recording predates how investigations end and how repairs run now: under the current rule it would have stopped
+at step 2, which opened nothing new, and its one repair was a single call for the whole answer.
 
 | Stage | What happens | On the Brent Group |
 |---|---|---|
 | **build** | Petrophys interprets the LAS (cached); the interval view, its zones, the workflow store, the inventory and the map | 2841–2958 m, 768 samples, 20 zones from the lithology log `LITHOLOGY_GEOLINK` |
 | **read** | One call: the model's topic areas, the measurements the question names, and whether it is direct or needs an investigation; the map's notes are scoped to the topics | `porosity`, `water_saturation`, `permeability_rock_quality`, `hydrocarbon_detection`; an investigation |
 | **first look** | The topics' key curves, the curves the READ reply names, and the interval's VCL, PHIE, SW and PERM, each with its core-calibrated twin where the record holds one: the default statistics, zone by zone | E1: PHIT, PHIE, PHIE_CC, PHID, PHIN, PHIS, PHI_SEC, VCL, SW, PERM, PERM_CC |
-| **steps** | One call each: the reply read as JSON (an unreadable one is salvaged, or the model fixes its own syntax), the claim edits applied, the actions run into the ledger, the done rule checked | 8 steps (the cap), 2 guides read, E2–E10 opened |
+| **steps** | One call each: the reply read as JSON (an unreadable one is salvaged, or the model fixes its own syntax), the claim edits applied, the actions run into the ledger, the rule that ends the investigation checked | 8 steps (the cap), 2 guides read, E2–E10 opened |
 | **settle** | One call with every opened result; the claims become final | 9 claims, each citing its results |
 | **write, verify, repair, finalize** | The writer drafts; the checker flags numbers no result shows and words about the work; at most two repairs | The first draft stated 4 numbers no result shows and 2 phrases about the work; one repair cleared them |
 | **after the answer** | In a conversation: the methods and parameters, the number links, and figures Petrophys draws | 2 log displays and a Buckles plot |
@@ -270,9 +272,11 @@ analyzer families it reads and its key curves for the first look.
 <details>
 <summary>The graph</summary>
 
-`graph.py`, and the investigation's modules `state.py` (the session), `prompts.py` (the brief), `read.py` (the READ call, the scope, the question back), `replies.py` (reading the model's replies) and `settle.py`. A LangGraph state graph: `build`, `read`, `first_look`, then the steps (`ask`, `plan` at step
-1, `decide`, `act`), `close`, `settle`, then the writer (`write`, `verify`, `repair`, `finalize`). Code nodes route;
-the model never judges its own completion. Every node, state field and route: [GRAPH](GRAPH.md), drawn from the code
+`graph.py`, and the investigation's modules `state.py` (the session), `prompts.py` (the brief), `read.py` (the READ call, the scope, the question back), `replies.py` (reading the model's replies), `ending.py` (how an investigation ends) and `settle.py`. A LangGraph state graph: `build`, `read`, `first_look`, then the steps (`ask`, `plan` at step
+1, `decide`, `act`), `close`, `settle`, then the writer (`write`, `verify`, `repair`, `finalize`). Code nodes route.
+After step 1 the model's `done` ends the investigation, as does a step that asks for nothing or whose lookups open
+nothing new; no unsettled point holds it open, since settle reads every result next and the checker reads the answer.
+Every node, state field and route: [GRAPH](GRAPH.md), drawn from the code
 in `docs/graph.mmd`.
 
 </details>
@@ -280,8 +284,8 @@ in `docs/graph.mmd`.
 <details>
 <summary>The writer and the checker</summary>
 
-`writer.py`, `compose.py`, `checks.py`. The investigation finds the evidence; the writer concludes once, from all of
-it. Its prompt holds:
+`writer.py`, `compose.py`, `checks.py`, `repairs.py`. The investigation finds the evidence; the writer concludes once,
+from all of it. Its prompt holds:
 
 1. the question, and what it names that the record lacks;
 2. the data's reporting conventions, when its config sets any;
@@ -297,9 +301,10 @@ C9's write text sets the reporting rules; with a zone table inserted, its rule s
 The checker is code. It flags numbers that no opened result shows, nor anything else the writer was shown (the card,
 the map, the zone table, the points and limits), nor the question; words about the investigation rather than the
 formation; statements the record contradicts; working notes left in the text. Each finding goes back to the model as
-a repair request: two rounds with the writer variant `open`, which every user run uses; one with `""`. A repair much
-shorter than the draft keeps the draft. `finalize` keeps the writer's last draft as written in the trace and delivers
-the answer from it (`graph.delivered`).
+a repair request: two rounds with the writer variant `open`, which every user run uses; one with `""`. A round first
+asks for the changed passages only, which code places in the draft; it asks for the whole answer when none can be
+placed or a finding stays. A whole answer much shorter than the draft keeps the draft. `finalize` keeps the writer's
+last draft as written in the trace and delivers the answer from it (`graph.delivered`).
 
 </details>
 

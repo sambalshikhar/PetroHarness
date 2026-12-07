@@ -357,8 +357,8 @@ APPROVED_FACT_CHECKS = {"K1", "K2", "K3", "K4", "K5", "K7", "K8", "K9", "K10", "
 # needs its check id in APPROVED_FACT_CHECKS first.
 FACT_FLAGS = {"K1", "K2", "K3", "K3_held", "K3_none", "K4", "K5_present", "K5_route", "K7_unavailable", "K7_absent", "K8",
               "K9", "K10", "K11"}
-REPAIRS = {"fix", "skip", "not_done", "repair_contradictions", "repair_numbers", "repair_words", "repair_keep", "flags",
-           "repair_leaks", "repair_names"}  # repair_leaks: working notes left in the answer; repair_names: a curve name
+REPAIRS = {"fix", "skip", "repair_contradictions", "repair_numbers", "repair_words", "repair_keep", "flags",
+           "repair_leaks", "repair_names", "repair_patch", "repair_passages"}  # repair_patch: the repair as passages to change; repair_leaks: working notes left in the answer; repair_names: a curve name
                                             #   the record does not hold, close to one it holds (O5)
 
 

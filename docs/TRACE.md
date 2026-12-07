@@ -33,7 +33,7 @@ holds.
 | Step | a focus, the lookups it asks for, and edits to the findings | the step's focus, in the model's words |
 | Settle | the findings made final, with every result in view | *Agreed the findings* |
 | Write | the answer | *Wrote the answer* |
-| Repair | the answer again, after the checker found something | *Fixed what the checker flagged* |
+| Repair | the passages the checker flagged, corrected (the whole answer again when that does not clear them) | *Fixed what the checker flagged* |
 | Figures | which plots Petrophys draws under the answer | with *Wrote the answer* |
 
 The page lists these as the run's steps, after the well Petrophys interpreted, and ends the list with the checker's

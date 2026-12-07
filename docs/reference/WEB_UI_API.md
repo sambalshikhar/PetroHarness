@@ -300,7 +300,7 @@ The server of [section 3](#3-command-line-and-environment), one endpoint up and 
 model's name and the runs folder replaced):
 
 ```json
-{"version": "1.4.0", "model": "<served model name>", "label": "K2-Horizon-7B", "route": null, "connecting": false,
+{"version": "1.5.0", "model": "<served model name>", "label": "K2-Horizon-7B", "route": null, "connecting": false,
  "endpoints": [{"url": "http://HOST:8000/v1", "ok": true, "models": ["<served model name>"], "ms": 6, "busy": 0},
                {"url": "http://localhost:8001/v1", "ok": false, "models": [],
                 "error": "URLError: <urlopen error [Errno 111] Connection refused>", "busy": 0}],
@@ -1271,7 +1271,9 @@ curl -s localhost:7860/api/config | python -c 'import json,sys; c=json.load(sys.
 ## 9. Progress events
 
 Each job keeps a list of events, returned by `GET /api/job/ID?since=N` while it runs and saved in its record. The 40
-events of the Brent question, grouped (`t` in seconds since the job started):
+events of the Brent question, grouped (`t` in seconds since the job started). They were recorded when a repair round
+was one call for the whole answer: its `repair_1` reply is the repaired draft, where a round now first asks for
+patches:
 
 | `t` | `kind` | Stage or name | What it carries |
 |---|---|---|---|
@@ -1372,7 +1374,7 @@ of step 2.
 | `step` | `step_<k>` | `number` = k | `edits`, `focus` (300 characters), `next` (each action as one line of text), `done`, and where present `points` (6 at most, 240 characters each), `asks`, `intent` (240 characters each), and `salvaged: true` when the reply was not one JSON object and the loop read it from its complete edits and actions; or `{"empty": true}` / `{"unreadable": true, "text"}`. | `progress.read_reply_of`, `edit_view`, `replies.complete_salvage` |
 | `settle` | `settle`, or `step_0_...` (the settle step's reply repair) | | `edits` (and `salvaged`, as for a step); or `empty` / `unreadable`. | `progress.kind_of` |
 | `writer` | stage starting `writer` | | `{"draft", "chars"}`: the first 1200 characters (`TEXT_CHARS`) and the length. | `progress.read_reply_of` |
-| `repair` | `repair_<k>` | `number` = k | `{"draft", "chars"}`. | `progress.read_reply_of` |
+| `repair` | `repair_<k>`, `repair_<k>_whole`, `repair_<k>_again` | `number` = k (the round: its calls share it) | `repair_<k>` with a patch reply: `{"patches", "chars"}`, how many edits it gives and its length; otherwise `{"draft", "chars"}`, the reply's first 1200 characters and its length | `progress.read_reply_of` |
 | `other` | any other stage, for example `figures` | | `{"text"}`: the first 1200 characters. | `progress.read_reply_of` |
 
 - A claim edit is shown as `{"op", "id", "point", "grade", "text", "means", "weak", "ev"}` with empty fields left

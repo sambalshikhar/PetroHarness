@@ -338,7 +338,8 @@ src/petroharness/
   well/         the raw LAS read and interpreted by Petrophys, viewed interval by interval; the summary layer;
                 the tops reader (well/tops.py)
   record/       the workflow's record as evidence: analyzer sections, the evidence catalog, the record's facts
-  agent/        the map, the tools, the ledger and claims, the question graph, the writer; toolset.py: each tool
+  agent/        the map, the tools, the ledger and claims, the question graph (graph.py) and how an investigation
+                ends (ending.py), the writer (writer.py) and its repair rounds (repairs.py); toolset.py: each tool
                 defined once; library/: the verbs over Petrophys and the registry of its functions (docs/TOOLS.md)
   tools/        the tool definition and the set that holds the definitions (spec.py); no tool of its own
   agent/components/   every fixed text the model reads, by component (C1-C10)

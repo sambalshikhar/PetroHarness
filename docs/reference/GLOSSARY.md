@@ -91,7 +91,7 @@ flowchart TD
 | Public mini set | A recorded conversation on a well that ships with Petrophys, in the repository, that replays request for request with no model server and no private data: the set `brent`, three questions on the Brent Group of GeoLink 30/6-5. | [Testing](TESTING.md) |
 | READ call | The first model call of a question: it picks the topic areas, lists the measurements the question names and says whether the question is direct. | [GRAPH](../GRAPH.md), [Investigation state](INVESTIGATION_STATE.md) |
 | Registry | The list of public Petrophys functions the verbs can search and run, generated from the installed library. | [Petrophys integration](PETROPHYS_INTEGRATION.md) |
-| Repair | A writer call that fixes the findings verify sent back; there is a fixed limit on rounds. | [Writer and checker](WRITER_AND_CHECKER.md) |
+| Repair | A writer call that fixes the findings verify sent back: first the changed passages only, which code places in the draft, then the whole answer when they do not clear the findings; there is a fixed limit on rounds. | [Writer and checker](WRITER_AND_CHECKER.md) |
 | Report style | The packaged format settings for answers; the code reads one of them, the style of the zone table. | [Writer and checker](WRITER_AND_CHECKER.md) |
 | Request gate | A tool that rebuilds every request of saved runs and compares their hashes, to prove a change leaves what the model is sent unchanged. | [Testing](TESTING.md) |
 | Result | One item in the ledger, with an id such as `E1`: a lookup's or computation's output, kept whole. | [Investigation state](INVESTIGATION_STATE.md) |

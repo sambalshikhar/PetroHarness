@@ -1,10 +1,11 @@
 # Investigation state
 
 An investigation keeps everything it knows outside the model: the session, the ledger of opened results, the points
-and the claims. Every model call of a question is one prompt rebuilt from that state, and code, not the model, decides
-when the investigation is done. This page is for developers who debug a trace, change a budget or a check, or add a
-stage; the graph's nodes and routes are in [GRAPH.md](../GRAPH.md), and the examples come from a real conversation on
-the Brent Group of GeoLink well 30/6-5 (2841-2958 m).
+and the claims. Every model call of a question is one prompt rebuilt from that state, and one rule in code
+(`agent/ending.py`) reads the model's `done` and each step's lookups to end the investigation. This page is for
+developers who debug a trace, change a budget or a check, or add a stage; the graph's nodes and routes are in
+[GRAPH.md](../GRAPH.md), and the examples come from a real conversation on the Brent Group of GeoLink well 30/6-5
+(2841-2958 m).
 
 ## 1. At a glance
 
@@ -14,7 +15,7 @@ flowchart TB
     claims["Points and claims<br/>grades, flags"]:::record
     ledger[("Ledger<br/>E1, E2, ... kept whole")]:::record
     model["One model call<br/>its prompt rebuilt from the state"]:::model
-    decide["decide<br/>edits applied, actions read,<br/>done rule"]:::code
+    decide["decide<br/>edits applied, actions read,<br/>end rule"]:::code
     act["act<br/>actions run, NEW built,<br/>claims checked again"]:::code
     settle["settle, then the writer"]:::model
     map --> model
@@ -24,7 +25,8 @@ flowchart TB
     decide -- "edits" --> claims
     decide -- "up to 6 lookups,<br/>3 calc, 2 guide" --> act
     act -- "new items" --> ledger
-    decide -- "done with no issue left,<br/>or step 8" --> settle
+    decide -- "done after step 1,<br/>or step 8" --> settle
+    act -- "nothing new opened" --> settle
 
     classDef model fill:#e6ecf4,stroke:#011e3f,color:#011e3f
     classDef code fill:#ffffff,stroke:#9aa0aa,color:#1c2433
@@ -40,11 +42,12 @@ flowchart TB
 | Flags | facts code shows under a claim, K1 to K11 | never change a claim's text, grade or verdict | `Claims.check`, `C2_guardrails/flags.json` |
 | Step loop | READ, first look, look or investigation steps, settle | 8 steps; 6 lookups, 2 guides, 3 calcs a step; 2 look steps of 4 | [graph.py](../../src/petroharness/agent/graph.py) |
 | Prompt budgets | NEW, OPENED, ALL RESULTS, the writer's RESULTS | 12,000; 6,000; 24,000; 60,000 characters | `state.NEW_CHARS`, `state.OPENED_CHARS`, `writer.OPEN_CHARS`, `writer.RESULTS_CHARS` |
-| Done rule | code, not the model, ends the investigation | every point settled, no hypothesis, no flag; or the cap; or 2 rephrasing steps | `Claims.done_issues`, `graph.decide`, `graph.act` |
+| End rule | code reads the model's `done` and each step's lookups | after step 1: a `done`, a step that asks for nothing, or a step whose lookups open nothing new; at step 1 a `done` only when nothing is unsettled; the cap; 2 rephrasing steps | `ending.ends`, `ending.nothing_new`, `graph.decide`, `graph.act` |
 
 On 30/6-5 Brent, the conversation's first question took the READ call, 8 steps and settle: 10 results (`E1` to
-`E10`), 5 points, 9 claims (`C1` dropped), status `ok`. [Section 13](#13-worked-example-one-investigation-step) follows
-one of its steps.
+`E10`), 5 points, 9 claims (`C1` dropped), status `ok`. It was recorded before investigations ended as they do now;
+under the current rule it would have stopped at step 2, which opened nothing new.
+[Section 13](#13-worked-example-one-investigation-step) follows one of its steps.
 
 ## 2. How it works
 
@@ -57,8 +60,8 @@ flowchart TB
     ask["ask<br/>prompt rebuilt from the state;<br/>one call; replies.parse"]:::model
     skip["skip<br/>unreadable reply"]:::code
     plan["plan (step 1)<br/>points, intent, Claims"]:::code
-    decide["decide<br/>Claims.apply; actions read;<br/>done rule"]:::code
-    act["act<br/>Session.run into the ledger;<br/>NEW within its budget;<br/>Claims.refresh; convergence"]:::code
+    decide["decide<br/>Claims.apply; actions read;<br/>ending.ends"]:::code
+    act["act<br/>Session.run into the ledger;<br/>NEW within its budget;<br/>Claims.refresh; ending.nothing_new;<br/>convergence"]:::code
     close["close<br/>the record"]:::code
     settle["settle<br/>every result; claims final"]:::model
     writer["writer<br/>(WRITER_AND_CHECKER.md)"]:::model
@@ -76,7 +79,7 @@ flowchart TB
     ask -- "k > 1" --> decide
     decide -- "finished" --> close
     decide -- "otherwise" --> act
-    act -- "converged" --> close
+    act -- "nothing new, or converged" --> close
     act -- "k+1" --> ask
     close -- "claims and results" --> settle --> writer
     close -- "direct, or nothing opened" --> writer
@@ -97,9 +100,11 @@ flowchart TB
    complete edits and actions, or asks the model to fix its own JSON.
 6. **Plan (step 1).** `graph.plan` takes the points, the intent and what the question asks, and creates the `Claims`.
 7. **Decide.** `graph.decide` applies the edits (`Claims.apply`), reads the actions (`replies.coerce_action`), adds what a
-   newly read guide opens, and applies the done rule (`Claims.done_issues`).
+   newly read guide opens, and asks whether a `done`, or a step that asks for nothing, ends the investigation
+   (`ending.ends`).
 8. **Act.** `graph.act` runs the actions (`Session.run`), builds NEW within `NEW_CHARS` and withholds what does not
-   fit, re-checks every claim (`Claims.refresh`) and tests convergence.
+   fit, re-checks every claim (`Claims.refresh`), ends the investigation when the step opened nothing new
+   (`ending.nothing_new`) and tests convergence.
 9. **Close and settle.** `graph.close` writes the record; `settle.settle` shows every result and makes the claims final;
    the writer follows ([WRITER_AND_CHECKER.md](WRITER_AND_CHECKER.md)).
 
@@ -607,7 +612,7 @@ Defined in `claims.Claims`.
 | `check(claim)` | the flags of one claim ([section 8](#8-claim-flags)) |
 | `refresh()` | re-checks every claim: a newly opened item can clear or change a flag |
 | `settled(k)` | whether point k has a claim that settles |
-| `done_issues()` | what keeps the investigation from being done ([section 9](#9-the-step-loop)) |
+| `done_issues()` | what is still unsettled: points without a settled claim, hypotheses, flagged claims ([section 9](#9-the-step-loop)) |
 | `render()` | YOUR ANSWER: each point with `[settled]` or `[open]` and its claims |
 
 Each is `claims.Claims.<method>`.
@@ -736,21 +741,22 @@ K1, K2, K4 and K9 check citations, grade and `means` (the table below gives thei
 ## 9. The step loop
 
 Each step is one call: `ask` rebuilds the prompt, `decide` applies the edits and reads the actions, `act` runs them
-and re-checks the claims. Code ends the investigation; the model's `done` is a request:
+and re-checks the claims. One rule in code ends the investigation (`agent/ending.py`), and every step's request after
+step 1, except the last, states it (C5 `step_stop`):
 
-- **Done** when every point has a settled claim (graded, cited, unflagged) and no claim is a hypothesis or flagged;
-  otherwise `done` is refused once and the step's actions dropped.
+- **Step 1** writes hypotheses: a `done`, or a step 1 that asks for nothing, ends the investigation only when nothing
+  is unsettled (no done issues), and step 1's lookups run even beside a `done`.
+- **Done** after step 1: the model's `done` ends it, and so does a step that asks for nothing. A step whose actions
+  could not be read goes on, and the next step's NEW says why they did not run.
+- **Nothing new**: a step after step 1 whose lookups open nothing new ends it (`stopped: "nothing_new"`): no result
+  opened, none held back from the last step shown now, no lookup that failed or could not be read, no guide read the
+  first time.
 - **Converged** after 2 steps in a row that start settled, end with no issue, open nothing and neither add nor drop
   a claim.
 - **Capped** at step 8, which asks for no actions.
 
-With the claims after step 3 of the first Brent question, a `done` gets this refusal (`Claims.done_issues()`):
-
-```text
-NOT DONE (you set done): point 1 has no settled claim (graded, cited, unflagged); point 3 has no settled claim (...); point 4 has no settled claim (...); hypotheses left: C1 (support, grade or drop each); flagged claims: C2, C3, C4 (fix or drop each). Settle each, then set done.
-```
-
-That question ran to the cap with `flagged claims: C2, C3` left; settle left `C3`.
+No unsettled point or flagged claim holds the investigation open: the settle step reads every opened result next, and
+the writer's checker reads the answer.
 
 <details>
 <summary>Graph state</summary>
@@ -764,7 +770,6 @@ The control data that routes between nodes, in LangGraph's `graph.State`; the fu
 | `shown_new` | `list` | `[]` | ids NEW shows whole; left out of the next OPENED's digests |
 | `withheld` | `list` | `[]` | ids opened but not shown for NEW's budget; first in the next NEW |
 | `guides_new` | `list` | `[]` | guides the last step read: whole in the next GUIDES block |
-| `refused` | `bool` | `False` | done was refused once by the done rule |
 | `polish` | `int` | `0` | steps in a row that only rephrased a settled answer |
 | `acts`, `notes`, `msgs`, `raw_edits`, `settled_before` |  |  | `decide`'s hand-off to `act` |
 | `finished` | `bool` |  | the investigation ended at `look`, `decide` or `act` |
@@ -773,29 +778,33 @@ The control data that routes between nodes, in LangGraph's `graph.State`; the fu
 What `first_look` returns to start step 1:
 
 ```python
-{"k": 1, "new": "", "shown_new": [], "withheld": [], "guides_new": [], "refused": False, "polish": 0}
+{"k": 1, "new": "", "shown_new": [], "withheld": [], "guides_new": [], "polish": 0}
 ```
 
 </details>
 
 <details>
-<summary>The done rule</summary>
+<summary>How the investigation ends</summary>
 
 | Name | Type | Default | Meaning | Defined in |
 |---|---|---|---|---|
 | settled point | rule | | a point with at least one claim that is graded (not `hypothesis`), and unflagged | `Claims.settled` |
 | done issues | `list[str]` | | `point k has no settled claim (graded, cited, unflagged)`; `hypotheses left: C1, C3 (support, grade or drop each)`; `flagged claims: C4 (fix or drop each)` | `Claims.done_issues` |
 | done waits | rule | | `done` while results are withheld (and not the last step): no actions run, the withheld results come first in NEW, and C8 `done_waits` says why | `graph.decide` |
-| finish | rule | | on `done`, no actions, or the last step: finished when there are no done issues, done was already refused once, or it is the last step | `graph.decide` |
-| refusal | rule | once | otherwise NEW starts with C2 `not_done` (`NOT DONE (you set done): ...`, or `NOT DONE (no actions): ...`); with `done` set, the step's actions are dropped | `graph.decide` |
+| finish | rule | | on `done`, a step that asks for nothing, or the last step: finished at the last step, when there are no done issues, or after step 1 on a `done` or on a step that asks for nothing whose actions were all read | `ending.ends`, `graph.decide` |
+| step 1 | rule | | with done issues, a `done` or a step that asks for nothing does not end it: the step's actions run (beside a `done` too) and step 2 follows | `ending.ends`, `graph.decide` |
+| unread actions | rule | | after step 1, a step that asks for nothing because its actions could not be read goes on; the next step's NEW names them (C8 `not_run`) | `ending.ends`, `graph.decide` |
+| nothing new | rule | | after step 1, a step with no result opened, no result held back from the last step shown now, no lookup that failed or could not be read and no guide read the first time finishes with `stopped: nothing_new` | `ending.nothing_new`, `graph.act` |
+| the rule, said | message | | C5 `step_stop` after the closing line of every step's request after step 1 but the last: ` A step whose lookups open nothing new (only get or find, or lookups already opened) ends the investigation; the answer's writer then reads every result you opened.` | `graph.ask` |
 | convergence | rule | `POLISH_STEPS` = 2 | a step that starts settled, ends with no done issues, opens nothing new and has no `add` or `drop` edit counts; two in a row finish with `stopped: converged` | `graph.act`, `state.POLISH_STEPS` |
 | step cap | rule | `MAX_STEPS` = 8 | step 8 asks for no actions (C5 `step_last`) and `decide` always finishes it, so `act` never runs at the cap | `graph.decide`, `graph.after_act` |
 
 - `decide` checks `settled_before` (no done issues before this step's edits) to feed the convergence count.
-- A direct question's look steps have no done rule: they end on `{"done": true}`, on a step that asks for no lookup,
+- A direct question's look steps do not take this rule: they end on `{"done": true}`, on a step that asks for no lookup,
   or after `DIRECT_STEPS` (2) steps. In the public mini set on 30/6-5 Brent (`tests/gate/mini/brent`), the third
-  question, "What water resistivity did the saturation use?", was read as direct (`"depth": "direct"`): one look step
-  opened `E21`, and the writer's short answer rests on it.
+  question, "What water resistivity did the saturation use?", was read as direct (`"depth": "direct"`): after the
+  first look (`E26`), its first look step opened `E27` (`step rw`) and `E28` (`step saturation`), and the second set
+  done.
 
 </details>
 
@@ -1002,7 +1011,7 @@ How each call's user message is assembled; the system message is `prompts.brief(
 | `step_1` (look) | direct | head, `YOUR TOPICS: ...`, `FIRST LOOK (...)`, C5 `direct_step` | `graph.look` |
 | `step_k` (look, k > 1) | direct | head, `OPENED (fetch exact lines with get or find):`, `NEW (from step k-1):`, C5 `direct_step` | `graph.look` |
 | `step_1` | investigation | head, `YOUR TOPICS: ...`, `FIRST LOOK (...)`, C5 `step1`, C5 `points_scope`; later questions add C5 `step1_later` (and `step1_reply` when depth is not read) | `graph.ask` |
-| `step_k` (k > 1) | investigation | head, `YOUR POINTS:`, `YOUR ANSWER (after step k-1 of N):`, `OPENED (...)`, `GUIDES (...)`, `NEW (from step k-1):`, C5 `step_next` (or `step_last` at the cap) and C5 `step_settled_check` when no done issue is left | `graph.ask` |
+| `step_k` (k > 1) | investigation | head, `YOUR POINTS:`, `YOUR ANSWER (after step k-1 of N):`, `OPENED (...)`, `GUIDES (...)`, `NEW (from step k-1):`, C5 `step_next` and `step_stop` (or `step_last` at the cap), and C5 `step_settled_check` when no done issue is left | `graph.ask` |
 | `step_1_points` | at most once | the step 1 messages, the step 1 reply as an assistant turn, then C5 `points_ask` | `graph.plan` |
 | `step_k_fix`, `settle_fix` | unreadable JSON | one user message: C2 `fix` with the parse error and the reply; no system message | `replies.parse` |
 | `settle` | once | `QUESTION:`, absent note, earlier questions, `THE MAP`, `YOUR POINTS:`, `YOUR ANSWER:`, `ALL RESULTS:`, `BOOKKEEPING (...)` lists, C5 `settle`, C10 `settle_weaknesses`, `- ` and C9 `aspects_rule` | `settle.settle` |
@@ -1328,7 +1337,9 @@ The tools and their arguments are in [TOOLS_REFERENCE.md](TOOLS_REFERENCE.md).
 
 ## 13. Worked example: one investigation step
 
-The first question of the Brent conversation, step by step, from its trace:
+The first question of the Brent conversation, step by step, from its trace. The recording predates how investigations
+end now ([section 9](#9-the-step-loop)): its step 2 opened nothing new, which ends an investigation today, and its
+step requests do not close with C5 `step_stop`, as every step request after step 1 but the last does now.
 
 | Step | Actions | Opened | Withheld | NEW chars | Settled | Claims | Hyp. | Flagged |
 |---|---|---|---|---|---|---|---|---|
@@ -1423,7 +1434,9 @@ At step 4, `act` showed `E4` first (`carried: ["E4"]`). The step's record in `tr
 | A call opened before | its item again, whole, marked `(opened before: ...)`; no new id | `Ledger.open`, `Ledger.show` |
 | A result over NEW's budget | withheld; listed at the end of NEW; first in the next NEW; the settle step shows every result | `graph.act` |
 | `done` while results are withheld | waits one step; the withheld results come first | `graph.decide` |
-| `done` with done issues | refused once with `NOT DONE (...)`; the step's actions dropped | `graph.decide` |
+| `done`, or no actions, at step 1 with done issues | the investigation goes on; the step's actions run | `ending.ends`, `graph.decide` |
+| `done` with done issues after step 1 | the investigation ends; the settle step reads every result next | `ending.ends`, `graph.decide` |
+| A step after step 1 opens nothing new | the investigation ends; the step's record has `stopped: "nothing_new"` | `ending.nothing_new`, `graph.act` |
 | A `get` of an unknown id | `E9: no such item; opened: ...` | `Ledger.get` |
 | A `get` or `find` matches nothing | how the find was read and the names the item holds | `Ledger.get`, `Ledger.find` |
 | `calc` input not shown | `calc inputs must be numbers an opened result shows, as shown: ...` | `Ledger.calc` |

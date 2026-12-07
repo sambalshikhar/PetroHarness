@@ -439,6 +439,7 @@ model:
 | `timeout_s`, `max_retries` | number, integer | 600.0, 3 | Per-request timeout and client retries. | `ModelConfig` |
 | `reasoning`, `enable_thinking` | switch | false, false | A thinking model; the template variable sent when `chat_template_kwargs` is null. | `ModelConfig` |
 | `chat_template_kwargs`, `retry_template_kwargs`, `light_template_kwargs` | mapping or null | null | Template variables of each call, of the retry after an empty reply, and of a light call. | `ModelConfig` |
+| `call_template_kwargs` | mapping or null | null | Template variables of each kind of call (read, step, fix, settle, writer, repair, figures) where it differs from `chat_template_kwargs`. | `ModelConfig` |
 | `reasoning_end` | text or null | null | The marker after which a light call's reply starts. | `ModelConfig` |
 | `send_template_kwargs`, `send_temperature` | switch | true, true | Whether these request fields are sent. | `ModelConfig` |
 | `max_tokens_param` | `max_tokens`, `max_completion_tokens` | `max_tokens` | The output cap's name. | `ModelConfig` |
