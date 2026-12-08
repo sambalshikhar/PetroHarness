@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+The answer reads as one piece, after the work that led to it.
+
+- **The answer comes after the steps, shown once and whole.** The Interpretation page runs in the order the work was
+  done: how it got here, the answer, what it found, the figures, how it was computed. The excerpt at the top, *Read
+  the whole answer*, the separate limits box and the folded written answer are gone: the answer is one block, with
+  the checker's outcome and *Copy* above it and the findings and results under it. A run that ends while you follow
+  it moves down to the answer; a saved run opens at it; the steps list ends with *The answer*.
+- **No point numbers in the answer.** The writer no longer writes "Point 1" or "Answer to point 2", which named
+  parts of the plan the reader never saw: the opening answers the question, and each further part of the question
+  gets its own part under a heading in plain words. The workflow's sections are named in plain words (the
+  integrated hydrocarbon screen), not by their keys (`points_rule.md`, `write.md` rule 6).
+- **One place splits a reply from its reasoning, for any chat template** (`src/petroharness/reasoning.py`). A reply
+  is split at the last end-of-reasoning marker, the card's `reasoning_end` first, then the common ones (`</think>`,
+  `</thinking>`, `</ifm|think>`, the harmony final channel), in whichever field the server put it; the reasoning
+  field is read as `reasoning`, `reasoning_content` or `thinking`. A reply that only opens its reasoning is kept as
+  reasoning, and a reply of its own is never replaced. The usage log records `reasoning_split` when a reply needed
+  splitting. This fixes answers lost on the page with K2-Horizon-7B and WellLogLLM-7B: streamed at medium effort
+  (the writer and settle calls of their cards), the server put the whole reply in the reasoning field after the
+  marker. It also fixes the figure choice of a conversation (page and command line), whose reply came back the same
+  way at low effort, was asked once more and came back the same, so the answer had no figures: it is now read on the
+  first call (the public mini set: no figures in 1.5.0, three for question 1 now). Benchmark
+  runs choose no figures and are not affected: none of their medium- or low-effort calls returned an empty reply in
+  the golden tapes, before or after.
+
 ## 1.5.0 (2026-12-07)
 
 Leaner answers: the same answer quality with about a third fewer output tokens.

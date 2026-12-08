@@ -90,14 +90,14 @@ done; the steps are in the trace.
 
 ## 5. Read the answer
 
-![The answer](images/ui-30_6-5-brent-answer.png "Question 1, answered in 6 min 05 s. The steps are on the left. The answer block opens with the answer's first sentences. Below them: 12 findings, all of moderate confidence, the 8 computed results they rest on, and the checker's outcome, every number traced to a computed result. Numbers and zones in the text are links.")
+![The answer](images/ui-30_6-5-brent-answer.png "Question 1, answered in 4 min 35 s, where the page lands when the run ends. On the left, the 11 steps, ending with The answer. On the right, the answer, whole: the checker's outcome above it (every number traced to a computed result) and Copy; then its opening summary and the first of its parts, each under a heading in plain words. Numbers and zones in the text are links.")
 
-When the answer is in, the page opens on it. The answer block has:
+When the answer is in, the page moves down to it, under the steps that led to it. The answer block has:
 
-- **the answer's opening sentences**, with *Read the whole answer* for the rest;
-- **the findings**, counted and drawn by confidence;
-- **the computed results** the investigation opened;
-- **the checker's outcome**: every number traced to a computed result, or which were not.
+- **the checker's outcome**: every number traced to a computed result, or which were not;
+- **the whole answer**: its opening answers the question, then a part for each further part of the question, under
+  a heading that says what it shows;
+- **the findings**, counted and drawn by confidence, and **the computed results** the investigation opened.
 
 Under it, **What it found** lists the findings the answer rests on, numbered from 1, in the model's words. A finding
 opens to its numbers, to what could change it and to the values of the zones it names.
@@ -109,8 +109,8 @@ you are reading; *Close* puts the logs back in the well's card.
 
 ![The logs beside the findings](images/ui-30_6-5-brent-panel.png "The logs beside the findings, after Show on the logs on finding 1. 1: the finding says its zones are on the logs now. 2: what is marked (lithology zones Z2, Z3, Z5, Z7, Z17 and Z19), and Clear. 3: the marked zones on the plot. 4: Close puts the plot back in the well's card.")
 
-Then come **How it got here** (the steps, each a card to open), the answer's figures, drawn by Petrophys, and the
-whole written answer.
+Then come the answer's figures, drawn by Petrophys, and how each number was computed. **How it got here** (the
+steps, each a card to open) stays above the answer.
 
 On the command line: `answer.md` in the output folder, with the same text, the figures and the methods and parameters
 the answer rests on.
@@ -143,7 +143,7 @@ back to the LAS file ([Audit an answer](EVIDENCE.md)).
 The box at the bottom continues the conversation: the next question runs on the same well, interval and settings, and
 starts from the results already opened.
 
-![A follow-up question](images/ui-30_6-5-brent-followup.png "Question 2 of the conversation, answered in 6 min 10 s over 7 steps. Question 1 sits above it in a box that opens to its answer. The evidence now counts the results of both questions (23), and the box at the bottom will ask question 3.")
+![A follow-up question](images/ui-30_6-5-brent-followup.png "Question 2 of the conversation, answered in 3 min 11 s over 6 steps. Question 1 sits above it in a box that opens to its answer; under question 2, its steps first, then its answer. The evidence now counts the results of both questions (23), and the box at the bottom will ask question 3.")
 
 A conversation can also change course:
 

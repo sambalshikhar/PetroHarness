@@ -199,8 +199,11 @@ def test_the_writer_gives_each_point_its_own_part():
     s = _wreal()
     system, _, table, _ = W.prompt(s, "default")
     rule = C.text("C9", "points_rule")
-    assert rule.startswith("10. Give each of your points its own part, in the order of the points: its finding, the "
-                           "numbers and intervals it rests on, and what limits it.")
+    assert rule.startswith("10. The reader sees neither the points nor their numbers: never write \"Point 1\" or "
+                           "\"Answer to point 2\".")
+    assert ("Each further point gets its own part, in the order of the points, under a short heading that says in the "
+            "reader's words what the part shows: its finding, the numbers and intervals it rests on, and what limits "
+            "it.") in rule
     assert table and system == C.prompt("C9", "write") + f"\n9. {W.TABLE_RULE}" + "\n" + rule          # rules 1-8, 9, 10
     s.intent = "value"                                         # a shape without a zone table: no rule 9, rule 10 stays
     system, _, table, _ = W.prompt(s, "default")

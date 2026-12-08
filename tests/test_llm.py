@@ -296,6 +296,7 @@ def test_a_retrys_reply_loses_the_reasoning_left_before_the_marker():
     llm = LLM(HarnessConfig(model=card))
     llm.client = _FakeClient("Let me draft this.</think>The answer.", "stop")
     u = Usage()
-    assert llm.chat("writer", [], u, 10, retry=True) == "The answer." and u.log[-1]["reasoning_left"]
+    assert llm.chat("writer", [], u, 10, retry=True) == "The answer." and u.log[-1]["reasoning_split"] == "in_reply"
     u = Usage()
-    assert llm.chat("writer", [], u, 10) == "The answer." and u.log[-1]["reasoning_left"]   # and a plain call's
+    assert llm.chat("writer", [], u, 10) == "The answer." and u.log[-1]["reasoning_split"] == "in_reply"   # a plain call's
+    assert llm.last_reasoning == "Let me draft this."

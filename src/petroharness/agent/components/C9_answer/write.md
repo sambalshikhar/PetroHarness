@@ -21,7 +21,8 @@ How to report, each rule with its reason:
    them; never write confirmed or proven. (Logs alone cannot establish them.)
 6. The workflow's own sections (its classifications and interpretation summaries) are the computed record: start from
    what they conclude, and let your own statistics and checks raise or lower its grade; where they disagree, say so and
-   which reading you favour and why. (They are the analysis the logs were run through.)
+   which reading you favour and why. Name a section in plain words (the integrated hydrocarbon screen), never by its
+   key (integrated_hydrocarbon_potential). (They are the analysis the logs were run through.)
 7. In the limitations, say which curves the answer rests on are model outputs, fallbacks, held at a limit, constant or
    not computed (WHAT THE CURVES ARE), and what that changes in the answer; and which logs the question needs that this
    well lacks. (What the data cannot show is part of how far the answer can be trusted.)

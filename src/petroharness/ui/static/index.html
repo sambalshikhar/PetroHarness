@@ -594,12 +594,6 @@ details.ritem > summary .apill { min-width: 0; }
 .evrow { display: flex; gap: 10px; align-items: flex-start; }
 .evrow .lb { font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); padding-top: 5px; white-space: nowrap; }
 @media (max-width: 760px) { .ccard { padding-left: 36px; } .ccard::before { left: 14px; } .evrow { flex-direction: column; gap: 4px; } }
-.asec.folded .prose > :not(:first-child):not(.tblwrap) { display: none; }
-.asec.folded .prose > p:first-child { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.asec.folded .prose > ul:first-child > li:nth-child(n+3), .asec.folded .prose > ol:first-child > li:nth-child(n+3) { display: none; }
-.secmore { display: block; border: 0; border-top: 1px solid var(--line-2); background: none; width: calc(100% + 52px); margin: 4px -26px 0; padding: 9px; color: var(--accent-ink); font-size: 12.5px; cursor: pointer; }
-.secmore:hover { background: var(--surface-2); }
-@media (max-width: 760px) { .secmore { width: calc(100% + 32px); margin: 4px -16px 0; } }
 .asec { padding-bottom: 0; } .asec .prose { padding-bottom: 6px; }
 .ptcard .pthead .pcount { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; padding-top: 4px; }
 
@@ -609,6 +603,14 @@ details.ritem > summary .apill { min-width: 0; }
 .hero .lead { font-size: 16.5px; line-height: 1.7; color: var(--ink); }
 .hero .lead p { max-width: 88ch; }
 .heromt { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-2); }
+.answer .anshead { display: flex; align-items: center; gap: 16px; margin-bottom: 4px; }
+.answer .anshead .hl { margin: 0; }
+.answer .anstitle { margin: 8px 0 10px; }
+.answer .asec { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; margin: 0; }
+.answer .asec + .asec { border-top: 1px solid var(--line-2); margin-top: 14px; padding-top: 14px; }
+.answer .asec > h3.ah { font-size: 16px; font-weight: 650; color: var(--navy); margin: 0 0 8px; }
+.answer .asec .prose { font-size: 15px; color: var(--ink); }
+.answer .asec.key .prose > p:first-of-type { font-size: 16.5px; line-height: 1.7; }
 .hero.ask { border-color: var(--accent); }
 .hero.ask .hl { color: var(--accent-ink); }
 .hero.ask .lead { font-size: 15.5px; }
@@ -684,8 +686,6 @@ details.ritem > summary .apill { min-width: 0; }
 .zb2 figcaption { font-size: 12px; color: var(--ink-2); margin-bottom: 2px; }
 .zb2.flat { font-size: 12.5px; color: var(--muted); padding: 8px 12px; align-self: start; }
 .zb2.flat b { color: var(--ink-2); }
-.limits { background: var(--note-soft); border-radius: 12px; padding: 14px 22px 4px; font-size: 14px; }
-.limits.prose p, .limits.prose li { color: var(--ink-2); }
 .zb.key { background: var(--navy); opacity: .06; border-color: var(--navy); }
 .zsw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--accent-soft); border: 1px solid var(--accent); vertical-align: -1px; margin-right: 6px; }
 .zsw.key { background: var(--navy-soft); border-color: var(--navy); }
@@ -2210,7 +2210,7 @@ $("#refresh").onclick = loadRuns;
 // ---------- a run: polling ----------
 function resetRun(id) {
   clearTimeout(S.poll); replayStop();
-  Object.assign(S, {job: id, since: 0, events: [], last: null, sig: "", det: {}, open: {}, raw: {}, evMode: "", hlZone: null, selZones: null, selFrom: null, logs: false, wellData: null, lv: null, follow: true, wasLive: null, tab: S.pinned ? S.tab : "main"});
+  Object.assign(S, {job: id, since: 0, events: [], last: null, sig: "", det: {}, open: {}, raw: {}, evMode: "", hlZone: null, selZones: null, selFrom: null, logs: false, wellData: null, lv: null, follow: true, wasLive: null, landed: false, tab: S.pinned ? S.tab : "main"});
   $$(".runitem").forEach(x => x.classList.toggle("cur", x.dataset.id === id));
   $("#run").innerHTML = `<div class="empty"><span class="spin"></span></div>`;
 }
@@ -2464,8 +2464,30 @@ function render() {
   wire(j); turnsWire(); convLoad(j);
   streamWire(finished, following);
   logsFit();
-  if (!finished) S.wasLive = j.id;
-  else if (S.wasLive === j.id) { S.wasLive = null; if (following && (S.tab === "main" || S.tab === "answer")) window.scrollTo(0, 0); }     // it finished while followed: the answer, at the top
+  const onMain = S.tab === "main" || S.tab === "answer";
+  if (!finished) { S.wasLive = j.id; S.landed = true; }
+  else if (S.wasLive === j.id) { S.wasLive = null; S.landed = true; if (following && onMain) toAnswer(true); }     // it finished while followed: the page goes on down to the answer, below the last step
+  else if (!S.landed) { S.landed = true; if (onMain) toAnswer(false); }     // a finished run opened: at its answer, its steps above
+}
+// the page to the answer's top: at once, or gliding (600 ms). The glide is the page's own, a step each frame toward where
+// the answer is then: the browser drops its own smooth scroll when content above changes (the earlier questions, the
+// runs list and the server line are filled in as a run ends), and a render meanwhile only keeps the place. The reader's
+// own wheel, touch or key ends it.
+function toAnswer(smooth) {
+  const top = () => { const a = document.getElementById("answer"); return a ? Math.max(0, a.getBoundingClientRect().top + window.scrollY - 110) : null; };
+  cancelAnimationFrame(S.glide || 0); S.glide = 0;
+  if (top() == null) return;
+  if (!smooth) { window.scrollTo(0, top()); return; }
+  const y0 = window.scrollY, t0 = performance.now(), ends = ["wheel", "touchstart", "keydown"];
+  const stop = () => { cancelAnimationFrame(S.glide); S.glide = 0; ends.forEach(e => window.removeEventListener(e, stop)); };
+  ends.forEach(e => window.addEventListener(e, stop, {passive: true}));
+  const step = now => {
+    const k = Math.min(1, (now - t0) / 600), to = top();
+    if (to == null) return stop();
+    window.scrollTo(0, y0 + (to - y0) * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) S.glide = requestAnimationFrame(step); else stop();
+  };
+  S.glide = requestAnimationFrame(step);
 }
 function rerender() { S.sig = ""; render(); }
 function wire(j) {
@@ -2485,8 +2507,6 @@ function wire(j) {
   $$("[data-jump]").forEach(b => b.onclick = () => { const el = document.getElementById(b.dataset.jump); if (el) { const st = el.querySelector("[data-toggle]");
     if (st && !el.querySelector(".sbody").classList.contains("open")) { S.det[st.dataset.toggle] = true; rerender(); }
     const t = document.getElementById(b.dataset.jump); if (t) window.scrollTo({top: t.getBoundingClientRect().top + window.scrollY - 110, behavior: "smooth"}); } });
-  $$("[data-secfold]").forEach(b => b.onclick = e => { if (e.target.closest(".eid, .zone, .numref")) return; S.det[b.dataset.secfold] = !S.det[b.dataset.secfold]; rerender(); });
-  $$("[data-foldall]").forEach(b => b.onclick = () => { for (const k of b.dataset.foldall.split(",")) S.det[k] = !!b.dataset.open; rerender(); });
   $$("[data-more]").forEach(b => b.onclick = () => { S.det[b.dataset.more] = !S.det[b.dataset.more]; rerender(); });
   $$("[data-stepcard]").forEach(b => b.onclick = () => { S.det[`st:${b.dataset.stepcard}`] = b.dataset.open !== "1"; rerender(); });
   $$("[data-step]").forEach(b => b.onclick = () => {
@@ -2812,7 +2832,8 @@ function turnNo(j) {
 // the paragraphs of a section from its first words on: a heading, a bold label or a rule before them does not lead
 function leadParas(body) {
   const paras = String(body || "").trim().split(/\n\s*\n/);
-  while (paras.length > 1 && /^(#{1,6}\s.*|\*\*[^*\n]+\*\*:?|-{3,}|\*{3,}|_{3,})$/.test(paras[0].trim())) paras.shift();
+  // a bold label leads nothing ("**Summary:**"); a bold sentence is the answer's own first words and leads
+  while (paras.length > 1 && /^(#{1,6}\s.*|\*\*[^*\n.!?]{1,80}\*\*:?|-{3,}|\*{3,}|_{3,})$/.test(paras[0].trim())) paras.shift();
   return paras;
 }
 function gist(answer) {                      // the answer's first sentence, as plain text
@@ -3412,8 +3433,8 @@ function scrollToZone(p, zone) {
 }
 
 // ---------- the interpretation: the run told as a petrophysicist reads a report ----------
-// The answer first; then the well with the zones it names; then the reasoning, one part of the question at a time, each
-// finding with the zone values it rests on; then what limits it; then the full written answer.
+// After the steps, the answer, shown once and whole; then what it found, each finding with the zone values it rests on;
+// then the figures, and how each number was computed.
 const WORDS = {SW: /water saturation/i, PHIE: /effective porosity|\bporosity\b/i, VCL: /shale volume|clay volume|shaliness|\bshaly\b|\bVSH\b/i,
   PERM: /permeab/i, NET_PAY: /net pay\b|\bpay\b/i, NET_RES: /net reservoir/i, NET_ROCK: /net rock/i};
 const CURVE_COLOR = {VCL: "#8a6a2e", PHIE: "#2f7fc1", SW: "#1f3a68", PERM: "#b84e12"};
@@ -3732,7 +3753,7 @@ function railHtml(steps, j, finished) {
     return `<${tag} class="rrow ${s.state} k-${s.kind}"${todo ? "" : ` data-step="${esc(s.key)}"`}><span class="ri">${stepIcon(s)}</span>
       <span><span class="rt" title="${esc(s.focus || s.title)}">${s.no ? `${s.no} · ` : ""}${esc(s.title)}</span>${s.sub ? `<span class="rs">${esc(s.sub)}</span>` : ""}</span>
       <span class="rtime">${s.secs != null && s.state !== "live" ? fmtS(s.secs) : ""}</span></${tag}>`;
-  }).join("") + `</aside>`;
+  }).join("") + (finished && j.answer ? `<button class="rrow done k-answer" data-jump="answer"><span class="ri">↓</span><span><span class="rt">The answer</span></span><span class="rtime"></span></button>` : "") + `</aside>`;
 }
 // which cards stand open: the reader's choice; else, while the run goes on, the step that answered last
 function cardOpen(s, steps, finished) {
@@ -3883,7 +3904,7 @@ function settleBody(s) {
 }
 function writerBody(s, finished) {
   return `<div class="sc-sec"><div>Written once, from the findings and the results they cite.</div>
-    ${finished ? `<div><button class="link" data-jump="full">Read the whole answer ↓</button></div>` : ""}</div>`;
+    ${finished ? `<div><button class="link" data-jump="answer">Read the answer ↓</button></div>` : ""}</div>`;
 }
 function repairRounds(calls) {          // a round's calls (its patches, the whole answer, a retry) share its number
   return [...new Set(calls.filter(c => c.type === "repair").map(c => c.number))];
@@ -4057,10 +4078,23 @@ function streamWire(finished, following) {
     if (r.top < 110 || r.bottom > floor) window.scrollTo({top: Math.max(0, window.scrollY + r.top - 124)});
   }
 }
-function leadList(sents, next) {
-  if (sents.length > 2 || !/:$/.test(sents[sents.length - 1] || "") || !next) return "";
-  const items = next.split(/\n(?=\s*(?:[-*]|\d+[.)])\s)/).filter(x => /^\s*(?:[-*]|\d+[.)])\s/.test(x));
-  return items.length ? "\n\n" + items.slice(0, 6).map(x => x.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+(?=[A-Z(*])/)[0]).join("\n") : "";
+// the answer, once and whole, after the steps: its opening (the answer to the question) leads, then every part, table
+// and limit in the writer's order, all open; the checker's verdict and the copy button at its head, the findings it
+// rests on at its foot
+function answerHtml(res, ans, keyIdx, w) {
+  const ck = checkerState(res), unresolved = res && res.status === "unresolved_numbers", bad = unresolved || !ck.clean;
+  const chk = res ? `<span class="chk${bad ? " warn" : ""}">${bad ? MINI.warn : MINI.ok}${unresolved ? "A number in the answer is in no computed result" : ck.clean ? "Every number traced to a computed result" : "The checker's last findings stand"}</span>` : "";
+  const first = ans.secs[0], titled = !ans.title && first && first.head && !/^(the )?answer\W*$/i.test(first.head);
+  const title = ans.title || (titled ? first.head : "");
+  const secs = ans.secs.map((s, i) => {
+    const head = s.head && !(i === 0 && titled) ? `<h3 class="ah">${inline(s.head)}</h3>` : "";
+    return `<section class="asec${i === keyIdx ? " key" : ""}" id="as-${i}">${head}<div class="prose">${md(s.body, {nums: true})}</div></section>`;
+  }).join("");
+  const hint = `Click a <span class="numref">number</span> to see the results that show it, ${w && w.zones && w.zones.length ? `${zoneWords(w).a}, such as <span class="zone${zoneKind(w) === "user" ? " named" : ""}">${esc(zoneLabel(w.zones[0], w))}</span>,` : "a lithology zone"} to find it on the logs.`;
+  return `<section class="hero answer" id="answer"><div class="anshead"><div class="hl">The answer</div><span class="grow"></span>${chk}<button class="btn small fix" id="copyans">Copy</button></div>
+    ${notesHtml(res)}${title ? `<h2 class="anstitle">${inline(title)}</h2>` : ""}${secs}
+    <div class="heromt">${res ? `<button class="stat statlink" data-jump="found" title="What it found"><b>${res.claims.length}</b>findings it rests on ↓</button>${res.claims.length ? `<span class="gbwrap">${gradeBar(res.claims)}</span>` : ""}<span class="stat"><b>${res.opened.length}</b>computed results</span>` : ""}
+      <span class="hintline" style="margin:0">${hint}</span></div></section>`;
 }
 function mainPane(j, m, res, finished, calls) {
   const w = m.well && !m.well.error ? m.well : null;
@@ -4080,46 +4114,22 @@ function mainPane(j, m, res, finished, calls) {
   // while it runs: the steps as they happen, the one in flight with its reasoning as it arrives
   if (!finished) return shell(cards);
   if (j.status !== "done" && !j.answer) return shell(cards + errorBox(j, j.result));
-  let html = "";
-  // 1. the answer (or the question back to the user)
+  // in the order it happened: the steps stay where the reader followed them, and the answer comes after the last one
+  // 1. how it got here: the steps, each a card that opens to what it did and what it learned
+  let html = `<section class="chap" id="steps"><h2 class="ch2">How it got here</h2>${howLine(m, res)}<div class="feed" style="margin-top:12px">${cards}</div></section>`;
+  // 2. the answer (or the question back to the user)
   const asked = res && res.ask;
-  if (asked) html += askCard(j, res);
-  else if (keySec) {
-    const paras = leadParas(keySec.body);                     // a heading or a rule before the answer's first words: the words lead
-    const ck = checkerState(res), unresolved = res && res.status === "unresolved_numbers";
-    // sentences end at . ! or ? before a space and a capital (a decimal point never ends one)
-    const sents = paras[0].replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+(?=[A-Z(*])/);
-    const more = sents.length > 2 || paras.length > 1 || ans.secs.length > 1;
-    const lead = sents.slice(0, 2).join(" ") + leadList(sents, paras[1]);
-    html += `<section class="hero"><div class="hl">The answer</div>${notesHtml(res)}<div class="prose lead">${md(lead, {nums: true})}</div>
-      ${more ? `<button class="link" data-jump="full">Read the whole answer ↓</button>` : ""}
-      ${res ? `<div class="heromt"><button class="stat statlink" data-jump="found" title="What it found"><b>${res.claims.length}</b>findings</button>${res.claims.length ? `<span class="gbwrap">${gradeBar(res.claims)}</span>` : ""}<span class="stat"><b>${res.opened.length}</b>computed results</span>
-        <span class="chk ${unresolved || !ck.clean ? "warn" : ""}">${unresolved || !ck.clean ? MINI.warn : MINI.ok}${unresolved ? "A number in the answer is in no computed result" : ck.clean ? "Every number traced to a computed result" : "The checker's last findings stand"}</span></div>` : ""}</section>`;
-  }
-  // 2. what it found: the findings the answer rests on, one list
+  if (asked) html += `<div id="answer">${askCard(j, res)}</div>`;
+  else if (ans) html += answerHtml(res, ans, keyIdx, w);
+  // 3. what it found: the findings the answer rests on, one list
   if (!asked) html += foundHtml(res, w);
-  // 3. how it got here: the steps, each a card that opens to what it did and what it learned
-  html += `<section class="chap" id="steps"><h2 class="ch2">How it got here</h2>${howLine(m, res)}<div class="feed" style="margin-top:12px">${cards}</div></section>`;
   // the answer's figures: drawn by Petrophys from the results the answer rests on
   const figs = asked ? "" : figuresHtml(j, res);
   if (figs) html += `<section class="chap" id="figures"><h2 class="ch2">Figures</h2>
     <p class="lede2">Drawn by <span style="color:var(--pp);font-weight:600">Petrophys</span> from the computed results this answer rests on.</p>${figs}</section>`;
   // how it was computed: the answer's path back to the measured logs, through the Petrophys steps
   if (j.status === "done" && j.answer && !asked) html += lineageHtml(j);
-  // 4. what limits it, and the whole answer
   if (ans) {
-    const lim = ans.secs.findIndex((s, i) => i !== keyIdx && /limit|caveat|uncertain|data quality|trust/i.test(s.head));
-    if (lim >= 0) html += `<section class="chap"><h2 class="ch2">What limits this answer</h2><div class="limits prose">${md(ans.secs[lim].body.replace(/\n\s*\|[\s\S]*$/, ""), {nums: true})}</div></section>`;
-    const folds = ans.secs.map((s, i) => i !== keyIdx && s.body.length > 600 ? `as-${i}` : null).filter(Boolean);
-    html += `<section class="chap" id="full"><div class="row" style="align-items:baseline"><h2 class="ch2" style="margin:0">The whole written answer</h2><span class="grow"></span>
-      ${folds.length ? `<button class="link fix" data-foldall="${folds.join(",")}" data-open="1">Open every section</button>` : ""}<button class="btn small fix" id="copyans">Copy</button></div>
-      ${ans.title ? `<div class="anstitle" style="margin-top:10px">${inline(ans.title)}</div>` : ""}
-      <div class="hintline" style="margin-top:6px">Click a <span class="numref">number</span> to see the results that show it, ${w && w.zones && w.zones.length ? `${zoneWords(w).a}, such as <span class="zone${zoneKind(w) === "user" ? " named" : ""}">${esc(zoneLabel(w.zones[0], w))}</span>,` : "a lithology zone"} to find it on the logs.</div>` +
-      ans.secs.map((s, i) => {
-        const k = `as-${i}`, fold = folds.includes(k), open = !fold || !!S.det[k];
-        return `<section class="asec${i === keyIdx ? " key" : ""}${open ? "" : " folded"}" id="as-${i}">${s.head ? `<h2 class="ah"${fold ? ` data-secfold="${k}" style="cursor:pointer"` : ""}>${inline(s.head)}${fold ? `<span class="chev"${open ? ' style="transform:rotate(90deg)"' : ""}>▶</span>` : ""}</h2>` : ""}
-          <div class="prose">${md(s.body, {nums: true})}</div>${fold ? `<button class="secmore" data-secfold="${k}">${open ? "Fold the section" : "Read the section"}</button>` : ""}</section>`;
-      }).join("") + `</section>`;
     // the methods and parameters the answer rests on, every number's path to the LAS file, the next question
     html += basisHtml(res) + auditHtml(j);
     const r = j.rating || {};

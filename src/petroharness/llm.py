@@ -12,6 +12,7 @@ from typing import Any, Optional
 
 from openai import OpenAI
 
+from petroharness import reasoning as R
 from petroharness.config import HarnessConfig
 
 
@@ -80,11 +81,6 @@ class Stopped(Exception):
 STOPPED = "stopped"       # the status of a question its user stopped
 
 
-def _field(obj, name: str):
-    """A field of a streamed delta, also when the client keeps a server's own field (vLLM's reasoning) as an extra."""
-    return getattr(obj, name, None) or (getattr(obj, "model_extra", None) or {}).get(name)
-
-
 class LLM:
     def __init__(self, cfg: HarnessConfig):
         self.cfg = cfg
@@ -114,11 +110,12 @@ class LLM:
                    or "response_format" in kwargs)                              # read as it comes (RAN_ON); so is one
         resp, shrunk = self._streamed(kwargs) if watched else self._create(kwargs)   # that may be stopped (stop_if)
         choice = resp.choices[0]
-        content = choice.message.content or ""
-        reasoning = getattr(choice.message, "reasoning", None) or getattr(choice.message, "reasoning_content", None) or ""
-        self.last_reasoning = reasoning
+        parts = R.split(choice.message.content, R.field_of(choice.message), m.reasoning_end)   # reasoning.py: the shapes
+        content, self.last_reasoning = parts.reply, parts.reasoning
         usage.add(stage, resp.usage, time.perf_counter() - t0, content_chars=len(content),
-                  reasoning_chars=len(reasoning), finish_reason=choice.finish_reason)
+                  reasoning_chars=len(parts.reasoning), finish_reason=choice.finish_reason)
+        if parts.shape not in ("field", "plain"):               # the reasoning was not where the server should put it
+            usage.log[-1]["reasoning_split"] = parts.shape
         sent = json.dumps(messages, ensure_ascii=False)          # what a server that keeps the last prompt reads again
         usage.log[-1]["prompt_chars"] = len(sent)
         usage.log[-1]["prefix_chars"] = len(os.path.commonprefix([self._last_sent, sent]))
@@ -129,9 +126,6 @@ class LLM:
             usage.log[-1]["template_kwargs"] = dict(thinking)
         elif source == "light":
             usage.log[-1]["light"] = True
-        if m.reasoning_end and m.reasoning_end in content:      # reasoning the server left in the reply: any call's
-            content = content.rsplit(m.reasoning_end, 1)[1].lstrip()
-            usage.log[-1]["reasoning_left"] = True
         if choice.finish_reason == RAN_ON:
             usage.log[-1]["discarded"] = "whitespace without end"
             return ""                     # callers ask again, as after an empty reply
@@ -179,7 +173,7 @@ class LLM:
             choice = chunk.choices[0]
             finish = choice.finish_reason or finish
             delta = choice.delta
-            for kind, text, into in (("reasoning", _field(delta, "reasoning") or _field(delta, "reasoning_content"), reasoning),
+            for kind, text, into in (("reasoning", R.field_of(delta), reasoning),
                                      ("content", getattr(delta, "content", None), content)):
                 if text:
                     into.append(text)

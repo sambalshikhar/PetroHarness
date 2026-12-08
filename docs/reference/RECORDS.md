@@ -1112,11 +1112,11 @@ read as the checker reads (`checks.number_provenance`). `project` calls it with 
 ```
 
 Both Brent answers reach the cap of 300 numbers. In the mini set's `set.json` (`turns.<NN>.shows`), question 3 ("What
-water resistivity did the saturation use?", a first look that opened `E26` and two look steps, the first of which
-opened `E27` and `E28`) links eleven numbers:
+water resistivity did the saturation use?", a first look that opened `E15` and one look step that asked for nothing
+more) links ten numbers:
 
 ```json
-"shows": {"0.0700": ["E27"], "230": ["E27"], "0.07099": ["E26", "E27"], "0.07295": ["E26", "E27"], "...": "..."}
+"shows": {"0.0700": ["E1"], "0.07099": ["E15"], "0.07295": ["E15"], "0.0624": ["E1", "E3", "E15"], "...": "..."}
 ```
 
 <details>
@@ -1235,18 +1235,19 @@ Defined in `evidence/report.py`, `markdown` unless noted.
 
 `tape.record(llm, path)` wraps the client's `chat.completions.create` and appends one JSON line per call: the request
 as sent and the reply as received, so a question replays without a model server. The mini set
-(`tests/gate/mini/brent/turns/`) keeps one per question: question 1's, an investigation, has 18 lines (`n` 0 to 15, then 0
-and 1 again for the figure choice and its retry); question 2's, an investigation, has 12 (`n` 0 to 9, then the figure
-choice and its retry); question 3's, read as direct, has 6 (READ, two look steps, the short answer, the figure choice
-and its retry). Question 1's first line, cut:
+(`tests/gate/mini/brent/turns/`) keeps one per question: question 1's, read as direct, has 5 lines (READ, two look
+steps, the short answer, then `n` 0 again for the figure choice); question 2's, an investigation, has 16 (`n` 0 to 14:
+READ, eight steps, the settle step, the answer and two repair rounds, each a patch request and then the whole answer
+again; then the figure choice); question 3's, read as direct, has 4 (READ, one look step, the short answer, the figure
+choice). Question 1's first line, cut:
 
 ```json
 {"n": 0,
  "request": {"model": "<served model name>", "messages": [{"role": "system", "content": "..."}, {"role": "user", "content": "..."}],
              "max_tokens": 32768, "temperature": 1.0, "extra_body": {"chat_template_kwargs": {"reasoning_effort": "high"}},
              "top_p": 0.95, "response_format": {"type": "json_schema", "json_schema": {"name": "read", "...": "..."}}},
- "reply": {"content": "{\"topics\": [\"hydrocarbon_detection\", ...], ...}", "tool_calls": [], "finish_reason": "stop", "reasoning": "...",
-           "usage": {"prompt_tokens": 16548, "completion_tokens": 2207, "total_tokens": 18755}}}
+ "reply": {"content": "{\"topics\": [\"porosity\", ...], ...}", "tool_calls": [], "finish_reason": "stop", "reasoning": "...",
+           "usage": {"prompt_tokens": 16548, "completion_tokens": 956, "total_tokens": 17504}}}
 ```
 
 <details>

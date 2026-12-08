@@ -240,7 +240,7 @@ model:
 | `retry_template_kwargs` | none | the template variables of the one retry after an empty reply |
 | `light_template_kwargs` | none | the template variables of a call that needs little reasoning, for example `{reasoning_effort: low}` or `{enable_thinking: false}`. Used by a repair's patches and by the call that chooses an answer's figures. Without it every call thinks alike |
 | `call_template_kwargs` | none | the template variables of each kind of call where it differs from `chat_template_kwargs`: a kind (`read`, `step`, `fix`, `settle`, `writer`, `repair`, `figures`) mapped to its variables, for example `{writer: {reasoning_effort: medium}, settle: {reasoning_effort: medium}}`. A kind it does not name thinks as before; the retry after an empty reply still sends `retry_template_kwargs`, and a kind it names is sent in place of `light_template_kwargs` as well |
-| `reasoning_end` | none | where the server leaves the reasoning in a light call's reply, the marker that ends it; the reply is the text after the last marker |
+| `reasoning_end` | none | the marker that ends the model's reasoning, where its chat template has one of its own. Every reply is split at the last end marker, whichever field the server put the text in: this one first, then the common ones (`</think>`, `</thinking>`, `</ifm\|think>`, the harmony format's final channel). The shapes handled: `src/petroharness/reasoning.py` |
 | `send_template_kwargs` | `true` | whether to send `chat_template_kwargs` at all |
 | `send_temperature` | `true` | whether to send `temperature` |
 | `max_tokens_param` | `max_tokens` | the name of the output cap: `max_tokens` or `max_completion_tokens` |

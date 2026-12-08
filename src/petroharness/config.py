@@ -185,8 +185,8 @@ class ModelConfig(_Strict):
     # {writer: {reasoning_effort: medium}, settle: {reasoning_effort: medium}}. A kind it does not name thinks as
     # before; the retry after an empty reply still sends retry_template_kwargs. None: no kind differs.
     call_template_kwargs: Optional[dict[str, dict[str, Any]]] = None
-    # Where the server leaves the reasoning in a light call's reply, the marker that ends it: the reply is the text
-    # after the last marker. None: the reply is taken as it comes.
+    # The marker that ends the model's reasoning, where its chat template has one of its own: every reply is split at
+    # the last end marker, this one tried first, then the common ones (petroharness.reasoning.END_MARKERS).
     reasoning_end: Optional[str] = None
     top_p: Optional[float] = None     # None -> server default
     # A reasoning model thinks before it answers. Its reply cut off by the token cap is a failed reply, not a short

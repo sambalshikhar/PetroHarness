@@ -187,7 +187,7 @@ and the note under the box says which question it will be. **New conversation** 
 another, with the current well, interval and settings in the chips, ready to change. Opening a run from the drawer
 makes the box continue that run's conversation.
 
-![A follow-up question](images/ui-30_6-5-brent-followup.png "A follow-up: question 2 of the conversation on GeoLink 30/6-5, Brent Group, answered in 6 min 10 s over 7 steps. Question 1 sits above it in a box that opens to its answer; the evidence now counts the results of both questions (23).")
+![A follow-up question](images/ui-30_6-5-brent-followup.png "A follow-up: question 2 of the conversation on GeoLink 30/6-5, Brent Group, answered in 3 min 11 s over 6 steps. Question 1 sits above it in a box that opens to its answer; under question 2, its steps first, then its answer. The evidence now counts the results of both questions (23).")
 
 <details>
 <summary>Changing a setting in a conversation</summary>
@@ -280,27 +280,29 @@ The run itself is two columns:
 
 ## Reading the answer
 
-When the answer is in, the **Interpretation** tab reads top to bottom: the answer, what it found, how it got
-there, then the figures and the checks. The steps list stays on the left.
+When the answer is in, the **Interpretation** tab reads top to bottom in the order the work was done: how it got
+there, the answer, what it found, then the figures and the checks. The steps list stays on the left, with *The answer*
+as its last row. A run that ends while you follow it moves down to the answer; a saved run opens at its answer.
 
-1. **The answer:** its opening sentences, the findings by confidence, the results computed, and the checker's outcome
-   (every number traced to a computed result, or not). The questions of the conversation are listed above the run.
-   When the harness told the model something under the question, the answer starts with a **Before you read:** strip
+1. **How it got here:** the steps, each a card that opens to what it did and what it learned, the well's card first
+   ([below](#the-card-of-the-well)). Each part of a card, explained: [Read the work](TRACE.md).
+2. **The answer**, shown once and whole. Its opening answers the question; each further part of the question has its
+   own part, under a heading that says what it shows, with the numbers and intervals it rests on and what limits it.
+   Above it: the checker's outcome (every number traced to a computed result, or not) and *Copy*. Under it: the
+   findings it rests on, by confidence, and the results computed. Click a number to see every computed result that
+   shows it, or a zone to find it on the logs. The questions of the conversation are listed above the run. When the
+   harness told the model something under the question, the answer starts with a **Before you read:** strip
    (*The Interpretation page, in detail*, below).
-2. **What it found:** the findings the answer rests on, as one list numbered from 1, in the model's words. A finding
+3. **What it found:** the findings the answer rests on, as one list numbered from 1, in the model's words. A finding
    leads with its plain statement and its confidence, and opens to its numbers, to what could change it and to the
    values of the zones it names, one bar per zone. *Show on the logs* marks its zones on the well's logs
    ([below](#the-logs-beside-the-findings)); *rests on* lists the computed results it cites, each a click from its
    text.
-3. **How it got here:** the steps, each a card that opens to what it did and what it learned, the well's card first
-   ([below](#the-card-of-the-well)). Each part of a card, explained: [Read the work](TRACE.md).
 4. **Figures**, drawn by Petrophys from the results the answer rests on.
-5. **How it was computed** ([below](#how-it-was-computed)).
-6. **What limits this answer**, when the answer has such a section.
-7. **The whole written answer.** Click a number to see every computed result that shows it, or a zone to find it on
-   the logs. Then rate the answer (good, partly or wrong) with a note.
+5. **How it was computed** ([below](#how-it-was-computed)), the methods and parameters, and the audit trail. Then
+   rate the answer (good, partly or wrong) with a note.
 
-![An answer on the Interpretation page](images/ui-30_6-5-brent-answer.png "Question 1 on GeoLink 30/6-5, Brent Group, answered in 6 min 05 s. On the left, the steps. On the right, the answer block: the answer's opening, its 12 findings by confidence, the 8 computed results it rests on and the checker's outcome (every number traced to a computed result); then What it found. Numbers and zones in the text are links.")
+![An answer on the Interpretation page](images/ui-30_6-5-brent-answer.png "Question 1 on GeoLink 30/6-5, Brent Group, answered in 4 min 35 s, where the page lands when the run ends. On the left, the 11 steps, ending with The answer. On the right, the answer, whole: the checker's outcome above it (every number traced to a computed result) and Copy; then its opening summary and the first of its parts, each under a heading in plain words. Under the answer, its findings and the results it rests on, then What it found. Numbers and zones in the text are links.")
 
 ![What it found](images/ui-30_6-5-brent-findings.png "What it found, for question 1, with finding 3 opened. 1: its number in the list. 2: the model's confidence. 3: its detail: the numbers behind it, what could change it, and the id the steps know it by (C4). 4: the values of the two lithology zones it names, a bar per zone, with the net-pay step's cutoffs. 5: Show on the logs, and the result it rests on.")
 
@@ -390,8 +392,8 @@ logs. It is drawn from the conversation's evidence graph ([Audit an answer](EVID
 
 ![How it was computed](images/ui-30_6-5-brent-lineage.png "How it was computed, for that answer, after a click on 0.1988 (the mean total porosity of the zones): the number appears in result E1. Lit are the measured logs, the Petrophys steps that computed the curve with their key parameters, the result, the two findings that cite it and the answer.")
 
-Under the written answer: **Methods and parameters this answer rests on** (read from the well's record) and the
-**Audit trail**, every number's path from the answer back to the LAS file.
+Under it: **Methods and parameters this answer rests on** (read from the well's record) and the **Audit trail**,
+every number's path from the answer back to the LAS file.
 
 <details>
 <summary>The Interpretation page, in detail</summary>
@@ -415,7 +417,9 @@ Under the written answer: **Methods and parameters this answer rests on** (read 
   no sample here. On 30/6-5, Brent Group, with the zones file above: "Your zone Below TD, 3600–3700 m: no sample of
   the log, which runs 176.61-3556.08 m. Nothing is computed for it." Runs saved before these notes were recorded as
   data show the lines the model was given.
-- **The written answer** is shown section by section, the long ones folded to their opening lines and tables.
+- **The answer** is shown whole, part by part, with nothing folded. The writer never numbers the parts of the
+  question ("Point 2"): each part is headed in plain words, and the workflow's sections are named in plain words
+  (the integrated hydrocarbon screen), not by their keys.
 - **A figure's caption** names the Petrophys function and the result or curves it drew
   ([Conversations](SESSIONS.md#figures)).
 - **Well logs** shows each curve on its conventional scale (else the range of its values); move over the logs to read

@@ -803,8 +803,7 @@ What `first_look` returns to start step 1:
 - A direct question's look steps do not take this rule: they end on `{"done": true}`, on a step that asks for no lookup,
   or after `DIRECT_STEPS` (2) steps. In the public mini set on 30/6-5 Brent (`tests/gate/mini/brent`), the third
   question, "What water resistivity did the saturation use?", was read as direct (`"depth": "direct"`): after the
-  first look (`E26`), its first look step opened `E27` (`step rw`) and `E28` (`step saturation`), and the second set
-  done.
+  first look (`E15`), its one look step asked for no lookup, and the short answer was written from what was open.
 
 </details>
 

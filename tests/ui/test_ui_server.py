@@ -883,20 +883,26 @@ def test_the_page_says_which_zones_they_are():
 
 
 def test_the_findings_are_one_list_from_1_to_n_after_the_answer():
-    """A finished run shows the answer, then what it found as one list numbered 1 to N (never the model's own ids, which
-    have gaps), then how it got there. A finding leads with what it means; its numbers, what could change it and the
-    values of the zones it names open on a click."""
+    """A finished run shows, in the order it happened, how it got there (the steps the reader followed), then the answer,
+    then what it found as one list numbered 1 to N (never the model's own ids, which have gaps). A run that finishes
+    while followed goes on down to its answer; a finished run opens at its answer. A finding leads with what it means;
+    its numbers, what could change it and the values of the zones it names open on a click."""
     page = (U.STATIC / "index.html").read_text()
     found = _js_function(page, "foundHtml")
     assert '<span class="ln">${i + 1}</span>' in found and "leadOf(c.text, c.means)" in found
     assert '"What could change it"' in found and "`Values by ${Z.one}`" in found and '"Values in your zones"' in found
     assert "zoneBars(only, cv, hl)" in found and "chart && curves.length" in found      # the zone values: on a click only
     main = _js_function(page, "mainPane")
-    assert main.index('<section class="hero">') < main.index("foundHtml(res, w)") < main.index('id="steps"') < main.index('id="full"')
+    assert main.index('id="steps"') < main.index("answerHtml(res, ans, keyIdx, w)") < main.index("foundHtml(res, w)") < main.index("lineageHtml(j)")
+    shown = _js_function(page, "render")
+    assert "toAnswer(true)" in shown and "toAnswer(false)" in shown and "window.scrollTo(0, 0); }     // it finished" not in shown
+    glide = _js_function(page, "toAnswer")                  # the page's own glide: the browser's smooth scroll is dropped
+    assert "requestAnimationFrame(step)" in glide and '"smooth"' not in glide    # when content above changes
+    assert 'data-jump="answer"' in _js_function(page, "railHtml")
     assert "How the answer was reached" not in page and "\nfunction finding(" not in page
     lead = _js_function(page, "leadParas")                      # a heading, a bold label or a rule (---) before the
     assert "paras.shift()" in lead and "|-{3,}|" in lead        # answer's first words does not lead: in the answer box
-    assert "leadParas(keySec.body)" in main and "leadParas(k.body)[0]" in _js_function(page, "gist")      # and in an earlier question's box
+    assert "leadParas(k.body)[0]" in _js_function(page, "gist")      # in an earlier question's box
     assert "a rule alone (---) says nothing" in _js_function(page, "answerSections")
 
 
@@ -928,13 +934,16 @@ def test_a_dropped_finding_does_not_take_the_drop_zones_box():
     assert ".learn.op-drop .ln {" in page and ".learn.drop" not in page
 
 
-def test_an_opening_that_introduces_a_list_is_shown_with_its_items():
-    """The answer block shows the answer's first two sentences; an opening that ends on a colon before a list would
-    stop at the colon, so the list's items follow it, each by its first sentence."""
+def test_the_answer_is_shown_once_and_whole():
+    """The answer is one block: no excerpt above a second copy, no separate limits box, no folded sections. Its
+    opening leads; a bold sentence is the opening, only a short bold label is passed over."""
     page = (U.STATIC / "index.html").read_text()
-    assert "leadList(sents, paras[1])" in _js_function(page, "mainPane")
-    lead = _js_function(page, "leadList")
-    assert "/:$/.test(" in lead and "slice(0, 6)" in lead and "sents.length > 2" in lead
+    block = _js_function(page, "answerHtml")
+    assert "ans.secs.map(" in block and "folded" not in block and 'id="copyans"' in block and "checkerState(res)" in block
+    main = _js_function(page, "mainPane")
+    assert "answerHtml(res, ans, keyIdx, w)" in main
+    assert "What limits this answer" not in page and "The whole written answer" not in page and "\nfunction leadList(" not in page
+    assert "[^*\\n.!?]{1,80}" in _js_function(page, "leadParas")
 
 
 def test_the_composers_button_stops_the_question_in_flight():

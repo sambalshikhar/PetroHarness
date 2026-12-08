@@ -18,6 +18,7 @@ from petroharness.llm import LLM, STOPPED, Stopped, Usage, assistant_turn
 
 from petroharness.agent import components as C
 from petroharness import options
+from petroharness import reasoning as R
 from petroharness.agent import direction, ending, vocabulary
 from petroharness.agent.claims import Claims, coerce_edit
 from petroharness.agent.inventory import calibrated_twins
@@ -248,11 +249,10 @@ def _seen(s, text: str, item=None) -> None:
 
 
 def _reply_proper(llm, text: str) -> str:
-    """A reply without the reasoning a server left before it (the card's reasoning_end; llm.chat takes it off a
-    light call's reply, not off a retry's)."""
+    """A reply without reasoning left before it (petroharness.reasoning; llm.chat splits every reply already, this
+    keeps a reply from any other client clean too)."""
     end = getattr(getattr(getattr(llm, "cfg", None), "model", None), "reasoning_end", None)
-    text = text or ""
-    return text.rsplit(end, 1)[1].lstrip() if isinstance(end, str) and end and end in text else text
+    return R.split(text, "", end if isinstance(end, str) else None).reply
 
 
 def look(state: State, runtime: Runtime[Run]) -> dict:
