@@ -5,7 +5,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from petroharness.agent.prompts import _reach, brief
+from petroharness.agent.prompts import _reach, _words, brief
+from petroharness.well.words import say
 
 if TYPE_CHECKING:
     from petroharness.agent.state import Session
@@ -102,7 +103,7 @@ def read_question(llm: LLM, s: Session, usage: Usage, max_tokens: int, trace: di
             + f"\n\nQUESTION:\n{s.task.question}\n" + (f"\n{s.earlier}\n" if s.earlier else "")
             + f"\nTHE MAP\n{s.map}\n\nTOPIC AREAS:\n"
             + "\n".join(f"{name} - {a['when']}" for name, a in direction.areas().items()))
-    messages = [{"role": "system", "content": brief(s.library, _reach(s))}, {"role": "user", "content": user}]
+    messages = [{"role": "system", "content": brief(s.library, _reach(s), _words(s))}, {"role": "user", "content": user}]
     got, how, kept = None, "ok", None
     for stage in ("read", "read_retry"):
         text = llm.chat(stage, messages, usage, max_tokens, json_schema=read_schema(
@@ -121,7 +122,7 @@ def read_question(llm: LLM, s: Session, usage: Usage, max_tokens: int, trace: di
     s.depth = got.get("depth", "investigate")
     if s.depth == "outside":                         # not about the well: what this assistant does, nothing computed
         from petroharness.agent.selection import interval_name
-        s.ask_user, s.ask_status = C.fill("C9", "outside_reply", interval=interval_name(s.f)), "outside"
+        s.ask_user, s.ask_status = say(C.fill("C9", "outside_reply", interval=interval_name(s.f)), _words(s)), "outside"
         s.ask_choices = [{"label": q, "question": q} for q in
                          (x.format(interval=interval_name(s.f)) for x in C.text("C9", "outside_examples"))]
         trace["outside"] = True
@@ -168,7 +169,7 @@ def read_question(llm: LLM, s: Session, usage: Usage, max_tokens: int, trace: di
 def _with_scope(head: str, s: Session) -> str:
     """The READ text under reach "well": the scope line, before the reply's example, which gains "scope"; the scope
     in force (a conversation's) said when there is one."""
-    line = C.text("C5", "read_scope").strip()
+    line = say(C.text("C5", "read_scope").strip(), _words(s))
     if s.scope:                                      # as a reply's scope can write it (selection.as_written)
         from petroharness.agent.selection import as_written
         line += f" Scope in force: {json.dumps(as_written(s.f, s.scope))}."
@@ -327,7 +328,8 @@ def apply_scope(s: Session, asked, who: str = "read from the question") -> None:
 def scope_text(s: Session) -> str:
     """The prompt's line of the question's scope (reach well): what every lookup computes on, or why the scope read
     was not used; empty with none."""
-    frame = ("FRAME: every lookup reports by the lithology zones (L1..), as the user set it, unless its call gives "
+    lith = "layers" if getattr(s.f.view, "lithology_words", "zone") == "layer" else "zones"
+    frame = (f"FRAME: every lookup reports by the lithology {lith} (L1..), as the user set it, unless its call gives "
              "\"by\".\n\n" if s.frame == "lithology" else "")
     if s.scope:
         who = "set by the user" if s.scope_by_user else "the stretches this question is about"

@@ -59,6 +59,35 @@ def zone_results(view: FormationView, family: str) -> list[tuple[Any, Any]]:
     return cache[family]
 
 
+def between_rows(view: FormationView) -> np.ndarray:
+    """The interval's samples outside every zone of the formation (indices into the interval's samples): classified
+    only under the every_sample switch (whole_results)."""
+    from petroharness.well.summary import outside_mask
+    return np.flatnonzero(outside_mask(view))
+
+
+def whole_results(view: FormationView, family: str):
+    """CategoryAnalysisResult of the family's analyzer run once over every sample of the interval (under the every_sample
+    switch, for the samples outside the zones: each read with its neighbours, as a depth-by-depth evaluation reads it),
+    once per view; None with the switch off or no sample outside the zones."""
+    import warnings
+    from petroharness import options
+    from petroharness.well.formation import Zone
+
+    if not options.get().every_sample or not between_rows(view).size:
+        return None
+    family = family.lower()
+    cache = view.__dict__.setdefault("_analyzer_whole", {})
+    if family not in cache:
+        d = view.depth
+        whole = Zone(zone_id="interval", name="interval", lithology="", top=float(d[0]), base=float(d[-1]),
+                     n_samples=int(d.size), indices=np.arange(d.size))
+        with warnings.catch_warnings(), calculations(getattr(view.prep, "context_profile", None)):
+            warnings.simplefilter("ignore")
+            cache[family] = make_analyzer(view, family).analyze(view.zone_well(whole), add_curves=False)
+    return cache[family]
+
+
 def label_runs(depth: np.ndarray, labels) -> dict[str, list[tuple[float, float]]]:
     """Each label's runs as (first, last) sample depths, in first-appearance order; missing labels (None, NaN, '')
     have none. Runs from flag_runs (petrophys flag_intervals)."""
@@ -158,14 +187,21 @@ def zone_classes_raw(view: FormationView, topic) -> dict:
 
 
 def sample_labels(view: FormationView, family: str, section: str) -> np.ndarray:
-    """Each interval sample's label in a section, from the analyzer run on each zone's samples (None outside the zones
-    and where the analyzer gives none)."""
+    """Each interval sample's label in a section, from the analyzer run on each zone's samples; outside the zones, under
+    the every_sample switch, from its run over the whole interval (whole_results), else None. None also where the
+    analyzer gives none."""
     out = np.full(np.asarray(view.depth).size, None, dtype=object)
     for z, result in zone_results(view, family):
         if section in result.sections:
             labs = np.asarray(result.sections[section].raw_labels, dtype=object)
             if labs.size == len(z.indices):
                 out[z.indices] = labs
+    whole = whole_results(view, family)
+    if whole is not None and section in whole.sections:
+        labs = np.asarray(whole.sections[section].raw_labels, dtype=object)
+        if labs.size == out.size:
+            rows = between_rows(view)
+            out[rows] = labs[rows]
     return out
 
 

@@ -12,6 +12,7 @@ import warnings
 import numpy as np
 
 from petroharness.agent import engine as E
+from petroharness.well.words import of as words_of
 from petroharness.agent.engine import Formation, Out, Result, ToolError
 from petroharness.agent.library import register, scratch_well
 from petroharness.record.catalog import flag_runs
@@ -91,7 +92,7 @@ def _zone_shares(out: Out, f: Formation, flag: np.ndarray, zones=None) -> str:
         idx = np.asarray(z.indices)
         if idx.size and flag[idx].any():
             parts.append(f"{z.zone_id} {out.pct(100.0 * float(flag[idx].mean()))}")
-    return "; ".join(parts) or "no zone"
+    return "; ".join(parts) or f"no {words_of(f.view).one}"
 
 
 # --- held readings --------------------------------------------------------------------------------------------------
@@ -133,7 +134,7 @@ def held_readings(f: Formation, curves, zones, threshold) -> Result:
         share = 100.0 * float(flag[has].mean()) if has.any() else 0.0
         out.add(f"  {c}: {row.pct(share)} of its samples here held; {_runs_text(row, f, flag)}; held at "
                 + ", ".join(row.v(v) for v in held_at[:6]) + (" ..." if len(held_at) > 6 else "")
-                + f"; by zone: {_zone_shares(row, f, flag, zones)}; written: {name}", row)
+                + f"; by {words_of(f.view).one}: {_zone_shares(row, f, flag, zones)}; written: {name}", row)
     if clean:
         out.add(f"  none held: {', '.join(clean)}")
     return out.result()

@@ -18,6 +18,15 @@ from petroharness.well import settings as T
 from _support.model import DONE, ScriptedModel, newest_result  # noqa: E402
 
 from _wells import SAMPLES  # noqa: E402  (Petrophys's sample files; PETROHARNESS_SAMPLE_LAS for a folder of them)
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _zones_as_recorded():
+    """These conversations were recorded, and their texts written, before the own-well switches (options.own_well): they
+    run with every_sample and layer_words off; tests/test_every_sample.py and tests/test_layer_words.py cover them on."""
+    from petroharness import options
+    with options.use(every_sample=False, layer_words=False):
+        yield
 LAS = SAMPLES / "tuhua-7.las"
 WINDOW = dict(top=600.0, base=700.0, depth_unit="m", formation="test window")
 Q1 = "What is the mean water saturation of the interval?"

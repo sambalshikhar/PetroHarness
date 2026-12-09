@@ -34,6 +34,7 @@ from pathlib import Path
 import numpy as np
 
 from petroharness.agent import components as C
+from petroharness.well.words import of as words_of
 from petroharness.agent import engine as E
 
 MAX_FIGURES = 3            # figures on one answer at most
@@ -115,7 +116,8 @@ def summary(function: str) -> str:
 
 def _zone_words(f, zones) -> str:
     zs = E.zones(f, zones)
-    return "all zones" if len(zs) == len(f.view.zones) else "zones " + ", ".join(z.zone_id for z in zs)
+    W = words_of(f.view)
+    return f"all {W.many}" if len(zs) == len(f.view.zones) else f"{W.many} " + ", ".join(z.zone_id for z in zs)
 
 
 def _name(f, c: str) -> str:
@@ -132,7 +134,7 @@ def forms(f, item) -> list:
     sel = {"zones": a.get("zones"), "where": str(a.get("where") or "").strip() or None}
 
     def viewer(cs: list) -> tuple:
-        return (VIEWER, f"Log display of {', '.join(cs)} against depth, beside the zones' lithology "
+        return (VIEWER, f"Log display of {', '.join(cs)} against depth, beside the {words_of(f.view).many}' lithology "
                         f"({_zone_words(f, a.get('zones'))}{cond})", {"curves": cs, **sel})
     try:
         zs = E.zones(f, a.get("zones"))                 # the same zones said two ways are one selection
@@ -141,7 +143,7 @@ def forms(f, item) -> list:
             cs = [c for c in E.curves(f, a.get("curves")) if c in f.inv.curves]
             zw = _zone_words(f, a.get("zones"))
             for c in cs[:3]:
-                out.append((HISTOGRAM, f"Histogram of {_name(f, c)} by zone ({zw}{cond})", {"curve": c, **sel}))
+                out.append((HISTOGRAM, f"Histogram of {_name(f, c)} by {words_of(f.view).one} ({zw}{cond})", {"curve": c, **sel}))
             if cs:
                 out.append(viewer(cs[:6]))
         elif item.tool == "crossplot":
@@ -438,7 +440,7 @@ def _histogram(f, spec: dict) -> tuple:
     if not n:
         raise ValueError(f"no values of {c} to draw")
     # outlines stay readable where several zones overlap (Petrophys' own advice for many datasets)
-    return _function("histograms")(groups, bins=30, xlabel=_name(f, c), title=f"{c} by zone",
+    return _function("histograms")(groups, bins=30, xlabel=_name(f, c), title=f"{c} by {words_of(f.view).one}",
                                    histtype="step" if len(groups) > 3 else "bar"), n
 
 

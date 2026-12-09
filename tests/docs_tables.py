@@ -93,13 +93,14 @@ def components() -> str:
 
 
 def switches() -> str:
-    """The switches under test (options.Options): what each does on, and what happens off."""
+    """The switches under test (options.Options): what each does on, what happens off, and its setting for a
+    question on the user's own well (benchmark questions: off)."""
     from dataclasses import fields
     from petroharness.options import Options
-    rows = ["| Switch | On | Off (today) |", "|---|---|---|"]
+    rows = ["| Switch | On | Off (today) | Own well |", "|---|---|---|---|"]
     for f in fields(Options):
         m = f.metadata
-        rows.append(f"| `{f.name}` | {m.get('on', '')} | {m.get('off', '')} |")
+        rows.append(f"| `{f.name}` | {m.get('on', '')} | {m.get('off', '')} | {'on' if m.get('own_well') else 'off'} |")
     return "\n".join(rows)
 
 

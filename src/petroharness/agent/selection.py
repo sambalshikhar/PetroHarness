@@ -19,9 +19,10 @@ from typing import Optional
 import numpy as np
 
 from petroharness.agent import engine as E
+from petroharness.well.words import of as words_of
 from petroharness.agent.engine import Formation, ToolError
 
-_ALL = ("ALL", "*", "ALL ZONES", "POOLED", "ZONES POOLED")
+_ALL = ("ALL", "*", "ALL ZONES", "POOLED", "ZONES POOLED", "ALL LAYERS", "LAYERS POOLED")    # (layers: well.words)
 _RANGE = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*(?:-|–|—|to)\s*(\d+(?:\.\d+)?)\s*([A-Za-z]*)\s*$", re.IGNORECASE)
 _UNITS = {"": None, "m": "m", "metre": "m", "metres": "m", "meter": "m", "meters": "m",
           "ft": "ft", "f": "ft", "feet": "ft", "foot": "ft"}
@@ -165,7 +166,7 @@ def _offer(f: Formation) -> str:
     lo, hi = float(np.nanmin(d)), float(np.nanmax(d))
     liths = sorted({E.zone_name(z).upper() for z in v.zones})
     units = "; ".join(f"{u.name} {_g(u.top)}-{_g(u.base)} {unit}" for u in v.units)
-    return (f"zones: {', '.join(z.zone_id for z in v.zones) or 'none'}; or a lithology: {', '.join(liths) or 'none'}; "
+    return (f"{words_of(v).many}: {', '.join(z.zone_id for z in v.zones) or 'none'}; or a lithology: {', '.join(liths) or 'none'}; "
             f"or ALL" + (f"; or a unit of the tops file: {units}" if units else "")
             + f"; or a depth range TOP-BASE within the well's {_g(lo)} to {_g(hi)} {unit}")
 
@@ -246,9 +247,9 @@ def _item(f: Formation, asked: str) -> _Item:
         return _item(f, named.group("range"))            # ("UNIT (TOP-BASE m)", "UNIT TOP-BASE m"): the depths are
         #                                                  the stretch
     if _ROW.match(w):
-        raise ToolError(f"{w.upper()} is a row of an earlier result, not a zone of the focus: select it by its depths, "
+        raise ToolError(f"{w.upper()} is a row of an earlier result, not a {words_of(f.view).one} of the focus: select it by its depths, "
                         "TOP-BASE")
-    raise ToolError(f"no zone or unit {w}; {_offer(f)}")
+    raise ToolError(f"no {words_of(f.view).one} or unit {w}; {_offer(f)}")
 
 
 def _units_at(f: Formation, top: float, base: float, rtop: float = None, rbase: float = None) -> list:
@@ -460,7 +461,7 @@ def refuse_focus_only(tool: str, f: Formation) -> None:
 def merges(f: Formation, notes) -> str:
     """The line a result or a scope gives the union's notes in (resolve's `notes`): which items were part of others or
     joined, so the model sees what its zones became ("" when none)."""
-    return f"Zones as asked: {'; '.join(notes)}." if notes else ""
+    return f"{words_of(f.view).Many} as asked: {'; '.join(notes)}." if notes else ""
 
 
 def header(f: Formation, notes=()) -> str:
@@ -474,9 +475,9 @@ def _header(f: Formation) -> str:
     v = f.view
     rows = [z.zone_id for z in v.zones]
     if v.selection.startswith("where "):                 # a run under where: the samples where it holds
-        return (f"Selection: the samples {v.selection}: {int(v.mask.sum())} samples; each zone holds its samples where "
+        return (f"Selection: the samples {v.selection}: {int(v.mask.sum())} samples; each {words_of(v).one} holds its samples where "
                 "it holds (not in depth order: runs of the condition are a runs call)")
-    one = "your zones within it" if getattr(v, "user_zones", None) else "its lithology zones"
+    one = "your zones within it" if getattr(v, "user_zones", None) else f"its lithology {words_of(v).many}"
     what = (one if "," not in v.selection else "the items asked, in depth order")
     ids = f"rows {rows[0]}-{rows[-1]}" if len(rows) > 1 else (f"row {rows[0]}" if rows else "no row")
     from petroharness.well.summary import selection_name
@@ -484,7 +485,7 @@ def _header(f: Formation) -> str:
             "(ids of this result only)")
 
 
-BY = ("lithology", "lithology zones")
+BY = ("lithology", "lithology zones", "lithology layers")
 
 
 def by(f: Formation, frame) -> Formation:
@@ -493,11 +494,13 @@ def by(f: Formation, frame) -> Formation:
     if frame is None:
         return f
     if str(frame).strip().lower() not in BY:
-        raise ToolError(f"by takes \"lithology\" (report by the lithology zones), not {frame!r}")
+        lith = "layers" if getattr(f.view, "lithology_words", "zone") == "layer" else "zones"
+        raise ToolError(f"by takes \"lithology\" (report by the lithology {lith}), not {frame!r}")
     lz = getattr(f.view, "lithology_zones", None) or []
     if not lz:
         return f
-    return _formation(f, replace(f.view, zones=list(lz), all_zones=None))
+    return _formation(f, replace(f.view, zones=list(lz), all_zones=None,
+                                 unit_words=getattr(f.view, "lithology_words", "zone")))
 
 
 def listed_more_than_once(f: Formation, texts) -> list:

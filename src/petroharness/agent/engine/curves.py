@@ -9,6 +9,7 @@ import numpy as np
 from petroharness.agent.map import num
 from petroharness.well import summary as S
 from petroharness.agent.engine.base import Formation, ToolError
+from petroharness.well.words import of as words_of
 
 
     #   ones too: the ledger's item holds them all (get and find read them)
@@ -66,7 +67,8 @@ def zones(f: Formation, asked) -> list:
         return list(f.view.zones)
     want = list(dict.fromkeys(str(z).strip().upper() for z in ([asked] if isinstance(asked, str) else asked)))
     known = {z.zone_id.upper(): z for z in f.view.zones}
-    if any(w in ("ALL", "*", "ALL ZONES", "POOLED", "ZONES POOLED") for w in want):
+    W = words_of(f.view)
+    if any(w in ("ALL", "*", f"ALL {W.many.upper()}", "POOLED", f"{W.many.upper()} POOLED") for w in want):
         return list(f.view.zones)
     out = []
     for w in want:                                   # a zone named twice (by its id and its lithology) is one row
@@ -77,7 +79,7 @@ def zones(f: Formation, asked) -> list:
         lith = [z for z in f.view.zones if _lith_match(z, w)]
         if not lith:
             liths = sorted({zone_name(z).upper() for z in f.view.zones})
-            raise ToolError(f"no zone {w}; zones: {', '.join(z.zone_id for z in f.view.zones)}; or a lithology: "
+            raise ToolError(f"no {W.one} {w}; {W.many}: {', '.join(z.zone_id for z in f.view.zones)}; or a lithology: "
                             f"{', '.join(liths)}; or ALL")
         out += [z for z in lith if z.zone_id not in {o.zone_id for o in out}]
     return out
@@ -92,7 +94,7 @@ def _lith_match(z, w: str) -> bool:
 
 def zone_at(f: Formation, depth: float) -> str:
     """The id of the zone holding the sample at a depth (by the zones' samples, so a sample on a zone's base is in it),
-    or 'between zones'."""
+    or 'between zones' ('between layers': well.words)."""
     d = f.depth
     if d.size:
         i = int(np.argmin(np.abs(d - depth)))
@@ -101,11 +103,11 @@ def zone_at(f: Formation, depth: float) -> str:
                 idx = np.asarray(z.indices)
                 if idx.size and idx[0] <= i <= idx[-1] and i in set(idx.tolist()):
                     return z.zone_id
-            return "between zones"
+            return words_of(f.view).between
     for z in f.view.zones:
         if z.top - 1e-4 <= depth <= z.base + 1e-4:
             return z.zone_id
-    return "between zones"
+    return words_of(f.view).between
 
 
 def same_as(f: Formation, c: str) -> list:
@@ -320,16 +322,16 @@ def limits(f: Formation, c: str) -> list:
         return []
     lo, hi = float(x.min()), float(x.max())
     if hi == lo:
-        return [f"constant: {num(hi)} in every zoned sample"]
+        return [f"constant: {num(hi)} in every {words_of(f.view).zoned} sample"]
     out = []
     for v, word in ((hi, "maximum"), (lo, "minimum")):
         share = float((x == v).mean())
         if share >= LIMIT_SHARE:
-            out.append(f"at its {word} {num(v)} in {100 * share:.0f}% of the zoned samples (a limit or a default value)")
+            out.append(f"at its {word} {num(v)} in {100 * share:.0f}% of the {words_of(f.view).zoned} samples (a limit or a default value)")
     vals, counts = np.unique(x, return_counts=True)            # one value inside the range, at most of the samples
     k = int(np.argmax(counts))
     if counts[k] / x.size >= HELD_SHARE and float(vals[k]) not in (lo, hi):
-        out.append(f"one value, {num(float(vals[k]))}, in {100 * counts[k] / x.size:.1f}% of the zoned samples (a held "
+        out.append(f"one value, {num(float(vals[k]))}, in {100 * counts[k] / x.size:.1f}% of the {words_of(f.view).zoned} samples (a held "
                    f"or padded reading)")
     return out
 

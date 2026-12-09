@@ -13,6 +13,7 @@ from petroharness.agent import engine as E
 from petroharness.agent.map import num
 from petroharness.agent.engine import Formation, Result, ToolError
 from petroharness.well import summary as S
+from petroharness.well.words import of as words_of
 
 from petroharness.agent import numbers as N                                   # the one grammar for written numbers
 
@@ -36,8 +37,9 @@ def _cell_numbers(cells) -> list:
     return out
 
 
-def _zone_cells(row) -> set:
-    return {str(v).strip().upper() for v in row if isinstance(v, str) and re.fullmatch(r"\s*Z\d+\s*", v)}
+def _zone_cells(row, P: str = "Z") -> set:
+    """The unit ids a table row's cells hold (P: the units' letter, well.words)."""
+    return {str(v).strip().upper() for v in row if isinstance(v, str) and re.fullmatch(rf"\s*{P}\d+\s*", v)}
 
 
 def _labelled(columns: list, row: list) -> str:
@@ -59,7 +61,7 @@ def _result(f: Formation, d: dict, zones=None) -> Result:
     out.add(ev.title, _cell_numbers([ev.title]) + _cell_numbers(ev.columns))
     rows = []
     for r in ev.rows:
-        zs = _zone_cells(r)
+        zs = _zone_cells(r, words_of(f.view).prefix)
         if keep_zones is not None and zs and not (zs & keep_zones):
             continue
         rows.append((str(r[0]).strip() if r else "", "  " + _labelled(ev.columns, r), _cell_numbers(r)))
@@ -128,7 +130,8 @@ def _asked(asked) -> Optional[list]:
 
 
 def zone_contrast(f: Formation, curve: str, inputs=None, zones=None) -> Result:
-    E.no_codes(f, "a contrast of zone means", E.curve(f, curve), *(E.curves(f, inputs) if inputs else []))
+    W = words_of(f.view)
+    E.no_codes(f, f"a contrast of {W.one} means", E.curve(f, curve), *(E.curves(f, inputs) if inputs else []))
     return _run(f, "zone_contrast", zones, curve=E.curve(f, curve), inputs=E.curves(f, inputs) if inputs else None)
 
 
@@ -177,19 +180,22 @@ def spike_flags(f: Formation, curves, k: float = None, baseline: str = None, zon
     """The spike screen as the model calls it (rule is accepted and not used: the screen is mean +/- k std). With no k
     and no baseline, the workflow's: its deviation rule (the numerical analyzer's statistical_deviation_detection)
     counts z-scores above 2 and 3 against each zone's own mean and std."""
+    W = words_of(f.view)
     if k is not None and not (isinstance(k, (int, float)) and not isinstance(k, bool) and 0 < k <= 20):
         raise ToolError(f"k must be a number of standard deviations between 0 and 20, not {k!r}")
     if isinstance(window, float) and window.is_integer():
         window = int(window)
-    if isinstance(baseline, str) and re.fullmatch(r"\s*[Zz]\d+\s*", baseline):
-        zones, baseline = [baseline.strip().upper()], "zone"     # a zone named as the baseline: that zone's own
+    if isinstance(baseline, str) and baseline.strip().lower() in ("layer", "layered"):    # the units' words (well.words)
+        baseline = {"layer": "zone", "layered": "zoned"}[baseline.strip().lower()]
+    if isinstance(baseline, str) and re.fullmatch(rf"\s*[{W.prefix}{W.prefix.lower()}]\d+\s*", baseline):
+        zones, baseline = [baseline.strip().upper()], "zone"     # a unit named as the baseline: that unit's own
     if window is not None and not (isinstance(window, int) and not isinstance(window, bool) and 3 <= window <= 201):
         raise ToolError(f"window must be a whole number of samples from 3 to 201, not {window!r}")
     return spikes(f, curves, [float(k)] if k is not None else list(WORKFLOW_KS),
                   _check("baseline", baseline or "zone", ("zone", "zoned", "interval")), zones,
                   _check("scale", scale or "linear", ("linear", "log10")), window,
                   source=("k: yours" if k is not None else f"k: {WORKFLOW_RULE}")
-                  + ("; baseline: yours" if baseline or window else "; baseline: the workflow's, each zone its own"))
+                  + ("; baseline: yours" if baseline or window else f"; baseline: the workflow's, each {W.one} its own"))
 
 
 # the workflow's deviation rule (petrophys numerical analyzer, statistical_deviation_detection): z-scores above 2 and 3
@@ -209,20 +215,21 @@ def spikes(f: Formation, curves, ks: list, baseline: str, zones=None, scale: str
     the zones pooled and the whole interval; a bound beyond what the curve can take is said to be none; each listed
     sample carries its zone and its signed distance in std. Adjacent jumps beyond the largest k std of the jumps, within
     zones. source: where k and the baseline came from."""
+    W = words_of(f.view)
     cs, zs = E.curves(f, curves), E.zones(f, zones)
     E.no_codes(f, "a spike screen", *cs)
     d = f.depth
     out = E.Out(f)
     kt = " and ".join(num(k) for k in ks)
     if window:
-        basis = f"a centred rolling median and MAD of {window} samples inside each zone (std = 1.4826 MAD)"
+        basis = f"a centred rolling median and MAD of {window} samples inside each {W.one} (std = 1.4826 MAD)"
     else:
-        basis = {"zone": "each zone's own mean and std (each zone its own baseline)",
-                 "zoned": "the mean and std of the lithology-zone samples pooled",
+        basis = {"zone": f"each {W.one}'s own mean and std (each {W.one} its own baseline)",
+                 "zoned": f"the mean and std of the lithology-{W.one} samples pooled",
                  "interval": "the mean and std of every sample in the interval"}[baseline]
     out.add(f"Spike screen: samples beyond mean +/- {kt} std of {basis}" + (f" ({source})" if source else "")
             + ("; on log10 values (bounds shown in curve units)" if scale == "log10" else "; on the curves' values")
-            + f"; adjacent jumps beyond {num(max(ks))} std of the jumps, within zones")
+            + f"; adjacent jumps beyond {num(max(ks))} std of the jumps, within {W.many}")
     zone_of = np.full(d.size, -1)
     for i, z in enumerate(f.view.zones):
         zone_of[np.asarray(z.indices)] = i
@@ -294,7 +301,7 @@ def spikes(f: Formation, curves, ks: list, baseline: str, zones=None, scale: str
                 for zz in zs:
                     zi = np.isin(idx, np.asarray(zz.indices))
                     per.append(f"{zz.zone_id} " + "/".join(str(int((hits[k] & zi).sum())) for k in ks))
-                each = f"  each zone, {c} samples beyond {' / '.join(num(k) for k in ks)} std: " + "; ".join(per)
+                each = f"  each {W.one}, {c} samples beyond {' / '.join(num(k) for k in ks)} std: " + "; ".join(per)
                 zi = np.isin(idx, np.flatnonzero(np.asarray(f.view.zoned)))
                 pooled_hits = [int((hits[k] & zi).sum()) for k in ks]
         tail = []
@@ -305,39 +312,39 @@ def spikes(f: Formation, curves, ks: list, baseline: str, zones=None, scale: str
                 for k_, (zid, m_, s_) in enumerate(base):
                     piece = f"{zid} {num_short(m_)} +/- {num_short(s_)}"
                     if sum(len(p) + 2 for p in parts) + len(piece) > room:
-                        parts.append(f"... ({len(base) - k_} more zones)")
+                        parts.append(f"... ({len(base) - k_} more {W.many})")
                         break
                     brow.v(m_), brow.v(s_)
                     parts.append(piece)
-                tail.append((f"  each unflagged zone's {'median +/- robust std' if window else 'mean +/- std'} of {c}"
+                tail.append((f"  each unflagged {W.one}'s {'median +/- robust std' if window else 'mean +/- std'} of {c}"
                              + (" (log10 std)" if log else "") + ": " + "; ".join(parts), brow))
             prow = out.child()
             tail.append((f"  {S.pooled_label(f.view, zs)}, {c}: beyond: "
                          + ", ".join(f"{prow.i(totals[k])} samples at {num(k)} std" for k in ks)
-                         + (f"; none beyond {num(min(ks))} std in {len(quiet)} zones: {_ids(quiet)}" if quiet
-                            else f"; every zone has samples beyond {num(min(ks))} std" if not sparse else "")
-                         + (f"; too few values to screen in {len(sparse)} zones: {_ids(sparse)}" if sparse else ""), prow))
+                         + (f"; none beyond {num(min(ks))} std in {len(quiet)} {W.many}: {_ids(quiet)}" if quiet
+                            else f"; every {W.one} has samples beyond {num(min(ks))} std" if not sparse else "")
+                         + (f"; too few values to screen in {len(sparse)} {W.many}: {_ids(sparse)}" if sparse else ""), prow))
             wrow = out.child()
             tail.append((f"  {_whole(f, wrow, outside)}, {c}: "
-                         + ("the samples outside the zones have no zone baseline and are not screened" if outside
-                            else "every sample is in a zone"), wrow))
+                         + (f"the samples outside the {W.many} have no {W.one} baseline and are not screened" if outside
+                            else f"every sample is in a {W.one}"), wrow))
         else:                                                 # one baseline: each zone's count, then its basis
             before, after = ([(each, None)] if rows and each else []), []
             if baseline == "zoned" or zones:
                 wrow = out.child()
                 after.append((f"  {_whole(f, wrow, outside)}, {c}: the screen is over the "
-                              f"zones' samples", wrow))
+                              f"{W.many}' samples", wrow))
             elif pooled_hits:
                 prow = out.child()
                 before.append((f"  {S.pooled_label(f.view, zs)}, {c}: beyond: "
                                + ", ".join(f"{prow.i(n)} samples at {num(k)} std" for n, k in zip(pooled_hits, ks)), prow))
             for t, r in before:
                 out.add(t, r)
-            out.fit(rows, used0 + share - 120 - sum(len(t) + 1 for t, _ in after), what="zones", label=c)
+            out.fit(rows, used0 + share - 120 - sum(len(t) + 1 for t, _ in after), label=c)
             tail = after
             rows = []
         if rows:
-            out.fit(rows, used0 + share - 120 - sum(len(t) + 1 for t, _ in tail), what="zones", label=c)
+            out.fit(rows, used0 + share - 120 - sum(len(t) + 1 for t, _ in tail), label=c)
         for t, r in tail:
             out.add(t, r)
         dy = np.abs(np.diff(y))
@@ -350,7 +357,7 @@ def spikes(f: Formation, curves, ks: list, baseline: str, zones=None, scale: str
         if np.isfinite(dy).sum() >= 3:
             sdj, kj = float(np.nanstd(dy)), max(ks)
             jumps = np.flatnonzero(np.isfinite(dy) & (dy > kj * sdj)) if sdj > 0 else np.array([], dtype=int)
-            text = (f"  {S.pooled_label(f.view, zs)}, {c}: adjacent jumps within zones beyond {num(kj)} std of the "
+            text = (f"  {S.pooled_label(f.view, zs)}, {c}: adjacent jumps within {W.many} beyond {num(kj)} std of the "
                     f"jumps: {out.i(len(jumps))}")
             if len(jumps):
                 top = sorted(jumps, key=lambda i: -dy[i])[:3]
@@ -401,17 +408,19 @@ def adjacent_jumps(f: Formation, curve: str, threshold: float, zones=None) -> Re
 
 
 def vertical_sequence(f: Formation, curves=None, min_change: Optional[float] = None) -> Result:
+    W = words_of(f.view)
     E.no_codes(f, "a sequence of means", *(E.curves(f, curves) if curves else []))
     if len(f.view.zones) == 1:                                   # one zone: its sequence inside it, by thirds
         return _sequence_in_zone(f, E.curves(f, curves) if curves else [c for c in ("GR", "VCL") if c in f.inv.curves])
     if len(f.view.zones) < 1:
-        raise ToolError("vertical_sequence needs a zone with data; this interval has none")
+        raise ToolError(f"vertical_sequence needs a {W.one} with data; this interval has none")
     return _run(f, "vertical_sequence", None, curves=E.curves(f, curves) if curves else None, min_change=min_change)
 
 
 def _sequence_in_zone(f: Formation, curves: list) -> Result:
     """a one-zone formation's vertical sequence inside it - each curve's mean in the zone's lower, middle
     and upper thirds (by depth, base first) and the direction of each step upward, as vertical_sequence reads zones."""
+    W = words_of(f.view)
     from petroharness.agent.engine import Out
     if not curves:
         raise ToolError("vertical_sequence needs a curve with data (GR or VCL by default)")
@@ -421,7 +430,7 @@ def _sequence_in_zone(f: Formation, curves: list) -> Result:
     if len(parts) < 3:
         raise ToolError(f"{z.zone_id} has too few samples ({idx.size}) for a sequence inside it")
     out = Out(f)
-    out.add(f"Vertical sequence inside {z.zone_id} (one zone: its thirds by depth, base first; mean of each third)")
+    out.add(f"Vertical sequence inside {z.zone_id} (one {W.one}: its thirds by depth, base first; mean of each third)")
     d = f.depth
     for c in curves[:4]:
         x = np.asarray(f.view.values(c), dtype=float)

@@ -184,4 +184,5 @@ def test_a_direct_questions_writer_reads_a_list_cut_at_the_size_limit_whole(tmp_
     block = writer.split(f"[{item.id}] ", 1)[1].split("\n\n[E", 1)[0]
     assert "to keep within the size limit" not in block
     system = next(x for x in reversed(model.sent) if x["stage"] == "writer")["messages"][0]["content"]
-    assert "besides a list the question asks for (every interval, every zone), which is given whole" in system
+    assert "besides a list the question asks for (every interval, every layer), which is given whole" in system   # own well:
+    #                                                                                     lithology layers (layer_words)

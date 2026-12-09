@@ -15,6 +15,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 
 from petroharness.llm import LLM, STOPPED, Stopped, Usage, assistant_turn
+from petroharness.well.words import say
 
 from petroharness.agent import components as C
 from petroharness import options
@@ -155,7 +156,7 @@ def first_look(state: State, runtime: Runtime[Run]) -> dict:
     zones pooled and the whole interval, with the default statistics), before step 1."""
     r = runtime.context
     s, trace = r.session, r.trace
-    r.system = brief(s.library, PR._reach(s))
+    r.system = brief(s.library, PR._reach(s), PR._words(s))
     absent = vocabulary.note(s)
     trace["absent"] = [{"name": n, "curves": c} for n, c in vocabulary.absent(s)]
     if absent:                                           # what the model is told under the question, and the same
@@ -186,7 +187,7 @@ def first_look(state: State, runtime: Runtime[Run]) -> dict:
         trace["overview"] = action_text(act)
         if item is not None:
             chose = f" for the topics you chose: {', '.join(s.topics)};" if s.topics else ","
-            look = f"FIRST LOOK (each zone's key curves{chose} opened for you):\n{out}\n\n"
+            look = f"FIRST LOOK (each {PR._words(s).one}'s key curves{chose} opened for you):\n{out}\n\n"
     r.first_look = look
     return {"k": 1, "new": "", "shown_new": [], "withheld": [], "guides_new": [], "polish": 0}
 
@@ -197,7 +198,7 @@ def ask(state: State, runtime: Runtime[Run]) -> dict:
     s, llm, usage, k = r.session, r.llm, r.usage, state["k"]
     max_tokens, last = r.max_tokens, state["k"] == state["max_steps"]
     if k == 1:
-        user = r.head + topics_text(s) + r.first_look + PR.step1(s.library) + PR.POINTS_SCOPE
+        user = r.head + topics_text(s) + r.first_look + PR.step1(s.library, PR._words(s)) + PR.POINTS_SCOPE
         if s.turn > 1:                                  # a later question of a conversation: what is already opened
             user += C.text("C5", "step1_later")
             if not s.reads_depth:                       # its answer's length: said here, unless READ reads the depth
@@ -209,7 +210,7 @@ def ask(state: State, runtime: Runtime[Run]) -> dict:
         if not last:                                    # how the investigation ends, said where it acts (agent.ending)
             ask_ += C.text("C5", "step_stop")
         if not last and not s.claims.done_issues():
-            ask_ += C.text("C5", "step_settled_check")
+            ask_ += say(C.text("C5", "step_settled_check"), PR._words(s))
         user = (r.head + f"YOUR POINTS:\n{pts}\n\nYOUR ANSWER (after step {k - 1} of {state['max_steps']}):\n"
                 f"{s.claims.render()}\n\nOPENED (fetch exact lines with get or find):\n{s.opened(set(state['shown_new']))}"
                 f"\n\n{s.guides_text(state['guides_new'])}NEW (from step {k - 1}):\n{state['new']}\n\n{ask_}")
@@ -268,11 +269,11 @@ def look(state: State, runtime: Runtime[Run]) -> dict:
         s.points, s.intent = [s.task.question.strip()[:240]], "value"
         s.claims = Claims(s.points, s.ledger, s.map, s.task.question, s.f.view, (s.task.well,))
         s.claims.families = tuple(s.families)
-        user = r.head + topics_text(s) + r.first_look + C.text("C5", "direct_step")
+        user = r.head + topics_text(s) + r.first_look + say(C.text("C5", "direct_step"), PR._words(s))
         _seen(s, r.first_look)
     else:
         user = (r.head + f"OPENED (fetch exact lines with get or find):\n{s.opened(set(state['shown_new']))}"
-                f"\n\nNEW (from step {k - 1}):\n{state['new']}\n\n" + C.text("C5", "direct_step"))
+                f"\n\nNEW (from step {k - 1}):\n{state['new']}\n\n" + say(C.text("C5", "direct_step"), PR._words(s)))
     rec = {"step": k, "direct": True}
     messages = [{"role": "system", "content": r.system}, {"role": "user", "content": user}]
     text = llm.chat(f"step_{k}", messages, usage, r.max_tokens)

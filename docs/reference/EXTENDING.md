@@ -653,14 +653,18 @@ note = C.fill("C10", "empty_note", items=", ".join(names))
 ## 12. Make a behaviour change a switch
 
 A switch exists only while a comparison needs it: it defaults off, and once measured it becomes the code or goes
-(`src/petroharness/options.py`). Two switches are defined now. Each changes answers and waits on a fix before it
-can become the code:
+(`src/petroharness/options.py`). A switch can be on for questions on the user's own well (the page, `petroharness
+ask`: inside `options.own_well()`) while benchmark questions keep it off until it is measured. `tight_numbers` and
+`cell_thickness` change answers and wait on a fix before they can become the code; `every_sample` and `layer_words`
+are on for the user's own well and wait on their measurement:
 
 <!-- generated: switches (tests/docs_tables.py) -->
-| Switch | On | Off (today) |
-|---|---|---|
-| `tight_numbers` | a mean is worked out only from three values or more, a small whole number with a unit is checked, and a number tied to a curve or zone is read only from a line naming one of them | a midpoint of two passes whatever the mean; 'net pay 12 m' is never checked; 'Z3 SW 0.45' passes on any 0.45 |
-| `cell_thickness` | n regularly spaced samples are n steps thick (Petrophys's cells): a zone, a count of samples, the interval | first to last sample: one sample step less than Petrophys's gross for the same interval |
+| Switch | On | Off (today) | Own well |
+|---|---|---|---|
+| `tight_numbers` | a mean is worked out only from three values or more, a small whole number with a unit is checked, and a number tied to a curve or zone is read only from a line naming one of them | a midpoint of two passes whatever the mean; 'net pay 12 m' is never checked; 'Z3 SW 0.45' passes on any 0.45 | off |
+| `cell_thickness` | n regularly spaced samples are n steps thick (Petrophys's cells): a zone, a count of samples, the interval | first to last sample: one sample step less than Petrophys's gross for the same interval | off |
+| `every_sample` | every sample of the interval is classified: the samples outside the zones take their class from one more run of each analyzer, over the whole interval, and the sections and class views give them as class shares and depth runs 'between zones' | the analyzers classify the zones' samples only: a sample outside every zone has no class | on |
+| `layer_words` | the units that are runs of the lithology reading (a lithology log, the solved lithology, shale-volume bands) are lithology layers, L1, L2, ..., in every text; the user's zones and a formation's one zone stay zones | every unit is a zone, Z1, Z2, ..., whatever it comes from | on |
 <!-- end generated: switches -->
 
 ```python
@@ -805,7 +809,7 @@ mistakes fail a named test.
 | A display kind with characters other than lower-case letters and `_` | The UI cannot serve the figure (404) | `ui.store.Store.figure` |
 | A new zone-rule field without its `_zone_default` entry | `schema()` raises `KeyError` | `well.settings._zone_default` |
 | A zone-rule field without a `DataPaths` field | The data settings are refused as an unknown key | `config.DataPaths` |
-| `PETROHARNESS_SET` naming no switch | `ValueError: PETROHARNESS_SET: no option '<name>'; options: cell_thickness, tight_numbers` | `options.parse` |
+| `PETROHARNESS_SET` naming no switch | `ValueError: PETROHARNESS_SET: no option '<name>'; options: cell_thickness, every_sample, layer_words, tight_numbers` | `options.parse` |
 | A recording with a switch the replay turns on | The golden comparison fails: `trace.options: new switches on: [...]` | `tape.compare_run` |
 
 </details>

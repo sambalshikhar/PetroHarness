@@ -212,6 +212,18 @@ def _zones_over(depth: np.ndarray, labels: np.ndarray, layout: str, min_thicknes
     return segment_zones(depth, labels, min_thickness)
 
 
+def _layers(layout: str) -> bool:
+    """Whether a view's units are lithology layers (well.words): runs of the lithology reading (not the formation
+    layout's one zone, not the user's zones), under the layer_words switch."""
+    from petroharness import options
+    return layout != "formation" and options.get().layer_words
+
+
+def _as_layers(zones: list) -> list:
+    """Lithology-run units with layer ids, L1.. in depth order."""
+    return [replace(z, zone_id=f"L{k}") for k, z in enumerate(zones, start=1)]
+
+
 def _in_rep(rows: list, depth: np.ndarray, scale: float, rep_m: float) -> list:
     """Rows {name, top, base, closed, unit, line} (a tops file's or a zones file's, in the file's unit; None: the LAS's
     own) in the reporting unit, as (name, top, base, closed, line); a base None ends at the well's last sample."""
@@ -331,6 +343,10 @@ class FormationView:
     calc_flags: set = field(default_factory=set)     # flag curves a verb wrote in this question (unit "flag")
     # every zone of the formation, on a view narrowed to some of them (of_zones; None: `zones` are all of them)
     all_zones: Optional[list] = None
+    # what the units are called (well.words): "layer" when they are runs of the lithology reading under the layer_words
+    # switch (ids L1..), else "zone"; lithology_words: what the lithology units under the user's zones (L1..) are called
+    unit_words: str = "zone"
+    lithology_words: str = "zone"
 
     @classmethod
     def build(cls, task: Task, cfg: Optional[HarnessConfig] = None) -> "FormationView":
@@ -375,10 +391,13 @@ class FormationView:
         user = _in_rep(cfg.data.zones, depth, scale, rep_m) if cfg.data.zones else []
         lithology_zones = []
         left = []
+        words = "zone"
         if user:                                  # the user's zones frame the question; the lithology zones: L1..
             lithology_zones = [replace(z, zone_id=f"L{k}") for k, z in enumerate(zones, start=1)]
             zones = _user_zones(user, depth[mask])
             left = _zones_left(user, zones, depth, depth[mask], unit)
+        elif _layers(cfg.data.zone_layout):       # runs of the lithology reading: lithology layers, L1..
+            words, zones = "layer", _as_layers(zones)
         reach = cfg.data.reach
         units = _units_in_reach(list(cfg.data.units) + list(cfg.data.zones), depth, scale, rep_m) if reach == "well" else []
         return cls(task=task, prep=prep, interval=interval, mask=mask, zones=zones, policy=policy, labels=labels,
@@ -388,7 +407,8 @@ class FormationView:
                    conventions=list(cfg.data.conventions), zone_layout=cfg.data.zone_layout, reach=reach,
                    units=units, units_left_out=list(cfg.data.units_left_out) if reach == "well" else [],
                    user_zones=user, user_zones_left=left, lithology_zones=lithology_zones,
-                   zones_source=cfg.data.zones_source if user else None)
+                   zones_source=cfg.data.zones_source if user else None, unit_words=words,
+                   lithology_words="layer" if _layers("lithology_runs") else "zone")
 
     def stretch(self, top: float, base: float, name: Optional[str] = None, closed: bool = True) -> "FormationView":
         """The view of another stretch of the same prepared well: its samples with top <= depth <= base (the reporting
@@ -419,6 +439,8 @@ class FormationView:
         else:
             zones = _zones_over(depth[mask], labels, self.zone_layout,
                                 self.policy["zones"]["min_thickness_m"] / self.m_per_unit, None)
+            if self.unit_words == "layer":
+                zones = _as_layers(zones)
         return replace(self, interval=interval, mask=mask, labels=labels, zones=zones, all_zones=None,
                        requested=(top, base) if (top < lo or base > hi) else None)
 

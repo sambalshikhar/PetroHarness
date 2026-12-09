@@ -160,7 +160,7 @@ class Session:
         again, as does get without find; a guide is read into the guides (Session.guides_text shows it)."""
         if act[0] == "get":
             item = self.ledger.by_id(act[1])
-            whole = item is not None and not any(_terms(act[2]))
+            whole = item is not None and not any(_terms(act[2], self.ledger.words.prefix))
             self.ledger.take_fetched()                     # only this call's lines
             out = self.ledger.get(act[1], act[2])
             got = self.ledger.take_fetched()
@@ -262,4 +262,4 @@ def own_items(s) -> list:
 def _all(zones) -> bool:
     """A call's zones that name no stretch of their own: ALL (every zone in view)."""
     items = [zones] if isinstance(zones, str) else list(zones or [])
-    return bool(items) and all(str(z).strip().upper() in ("ALL", "ALL ZONES") for z in items)
+    return bool(items) and all(str(z).strip().upper() in ("ALL", "ALL ZONES", "ALL LAYERS") for z in items)

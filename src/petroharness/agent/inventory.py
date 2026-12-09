@@ -11,6 +11,7 @@ from typing import Optional
 import numpy as np
 
 from petroharness.record.card import curve_origin
+from petroharness.well.words import of as words_of
 from petroharness.well.view import FormationView
 from petroharness.well import summary as S
 
@@ -158,6 +159,8 @@ class Inventory:
     units: list = field(default_factory=list)                 # the tops file's units in reach: (name, top, base)
     zones_source: Optional[str] = None                        # the zones file of the user's zones (they are `zones`)
     lithology_zones: list = field(default_factory=list)       # under the user's zones: (id, lithology, top, base)
+    unit_words: str = "zone"                                  # what the units are called (well.words: FormationView)
+    lithology_words: str = "zone"                             # and the lithology units under the user's zones
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -475,7 +478,7 @@ def _section(key: str, d: dict) -> Section:
                 body = m.group("body")
                 iv = re.search(r"(\d+) intervals?", body)
                 th = re.search(r"([\d.]+) (?:ft|m)\b", body)
-                sh = re.search(r"(<?[\d.]+)% of the zoned thickness", body)
+                sh = re.search(r"(<?[\d.]+)% of the (?:zoned|layered) thickness", body)
                 sec.classes.append(SectionClass(m.group("name"), None, int(iv.group(1)) if iv else None,
                                                 float(th.group(1)) if th else None, sh.group(1) if sh else None,
                                                 "background class" in body, m.group("runs")))
@@ -605,7 +608,8 @@ def from_view(view: FormationView, store=None) -> Inventory:
     absent = [c for c in reg.raw_order if c not in curves]
     in_well = {str(c).upper() for c in view.prep.well.curves}
     empty = [c for c in absent if c.upper() in in_well]            # in the input, but no value in this interval
-    return Inventory(well=view.task.well, formation=view.task.formation, depth_unit=view.depth_unit,
+    return Inventory(unit_words=getattr(view, "unit_words", "zone"), lithology_words=getattr(view, "lithology_words", "zone"),
+                     well=view.task.well, formation=view.task.formation, depth_unit=view.depth_unit,
                      top=float(view.top), base=float(view.base), gross=float(view.gross), step=float(view.step),
                      samples=int(view.mask.sum()) if getattr(view, "mask", None) is not None else 0,
                      zones=zones, zoned_thickness=float(view.zoned_thickness), curves=curves,
@@ -655,9 +659,10 @@ def _basis(view: FormationView, store, key: str) -> Optional[str]:
     none = [z.zone_id for z in view.zones if z.zone_id not in has and fed(z)]
     zoned = x[view.zoned]
     share = 100 * float(np.isfinite(zoned).mean()) if zoned.size else 0.0
-    text = f"the classes rest on {c}; {c} has values in {share:.1f}% of the zoned samples"
+    W = words_of(view)
+    text = f"the classes rest on {c}; {c} has values in {share:.1f}% of the {W.zoned} samples"
     if none:
-        text += f"; {'zone' if len(none) == 1 else 'zones'} {', '.join(none)} {'has' if len(none) == 1 else 'have'} no {c}: {plain['none']}"
+        text += f"; {W.one if len(none) == 1 else W.many} {', '.join(none)} {'has' if len(none) == 1 else 'have'} no {c}: {plain['none']}"
     if share < 100:
         text += f"; {plain['missing']}"
     return text

@@ -42,6 +42,7 @@ from petroharness.interval import (  # noqa: F401  (callers read the interval's 
     prepare,
     task_for,
 )
+from petroharness.well.words import LAYERS, ZONES, Words
 
 
 @dataclass
@@ -104,7 +105,7 @@ def ask(las, question: str, *, formation: str | None = None, tops=None, top: flo
     status "error: ..." with the traceback in the trace."""
     from petroharness.agent import graph
     from petroharness.cli import COMMIT
-    from petroharness.config import given_settings
+    from petroharness.interval import own_well
 
     las = Path(las).expanduser().resolve()
     if not las.is_file():
@@ -123,7 +124,7 @@ def ask(las, question: str, *, formation: str | None = None, tops=None, top: flo
         p = prepare(las, key, inputs, cache=cache)
         task, sent = task_for(p, question)
         check(p, task, on_view)
-        with given_settings(p.given):
+        with own_well(p):
             got = graph.answer(task, key, 1, max_steps or graph.MAX_STEPS, "open", "profile",
                                llm_factory=llm_factory, commit=COMMIT, depth=direct, mode="interactive")
     trace = got["trace"]
@@ -150,6 +151,7 @@ def ask_record(p: Prepared, question: str, sent: str, trace: dict) -> dict:
             "interpret": p.data.get("interpret"), "interpreter": p.data.get("interpreter"),
             "petrophys": library_identity(),
             **({"zones_source": p.data["zones_source"]} if p.data.get("zones") and p.data.get("zones_source") else {}),
+            **{k: "layer" for k in ("unit_words", "lithology_words") if getattr(p.view, k, "zone") == "layer"},
             **({"field_notes": {k: p.notes[k] for k in ("name", "sha256", "settings", "notes")}} if p.notes else {})}
 
 
@@ -164,15 +166,29 @@ def _interval_text(iv: dict) -> str:
     return f"{iv['top']:g}-{iv['base']:g} {iv['unit']} ({iv['samples']} samples; {iv['from']})"
 
 
-def _lithology_text(litho: dict) -> str:
+def _words(a: dict, key: str) -> Words:
+    """What an ask record's units (key "unit_words") or the runs of the lithology reading under them
+    ("lithology_words") are called: layers where the record says so, else zones."""
+    return LAYERS if a.get(key) == "layer" else ZONES
+
+
+def _own_lithology() -> str:
+    """The runs of the lithology reading as the user's well calls them (the layer_words switch at its own-well
+    setting; PETROHARNESS_SET overrides)."""
+    from petroharness import options
+    with options.own_well():
+        return "lithology layers" if options.get().layer_words else "lithology zones"
+
+
+def _lithology_text(litho: dict, W: Words = ZONES) -> str:
     if litho["source"] == "lithology log":
-        return f"zones from the lithology log {litho['curve']} ({litho['how']})"
+        return f"{W.many} from the lithology log {litho['curve']} ({litho['how']})"
     if litho["source"] == "mineral solver":
-        return (f"no lithology log: lithology zones from Petrophys's mineral solver ({litho['curve']}, "
+        return (f"no lithology log: lithology {W.many} from Petrophys's mineral solver ({litho['curve']}, "
                 f"{litho['domain']} domain, {litho['method'].replace('_', ' ')})")
     if litho["source"] == "shale-volume bands":
         lo, hi = litho["bands"]
-        return f"no lithology log: zones from shale-volume bands (VCL below {lo:g}, {lo:g}-{hi:g}, above {hi:g})"
+        return f"no lithology log: {W.many} from shale-volume bands (VCL below {lo:g}, {lo:g}-{hi:g}, above {hi:g})"
     return "no lithology log and no shale volume: the interval is not zoned by lithology"
 
 
@@ -215,9 +231,9 @@ def _answer_md(result: AskResult, las: Path) -> str:
             f"- **Interval:** {_interval_text(result.interval)}",
             *([f"- **Scope:** {', '.join(result.trace['scope']['used'])} (the stretches the question is about)"]
               if (result.trace.get("scope") or {}).get("used") else []),
-            *([f"- **Zones:** yours, from {a['zones_source']} ({len(a['zones'])}; the lithology zones are kept as L ids)"]
-              if a.get("zones_source") else []),
-            f"- **Lithology:** {_lithology_text(a['lithology'])}",
+            *([f"- **Zones:** yours, from {a['zones_source']} ({len(a['zones'])}; the lithology "
+                f"{_words(a, 'lithology_words').many} are kept as L ids)"] if a.get("zones_source") else []),
+            f"- **Lithology:** {_lithology_text(a['lithology'], _words(a, 'lithology_words'))}",
             f"- **Model:** {a['model']}",
             f"- **Skill library:** {_skills_text(a['skills'])}",
             f"- **Status:** {result.status}, {_route_text(result.trace)}", *_settings_lines(result.trace),
@@ -268,7 +284,7 @@ def interval_options(ap: argparse.ArgumentParser) -> None:
     where.add_argument("--formation", help="the formation's name (in the tops file; or a label for --top/--base)")
     where.add_argument("--tops", type=Path, help="a tops table (CSV): formation,top[,base][,depth_unit][,well]")
     ap.add_argument("--zones", type=Path, help="your zones (CSV, TSV or Excel): zone,top,bottom[,depth_unit][,well]; "
-                                               "they frame the answer in place of the lithology zones")
+                                               f"they frame the answer in place of the {_own_lithology()}")
     ap.add_argument("--zones-sheet", help="the Excel sheet of the zones (default: the first)")
     where.add_argument("--top", type=float, help="the interval's top depth (with --tops: the top of the row meant, "
                        "for a formation the tops file lists twice)")
@@ -385,7 +401,8 @@ def main(argv: list | None = None) -> int:
     a = result.trace["ask"]
     print(f"petroharness: {Path(a['las']).name}, {result.interval['name']}: {_interval_text(result.interval)}",
           file=sys.stderr)
-    print(f"  lithology: {_lithology_text(a['lithology'])}; {len(a['zones'])} zones", file=sys.stderr)
+    print(f"  lithology: {_lithology_text(a['lithology'], _words(a, 'lithology_words'))}; {len(a['zones'])} "
+          f"{_words(a, 'unit_words').many}", file=sys.stderr)
     print(f"  model: {a['model']}; status: {result.status}; {len(result.trace.get('steps') or [])} steps; skill library: "
           f"{_skills_text(a['skills'])}; settings: {a['settings']}", file=sys.stderr)
     if result.files:

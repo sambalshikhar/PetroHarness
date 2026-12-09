@@ -301,7 +301,7 @@ def test_a_curve_computed_again_in_the_same_question_is_not_served_stale(monkeyp
         text = f"SW_ALT mean {calculated['SW_ALT'][0]}" if name == "compare" else f"SW_ALT computed, m {args['m']}"
         return NS(rows=[], text=text, numbers=[])
     monkeypatch.setattr(Lg, "TOOLS", {"calculate": calculate, "compare": compare})
-    monkeypatch.setattr(Lg, "fit", lambda name, args: args)
+    monkeypatch.setattr(Lg, "fit", lambda name, args, *_: args)
     monkeypatch.setattr(Lg, "arguments", lambda raw, tool=None: dict(raw))
     monkeypatch.setattr(Lg, "door_args", lambda f, name, args: args)
     monkeypatch.setattr(Lg, "call", call)

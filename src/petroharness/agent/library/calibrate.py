@@ -14,6 +14,7 @@ import warnings
 import numpy as np
 
 from petroharness.agent import engine as E
+from petroharness.well.words import of as words_of
 from petroharness.agent.engine import Formation, Out, Result, ToolError
 from petroharness.agent.library import _curve, _full, _zone_mask, register, scratch_well
 
@@ -121,7 +122,7 @@ def _core_fit(f: Formation, w: str, curve: str | None, keep: np.ndarray) -> Resu
                       f"{row.v(res.bias)} (log - core), RMSE {row.v(res.rmse)}; line: log = {row.v(res.slope)} * core "
                       f"+ {row.v(res.intercept)}"), row))
     if not rows:
-        raise ToolError(f"no {CORE_CURVES[needs]} core plugs with {log_curve} values in these zones (at least 3 "
+        raise ToolError(f"no {CORE_CURVES[needs]} core plugs with {log_curve} values in these {words_of(f.view).many} (at least 3 "
                         f"needed): the {w} fit needs core {needs if needs != 'sw' else 'water saturation'} in the LAS")
     space = " in log10" if w == "permeability" else ""
     out.add(f"{log_curve} against core {used_core or needs}{space} (Petrophys {fn_name}: R2 of the core-log "
@@ -238,7 +239,7 @@ def _elastic(f: Formation, keep: np.ndarray) -> Result:
     out = Out(f)
     out.add(f"dynamic elastic properties by Petrophys elastic_properties from RHOB, {dn}"
             + (f" and {shear}" if dts is not None else " (no shear slowness: Vs, Poisson's ratio and the moduli need "
-               "DTS; calibrate shear predicts one)") + "; medians over the whole selection, the zones pooled and each zone:")
+               "DTS; calibrate shear predicts one)") + f"; medians over the whole selection, the {words_of(f.view).many} pooled and each {words_of(f.view).one}:")
     written = []
     for base, attr, unit, meaning in fields:
         x = np.asarray(getattr(p, attr), dtype=float)

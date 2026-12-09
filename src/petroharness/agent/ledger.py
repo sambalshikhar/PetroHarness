@@ -14,6 +14,7 @@ from typing import Optional
 import numpy as np
 
 from petroharness.agent.engine import CUT_GET, Formation, ToolError, max_chars
+from petroharness.well.words import by_prefix as unit_words, of as words_of
 from petroharness.agent.schemas import arguments, call, fit, known_args
 from petroharness.agent.toolset import TOOLS, TOOLSET
 
@@ -26,10 +27,11 @@ from petroharness.agent import numbers as N                                   # 
 # what a digest keeps, by priority: what the item is (its first line, each curve's label), what it adds up to, then
 # how it was made
 _P0 = re.compile(r"^[A-Z][A-Z0-9_]* (against|\[|=)")
-_P1 = re.compile(r"^(  classes \(|  whole interval[: (]|  every sample where |  by zone mean:|  zones whose means meet it|  zones pooled[:,]|  these zones pooled[:,]|"
-                 r"  all zones:|  zones asked:|  shallowest top|  highest zone by|  lowest zone by|  with depth|"
+# (a unit is a zone or, under the layer_words switch, a lithology layer: well.words)
+_P1 = re.compile(r"^(  classes \(|  whole interval[: (]|  every sample where |  by (?:zone|layer) mean:|  (?:zones|layers) whose means meet it|  (?:zones|layers) pooled[:,]|  these (?:zones|layers) pooled[:,]|"
+                 r"  all (?:zones|layers):|  (?:zones|layers) asked:|  shallowest top|  highest (?:zone|layer) by|  lowest (?:zone|layer) by|  with depth|"
                  # a selection's lines (agent.selection) and runs' intervals (reach well)
-                 r"  rows whose means meet it|  rows pooled[:,]|  these rows pooled[:,]|  by zone:|  by row:|"
+                 r"  rows whose means meet it|  rows pooled[:,]|  these rows pooled[:,]|  by (?:zone|layer):|  by row:|"
                  r"  .+ \(\d+ samples outside any row\))")
 _P2 = re.compile(r"^(Samples where|  method:|  basis:|  equation:|  inputs:|  curves:)")
 
@@ -70,21 +72,25 @@ def _word(w: str, text: str, parts: bool = False) -> bool:
     return re.search(rf"(?<![{edge}.])" + re.escape(w) + rf"(?![{edge}])", text, re.I) is not None
 
 
-def zones_in(text: str) -> set:
-    """The zones a text names: Zk tokens and ranges Za-Zb (every zone of the range)."""
+def zones_in(text: str, prefix: str = "Z") -> set:
+    """The units a text names: Zk tokens and ranges Za-Zb (every unit of the range); prefix: the units' letter (Z for
+    zones, L for lithology layers: well.words)."""
+    P = prefix
     out = set()
-    for a, b in re.findall(r"(?<![A-Za-z0-9_])Z(\d+)\s*(?:-|–|to)\s*Z(\d+)(?!\d)", text):
+    for a, b in re.findall(rf"(?<![A-Za-z0-9_]){P}(\d+)\s*(?:-|–|to)\s*{P}(\d+)(?!\d)", text):
         if 0 <= int(b) - int(a) < 1000:
-            out |= {f"Z{i}" for i in range(int(a), int(b) + 1)}
-    return out | {f"Z{int(n)}" for n in re.findall(r"(?<![A-Za-z0-9_])Z(\d+)(?![A-Za-z0-9_])", text)}
+            out |= {f"{P}{i}" for i in range(int(a), int(b) + 1)}
+    return out | {f"{P}{int(n)}" for n in re.findall(rf"(?<![A-Za-z0-9_]){P}(\d+)(?![A-Za-z0-9_])", text)}
 
 
-def _terms(find: str) -> tuple:
-    """find -> (zones, words): zone terms (Z3, z03, Z3-Z5) and the other terms, separated by , ; or | (alternatives)."""
+def _terms(find: str, prefix: str = "Z") -> tuple:
+    """find -> (units, words): unit terms (Z3, z03, Z3-Z5; L for lithology layers) and the other terms, separated by
+    , ; or | (alternatives)."""
+    P, p = prefix.upper(), prefix.lower()
     zs, words = set(), []
     for t in [t.strip() for t in re.split(r"[,;|]", str(find or "")) if t.strip()]:
-        if re.fullmatch(r"[Zz]\d+(?:\s*(?:-|–|to)\s*[Zz]\d+)?", t):
-            zs |= zones_in(t.upper())
+        if re.fullmatch(rf"[{P}{p}]\d+(?:\s*(?:-|–|to)\s*[{P}{p}]\d+)?", t):
+            zs |= zones_in(t.upper(), P)
         else:
             words.append(t)
     return zs, words
@@ -104,10 +110,20 @@ def _blocks(lines: list) -> list:
 _CLASS = re.compile(r"^(  [A-Z][A-Z0-9_]*(?: \([^)]*\))?: .*?; runs: )(.*)$")
 _THICKEST = re.compile(r"^thickest \d+ of \d+: ")                 # a long list cut to its thickest runs
 _EVERY = re.compile(r"\s*\.\.\. \(every run: condition ([^)]*)\)\s*$")   # a list cut, and the condition of every run
-_CELL = re.compile(r"^(?:(Z\d+)(?: \([^)]*\))? )?(-?\d+(?:\.\d+)?)(?:-(-?\d+(?:\.\d+)?))?(?: \([^)]*\))?$")
+_CELLS = {}
 
 
-def _class_runs(line: str, zs: set, zone_at=None) -> Optional[str]:
+def _cell(prefix: str = "Z") -> re.Pattern:
+    """A class run as a section lists it: "Z2 a-b", "Z2 (SAND) a-b", "between zones a-b" or "a-b" (the units' words:
+    well.words)."""
+    if prefix not in _CELLS:
+        W = unit_words(prefix)
+        _CELLS[prefix] = re.compile(rf"^(?:({prefix}\d+|{W.between})(?: \([^)]*\))? )?(-?\d+(?:\.\d+)?)"
+                                    r"(?:-(-?\d+(?:\.\d+)?))?(?: \([^)]*\))?$")
+    return _CELLS[prefix]
+
+
+def _class_runs(line: str, zs: set, zone_at=None, prefix: str = "Z") -> Optional[str]:
     """A section's class line restricted to zones: its head and only the runs in those zones. A run is "Z2 a-b" or
     "Z2 (SAND) a-b" (a class over several zones, with its zone's rock) or "a-b" (in one zone: zone_at(depth) names
     it), with its thickness where the list is its thickest runs. "none in Z3" only where the list is whole and every
@@ -121,7 +137,7 @@ def _class_runs(line: str, zs: set, zone_at=None) -> Optional[str]:
     cut = bool(every) or bool(_THICKEST.match(text))
     keep, unread = [], False
     for cell in [c.strip() for c in re.split(r"[,;]\s*", _THICKEST.sub("", _EVERY.sub("", text))) if c.strip()]:
-        hit = _CELL.match(cell)
+        hit = _cell(prefix).match(cell)
         zone = (hit.group(1) or (zone_at(float(hit.group(2))) if zone_at else None)) if hit else None
         if zone is None:
             unread = True
@@ -132,19 +148,20 @@ def _class_runs(line: str, zs: set, zone_at=None) -> Optional[str]:
     if keep:
         return m.group(1) + ", ".join(keep) + (f" (the list is cut: more may be in {where}{rest})" if cut else "")
     if cut or unread:
-        why = f"the list is cut{rest}" if cut else "the runs here do not name their zone"
+        W = unit_words(prefix)
+        why = f"the list is cut{rest}" if cut else f"the runs here do not name their {W.one}"
         return m.group(1) + f"not listed here for {where} ({why})"
     return m.group(1) + f"none in {where}"
 
 
-def get_lines(item: Item, find: str, parts: bool = False, zone_at=None) -> list:
+def get_lines(item: Item, find: str, parts: bool = False, zone_at=None, prefix: str = "Z") -> list:
     """Matching lines of one item, each block's head first for context (a curve's label above its zone rows). Zone
     terms are OR'd, word terms OR'd, the two kinds AND'd. A word naming a block's head selects its whole block; a class
     line asked by zone keeps only that zone's runs, or says it has none there. With parts (the model's get and find),
     a word that names nothing in the item whole matches whole parts of names between underscores (MOVEABLE:
     HIGH_MOVEABLE_HC), while one that does (LOW_SW) stays that name (not VERY_LOW_SW). zone_at: the zone of a depth,
     for a class's runs written without zone ids (_class_runs)."""
-    zs, words = _terms(find)
+    zs, words = _terms(find, prefix)
     if not zs and not words:
         return []
     lines = item.lines
@@ -161,12 +178,12 @@ def get_lines(item: Item, find: str, parts: bool = False, zone_at=None) -> list:
             if words and not whole and not named:
                 continue
             if zs:
-                cl = _class_runs(ln, zs, zone_at)
+                cl = _class_runs(ln, zs, zone_at, prefix)
                 if cl is not None:
                     if "none in" in cl and not named:
                         continue                                    # asked by zone only: a class absent there is left out
                     ln = cl
-                elif not (zones_in(ln) & zs):
+                elif not (zones_in(ln, prefix) & zs):
                     continue
             picked.append(ln)
         if picked:
@@ -181,19 +198,20 @@ def get_lines(item: Item, find: str, parts: bool = False, zone_at=None) -> list:
 
 
 MISS_NAMES = 15            # names a get that matched nothing lists
-def read_as(find: str) -> str:
-    """How a find was read, for a miss: its zone terms and its words."""
-    zs, words = _terms(find)
+def read_as(find: str, prefix: str = "Z") -> str:
+    """How a find was read, for a miss: its unit terms and its words."""
+    W = unit_words(prefix)
+    zs, said = _terms(find, prefix)
     zones = ", ".join(sorted(zs, key=lambda z: int(z[1:])))
-    return "read as " + "; ".join(x for x in (f"zones {zones}" if zones else "",
-                                             f"words {', '.join(repr(w) for w in words)}" if words else "") if x) \
-        + "; terms are separated by , ; or |, zones and words must both match, and a word matches a name or a part of one between underscores"
+    return "read as " + "; ".join(x for x in (f"{W.many} {zones}" if zones else "",
+                                             f"words {', '.join(repr(w) for w in said)}" if said else "") if x) \
+        + f"; terms are separated by , ; or |, {W.many} and words must both match, and a word matches a name or a part of one between underscores"
 
 
-def _names(item: Item) -> list:
+def _names(item: Item, prefix: str = "Z") -> list:
     """The names an item's lines hold: curves, classes and flags (capitals, digits and underscores), in order."""
     found = re.findall(r"(?<![A-Za-z0-9_.])[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*(?![A-Za-z0-9_])", "\n".join(item.lines))
-    return [n for n in dict.fromkeys(found) if len(n) > 1 and not re.fullmatch(r"Z\d+|E\d+|[A-Z]", n)]
+    return [n for n in dict.fromkeys(found) if len(n) > 1 and not re.fullmatch(rf"{prefix}\d+|E\d+|[A-Z]", n)]
 
 
 # --- numbers --------------------------------------------------------------------------------------------------------
@@ -379,7 +397,7 @@ class Ledger:
             shown = list(TOOLS)                                                            # the lookups the brief lists
             if name not in shown:
                 raise ToolError(f"no tool {name!r}; tools: {', '.join(shown)}")
-            args = fit(name, arguments(raw, name))
+            args = fit(name, arguments(raw, name), self.words.prefix)
             key = normalize(name, door_args(self.f, name, args))
             if key in self._keys:
                 return self._keys[key], False
@@ -428,7 +446,9 @@ class Ledger:
         """What an item opened before a re-zoning says of its zone ids ("" for any other item)."""
         if item.id not in self.then:
             return ""
-        return "; its zone ids: the zones as cut then" if short else ", and its zone ids name the zones as cut then"
+        W = self.words
+        return (f"; its {W.one} ids: the {W.many} as cut then" if short
+                else f", and its {W.one} ids name the {W.many} as cut then")
 
     def show(self, item: Item, new: bool = True) -> str:
         """The item whole: a call opened before shows its item again in full, never only a pointer to it."""
@@ -440,6 +460,11 @@ class Ledger:
             return (f"[{item.id}] (opened before {curve} was computed again in [{by}]: these are the earlier values; "
                     f"{item.call_text()}) {item.text}")
         return f"[{item.id}] {item.text}" if new else f"[{item.id}] (opened before: {item.call_text()}) {item.text}"
+
+    @property
+    def words(self):
+        """What the formation's units are called (well.words: zones, or lithology layers)."""
+        return words_of(getattr(self.f, "view", None))
 
     def zone_of(self, depth: float, item: Optional[Item] = None) -> Optional[str]:
         """The zone holding a depth of this formation, or 'between zones' (None with no formation). item: the zone as
@@ -478,7 +503,7 @@ class Ledger:
                 used += size
         if section:                                                # a section's reading is its
             for i, ln in enumerate(lines):                         # classes: thresholds and both views over the zones
-                if ln.startswith(("  thresholds", "    zones pooled: ")):   # first, then each class with its runs
+                if ln.startswith(("  thresholds", f"    {self.words.many} pooled: ")):   # first, then each class with its runs
                     take([i])
             for i, ln in enumerate(lines):
                 if _CLASS.match(ln):
@@ -486,7 +511,8 @@ class Ledger:
         labels = [i for i, ln in enumerate(lines) if _P0.match(ln)]
         for k, i in enumerate(labels):                             # each curve with its pooled value, curve by curve
             end = labels[k + 1] if k + 1 < len(labels) else len(lines)
-            pooled = next((j for j in range(i + 1, end) if lines[j].startswith(("  zones pooled", "  these zones pooled"))), None)
+            many = self.words.many
+            pooled = next((j for j in range(i + 1, end) if lines[j].startswith((f"  {many} pooled", f"  these {many} pooled"))), None)
             take([i] + ([pooled] if pooled is not None else []))
         for rule in (_P1, _P2):                                    # then what it adds up to, then how it was made
             for i, ln in enumerate(lines):
@@ -497,8 +523,9 @@ class Ledger:
                 take([i])
         keep = [short(lines[i]) for i in sorted(chosen)]
         left = len(lines) - len(keep)
-        zs = sorted(zones_in("\n".join(lines)), key=lambda z: int(z[1:]))
-        what = (f"a zone ({zs[0]}-{zs[-1]})" if zs else "") + (", " if zs else "") + "a curve, class, parameter or depth"
+        W = self.words
+        zs = sorted(zones_in("\n".join(lines), W.prefix), key=lambda z: int(z[1:]))
+        what = (f"a {W.one} ({zs[0]}-{zs[-1]})" if zs else "") + (", " if zs else "") + "a curve, class, parameter or depth"
         hint = f"  ({left} more lines: get {item.id} with find: {what})"
         mark = f"(before {self.before[item.id]}{self._then(item, True)}) " if item.id in self.before else ""
         out = "\n".join([f"[{item.id}] {mark}{keep[0]}"] + keep[1:] + [hint])
@@ -510,13 +537,14 @@ class Ledger:
         item = self.by_id(eid)
         if item is None:
             return f"{eid}: no such item; opened: {', '.join(e.id for e in self.items) or 'none'}"
-        zs, words = _terms(find)
+        P = self.words.prefix
+        zs, words = _terms(find, P)
         if not zs and not words:
             return self.show(item, False)
-        out = get_lines(item, find, parts=True, zone_at=lambda d: self.zone_of(d, item))
+        out = get_lines(item, find, parts=True, zone_at=lambda d: self.zone_of(d, item), prefix=P)
         if not out:
-            names = ", ".join(_names(item)[:MISS_NAMES])
-            return f"[{item.id}] nothing in {item.id} matches {find} ({read_as(find)})" + (f"; its names: {names}" if names else "")
+            names = ", ".join(_names(item, P)[:MISS_NAMES])
+            return f"[{item.id}] nothing in {item.id} matches {find} ({read_as(find, P)})" + (f"; its names: {names}" if names else "")
         mark = (f" (opened before {self.before[item.id]}: these values rest on the earlier settings{self._then(item)})"
                 if item.id in self.before else "")
         text = "\n".join([f"[{item.id}] {item.call_text()} (find: {find}){mark}"] + out)
@@ -524,15 +552,16 @@ class Ledger:
         if len(text) > cap:
             kept = text[:cap].rsplit("\n", 1)[0]
             out = out[:max(0, kept.count("\n"))]               # the lines the cut text still shows
-            text = kept + f"\n... ({len(text) - cap} more characters: narrow find with a zone or a word)"
+            text = kept + f"\n... ({len(text) - cap} more characters: narrow find with a {self.words.one} or a word)"
         self._fetched[item.id] = list(out)                    # what this get showed, as data
         return text
 
     def find(self, find: str) -> str:
         """get over every item: which items match, first; then each item's lines while they fit; then the ones left."""
-        ids = [e.id for e in self.items if get_lines(e, find, parts=True, zone_at=lambda d, e=e: self.zone_of(d, e))]
+        P = self.words.prefix
+        ids = [e.id for e in self.items if get_lines(e, find, parts=True, zone_at=lambda d, e=e: self.zone_of(d, e), prefix=P)]
         if not ids:
-            return f"no opened item matches {find} ({read_as(find)})"
+            return f"no opened item matches {find} ({read_as(find, P)})"
         out, left = [f"{find} is in {', '.join(ids)}"], []
         used = len(out[0]) + len(out[0]) + 60                       # the ids line, and room to name those left out
         for eid in ids:

@@ -10,6 +10,8 @@ import re
 import numpy as np
 
 from petroharness.profile import profile
+from petroharness.agent.prompts import _words
+from petroharness.well.words import of as words_of, say
 from petroharness.agent.checks import availability_issues, data_denials, number_provenance
 from petroharness.agent.compose import strip_citations
 
@@ -22,16 +24,21 @@ from petroharness.agent.state import own_items
 
 LINES_CHARS = 9000
 
-_NAMES = re.compile(r"(?<![A-Za-z0-9_])(Z\d+(?:\s*[-–]\s*Z\d+)?|[A-Z][A-Z0-9]*_[A-Z0-9_]+|[A-Z]{2,}[A-Z0-9]*)(?![A-Za-z0-9_])")
+def _names(prefix: str = "Z") -> re.Pattern:
+    """Unit ids and ranges (Z3, Z1-Z4; L for lithology layers: well.words) and names (curves, classes, flags)."""
+    P = prefix
+    return re.compile(rf"(?<![A-Za-z0-9_])({P}\d+(?:\s*[-–]\s*{P}\d+)?|[A-Z][A-Z0-9]*_[A-Z0-9_]+|[A-Z]{{2,}}[A-Z0-9]*)(?![A-Za-z0-9_])")
 
 
-def claim_names(text: str) -> tuple:
+def claim_names(text: str, prefix: str = "Z") -> tuple:
+    """(the units a claim names, every unit of a range; the other names it holds)."""
+    P = prefix
     zones, words = [], []
-    for n in _NAMES.findall(text or ""):
-        m = re.fullmatch(r"Z(\d+)\s*[-–]\s*Z(\d+)", n)
+    for n in _names(P).findall(text or ""):
+        m = re.fullmatch(rf"{P}(\d+)\s*[-–]\s*{P}(\d+)", n)
         if m and 0 <= int(m.group(2)) - int(m.group(1)) < 60:
-            zones += [f"Z{i}" for i in range(int(m.group(1)), int(m.group(2)) + 1)]
-        elif re.fullmatch(r"Z\d+", n):
+            zones += [f"{P}{i}" for i in range(int(m.group(1)), int(m.group(2)) + 1)]
+        elif re.fullmatch(rf"{P}\d+", n):
             zones.append(n)
         elif n not in ("MAP", "AND", "OR", "NOT", "NO", "HC", "API", "MD", "TVD"):
             words.append(n)
@@ -76,13 +83,15 @@ def cited_lines(claims: Claims, budget: int = LINES_CHARS, only=None) -> str:
     items = claims.items
     for c in sorted((c for c in claims.claims.values() if c.grade != "hypothesis" and (only is None or c.id in only)),
                     key=lambda c: (c.point, c.id)):
-        zones, words = claim_names(f"{c.text} {c.weak}")
+        P = words_of(getattr(getattr(getattr(claims, "ledger", None), "f", None), "view", None)).prefix
+        zones, words = claim_names(f"{c.text} {c.weak}", P)
         for eid in c.ev:
             e = items.get(eid)
             if e is None or not (zones or words):
                 continue
             q = ", ".join(words + zones) if words else ", ".join(zones)
-            lines = [ln for ln in get_lines(e, q, zone_at=lambda d, e=e: claims.ledger.zone_of(d, e)) if (eid, ln) not in seen]
+            lines = [ln for ln in get_lines(e, q, zone_at=lambda d, e=e: claims.ledger.zone_of(d, e), prefix=P)
+                     if (eid, ln) not in seen]
             if not lines:
                 continue
             block = f"[{eid}] {e.call_text()} (for {c.id})\n" + "\n".join(lines)
@@ -291,7 +300,7 @@ def zone_table(s, claims: Claims, wide: bool = False, style: str = "by_curve") -
                     and not set(same_as(f, c)) & set(core):
                 core.append(c)
         keep = list(dict.fromkeys(core[:6] + [c for c in named if not set(same_as(f, c)) & set(core[:6])]))[:most]
-    out = [f"| Zone | Lithology | Depth ({u}) | Curve | n | Min | Median | Mean | Max |", "|---|---|---|---|---|---|---|---|---|"]
+    out = [f"| {_words(s).One} | Lithology | Depth ({u}) | Curve | n | Min | Median | Mean | Max |", "|---|---|---|---|---|---|---|---|---|"]
     for z in zs:
         lith = "no lithology data" if z.lithology.upper() == "NO_LITHOLOGY_DATA" else z.lithology.title()
         for c in keep:
@@ -492,14 +501,14 @@ def prompt(s, fmt: str = "profile", brief: bool = False) -> tuple:
         if getattr(s, "depth", "") == "direct":   # the look steps' results may not state it: the writer may hand over
             system += "\n" + C.text("C9", "brief_direct")
         system += ("\n" + C.text("C9", "scope_rule")) if stretch else ""
-        return system, user, table, shape
+        return say(system, _words(s)), user, table, shape
     system = C.prompt("C9", "write")
     system += f"\n9. {TABLE_RULE}" if table else ""     # the zone table once, as the writer's
     system += "\n" + C.text("C9", "points_rule")
     if later:
         system += "\n" + C.text("C9", "later_rule").strip()
     system += ("\n" + C.text("C9", "scope_rule")) if stretch else ""
-    return system, user, table, shape
+    return say(system, _words(s)), user, table, shape
 
 
 def question_stretch(s) -> str:

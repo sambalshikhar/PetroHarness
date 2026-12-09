@@ -9,18 +9,20 @@ from typing import Any, Optional
 import numpy as np
 
 from petroharness.well.derived import DerivedCurves
-from petroharness.record.analyzers import _ANALYZERS, label_runs, zone_results
+from petroharness.record.analyzers import _ANALYZERS, between_rows, label_runs, whole_results, zone_results
 from petroharness.record.catalog import Evidence
 from petroharness.well.view import FormationView, fmt, fmt_depth, sig
+from petroharness.well.words import of as words_of
 
 # --- store and index ---------------------------------------------------------------------------------------------
 
 @dataclass
 class Run:
-    zone: str
+    zone: str                 # the zone's id; "between zones" for a run outside every zone (every_sample; well.words)
     top: float
     base: float
-    thickness: float          # the zone's thickness x the share of its samples inside the listed interval
+    thickness: float          # the zone's thickness x the share of its samples inside the listed interval (a run
+    #                           between zones: its samples x the sampling step)
 
     def depths(self) -> str:
         return fmt_depth(self.top) if round(self.top, 1) == round(self.base, 1) else f"{fmt_depth(self.top)}-{fmt_depth(self.base)}"
@@ -95,10 +97,44 @@ def analyzer_sections(view: FormationView) -> tuple[dict[str, Section], DerivedC
                 fields = [(k, v) for k, v in meta.items() if not isinstance(v, (list, dict)) and v not in (None, "")]
                 if fields:
                     sec.values.append((z.zone_id, fields))
+        _between(view, family, sections, derived, full, rows)
     for sec in sections.values():
         for runs in sec.classes.values():
             runs.sort(key=lambda r: r.top)
     return sections, derived
+
+
+class _Part:
+    """A derived curve's values on some of its run's samples (DerivedCurves.add reads data, unit and description)."""
+
+    def __init__(self, curve, idx: np.ndarray):
+        self.data = np.asarray(curve.data, dtype=float)[idx]
+        self.unit, self.description = getattr(curve, "unit", ""), getattr(curve, "description", "")
+        self.basis, self.metadata = getattr(curve, "basis", None), getattr(curve, "metadata", None)
+
+
+def _between(view: FormationView, family: str, sections: dict, derived: DerivedCurves, full, rows: np.ndarray) -> None:
+    """Under the every_sample switch: the samples outside every zone, classified by the family's run over the whole
+    interval (analyzers.whole_results), as runs between zones in each section that has classes, and its derived curves
+    there. Runs never join across a zone (flag_runs: not across a depth gap)."""
+    result = whole_results(view, family)
+    if result is None:
+        return
+    idx = between_rows(view)
+    derived.add(full, rows[idx], {name: _Part(c, idx) for name, c in result.derived_curves.items()
+                                  if np.size(getattr(c, "data", ())) == view.depth.size})
+    d, bd, step = view.depth, view.depth[idx], view.step
+    for name, section in result.sections.items():
+        sec = sections.get(f"{family}.{name}")
+        labs = np.asarray(section.raw_labels, dtype=object)
+        if sec is None or labs.size != d.size:
+            continue
+        outside = np.full(d.size, None, dtype=object)       # over the whole interval, so a zone's samples part two
+        outside[idx] = labs[idx]                             # gaps (the gaps' depths alone hide the sampling step)
+        for label, runs in label_runs(d, outside).items():
+            for a, b in runs:
+                n = int(((bd >= a) & (bd <= b)).sum())
+                sec.classes.setdefault(label, []).append(Run(words_of(view).between, a, b, n * step))
 
 
 def _total(runs: list[Run]) -> float:
@@ -107,24 +143,42 @@ def _total(runs: list[Run]) -> float:
 
 # --- render ---------------------------------------------------------------------------------------------------------
 
+def _between_samples(view: FormationView, runs: list[Run]) -> int:
+    """The samples outside every zone that runs between zones hold."""
+    bd = view.depth[between_rows(view)]
+    return int(sum(((bd >= r.top) & (bd <= r.base)).sum() for r in runs))
+
+
 def _class_line(store: Store, label: str, runs: list[Run], keep: Optional[int]) -> str:
     """One class: run count, total and share of the zoned thickness, largest run, then its runs zone by zone as listed
-    (at most `keep` per zone, the thickest, in depth order; keep=0: per-zone totals only)."""
+    (at most `keep` per zone, the thickest, in depth order; keep=0: per-zone totals only). Runs between zones (the
+    every_sample switch) are counted apart, as samples of those outside the zones, and listed last."""
     view = store.view
+    W = words_of(view)
+    BETWEEN = W.between
+    between = [r for r in runs if r.zone == BETWEEN]
+    runs = [r for r in runs if r.zone != BETWEEN]
     total = _total(runs)
-    big = max(runs, key=lambda r: r.thickness)
     share = 100 * total / view.zoned_thickness if view.zoned_thickness > 0 else 0.0
-    head = (f"{label} ({len(runs)} intervals, {fmt(sig(total, 3))} {view.depth_unit}, {fmt(sig(share, 3))}% of the zoned thickness; "
-            f"largest {big.depths()} {view.depth_unit} in {big.zone}" + ("; background class" if label in store.background else "") + ")")
+    big = max(runs, key=lambda r: r.thickness) if runs else None
+    out = ""
+    if between:                                          # (no parentheses: the record's class reader ends the head at one)
+        n, k = int(between_rows(view).size), _between_samples(view, between)
+        out = f"; {BETWEEN}: {k} of the {n} samples outside the {W.many}, {fmt(sig(100 * k / n, 3))}%"
+    head = (f"{label} ({len(runs)} intervals, {fmt(sig(total, 3))} {view.depth_unit}, {fmt(sig(share, 3))}% of the {W.zoned} thickness; "
+            + (f"largest {big.depths()} {view.depth_unit} in {big.zone}" if big is not None else f"none in the {W.many}")
+            + ("; background class" if label in store.background else "") + out + ")")
     parts = []
-    for zid in store.zone_ids(runs):
-        zr = [r for r in runs if r.zone == zid]
+    for zid in store.zone_ids(runs + between):
+        zr = [r for r in runs + between if r.zone == zid]
         if keep == 0:
-            parts.append(f"{zid} {len(zr)} intervals {fmt(sig(_total(zr), 3))} {view.depth_unit}")
+            parts.append(f"{zid} {len(zr)} intervals " + (f"{_between_samples(view, zr)} samples" if zid == BETWEEN
+                                                          else f"{fmt(sig(_total(zr), 3))} {view.depth_unit}"))
             continue
         shown = zr if keep is None or len(zr) <= keep else sorted(sorted(zr, key=lambda r: -r.thickness)[:keep], key=lambda r: r.top)
         more = [r for r in zr if r not in shown]
-        tail = f" (+{len(more)} thinner, {fmt(sig(_total(more), 3))} {view.depth_unit})" if more else ""
+        size = f"{_between_samples(view, more)} samples" if zid == BETWEEN else f"{fmt(sig(_total(more), 3))} {view.depth_unit}"
+        tail = f" (+{len(more)} thinner, {size})" if more else ""
         parts.append(f"{zid} " + ", ".join(r.depths() for r in shown) + tail)
     return head + ": " + "; ".join(parts)
 
@@ -148,11 +202,12 @@ def basis_line(view: FormationView, basis: dict, derived: frozenset = frozenset(
     none = [z.zone_id for z in view.zones if z.zone_id not in has and fed(z)]     # computed again from the inputs
     zoned = x[view.zoned]
     share = 100 * float(np.isfinite(zoned).mean()) if zoned.size else 0.0
-    text = f"basis: the {c} curve has values in {fmt(sig(share, 3))}% of the zoned samples"
+    W = words_of(view)
+    text = f"basis: the {c} curve has values in {fmt(sig(share, 3))}% of the {W.zoned} samples"
     if none:
-        which = ", ".join(none) if len(none) <= 6 else (f"{len(none)} of {len(view.zones)} zones" +
+        which = ", ".join(none) if len(none) <= 6 else (f"{len(none)} of {len(view.zones)} {W.many}" +
                                                        (f" (all but {', '.join(has)})" if len(has) <= 6 else ""))
-        text += f"; {'zone' if len(none) == 1 else 'zones'} {which} {'has' if len(none) == 1 else 'have'} none: {basis['none']}"
+        text += f"; {W.one if len(none) == 1 else W.many} {which} {'has' if len(none) == 1 else 'have'} none: {basis['none']}"
     if share < 100 and any(not np.isfinite(view.zone_values(view.zone(z), c)).all() for z in has):
         text += f"; elsewhere a sample without {c} reads as {basis['missing']}"
     return text

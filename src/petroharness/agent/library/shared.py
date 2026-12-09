@@ -11,6 +11,7 @@ from functools import lru_cache
 from typing import Optional
 import numpy as np
 from petroharness.agent import engine as E
+from petroharness.well.words import of as words_of
 from petroharness.agent.engine import Formation, Out, ToolError
 from petroharness.agent.map import num
 from petroharness.agent.inventory import Curve
@@ -435,14 +436,14 @@ def _effect(out: Out, f: Formation, c: str, a: np.ndarray, b: Optional[np.ndarra
             parts.append(f"{z.zone_id} {z_out.v(bz)} -> {z_out.v(az)} ({_signed(z_out, az - bz)})")
             rows.append((z.zone_id, bz, az, az - bz))
     if 1 < len(parts) <= 40:
-        out.add(f"    each zone ({what}, {basis} -> changed): " + "; ".join(parts), z_out)
+        out.add(f"    each {words_of(f.view).one} ({what}, {basis} -> changed): " + "; ".join(parts), z_out)
     if len(rows) > 1:                  # the zones' range on each side and of the change, each end with its zone: read
         r_out = out.child()            #   off the pairs, a range took one side's end and the other's
 
         def span(k: int) -> str:
             lo, hi = min(rows, key=lambda r: r[k]), max(rows, key=lambda r: r[k])
             return f"{r_out.v(lo[k])} ({lo[0]}) to {r_out.v(hi[k])} ({hi[0]})"
-        out.add(f"    the zones' range ({what}): {basis} {span(1)}; changed {span(2)}; change {span(3)}", r_out)
+        out.add(f"    the {words_of(f.view).many}' range ({what}): {basis} {span(1)}; changed {span(2)}; change {span(3)}", r_out)
 
 
 def _signed(out: Out, x: float) -> str:

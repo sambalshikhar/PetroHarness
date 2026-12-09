@@ -1112,11 +1112,11 @@ read as the checker reads (`checks.number_provenance`). `project` calls it with 
 ```
 
 Both Brent answers reach the cap of 300 numbers. In the mini set's `set.json` (`turns.<NN>.shows`), question 3 ("What
-water resistivity did the saturation use?", a first look that opened `E15` and one look step that asked for nothing
-more) links ten numbers:
+water resistivity did the saturation use?", a first look that opened `E29` and a look step that asked for no lookup)
+links ten numbers:
 
 ```json
-"shows": {"0.0700": ["E1"], "0.07099": ["E15"], "0.07295": ["E15"], "0.0624": ["E1", "E3", "E15"], "...": "..."}
+"shows": {"0.0700": ["E1", "E7", "E15"], "0.07099": ["E29"], "0.07295": ["E29"], "0.0719": ["E29"], "...": "..."}
 ```
 
 <details>
@@ -1235,11 +1235,12 @@ Defined in `evidence/report.py`, `markdown` unless noted.
 
 `tape.record(llm, path)` wraps the client's `chat.completions.create` and appends one JSON line per call: the request
 as sent and the reply as received, so a question replays without a model server. The mini set
-(`tests/gate/mini/brent/turns/`) keeps one per question: question 1's, read as direct, has 5 lines (READ, two look
-steps, the short answer, then `n` 0 again for the figure choice); question 2's, an investigation, has 16 (`n` 0 to 14:
-READ, eight steps, the settle step, the answer and two repair rounds, each a patch request and then the whole answer
-again; then the figure choice); question 3's, read as direct, has 4 (READ, one look step, the short answer, the figure
-choice). Question 1's first line, cut:
+(`tests/gate/mini/brent/turns/`) keeps one per question: question 1's, an investigation, has 11 lines (`n` 0 to 9:
+READ, step 1, the request for the points step 1 left out, four more steps, the settle step, the syntax fix of its
+reply and the answer; then `n` 0 again for the figure choice); question 2's, an investigation, has 12 (`n` 0 to 10:
+READ, eight steps, the settle step and the answer; then the figure choice); question 3's, read as direct, has 4
+(READ, one look step, the short answer, the figure choice).
+Question 1's first line, cut:
 
 ```json
 {"n": 0,
@@ -1247,7 +1248,7 @@ choice). Question 1's first line, cut:
              "max_tokens": 32768, "temperature": 1.0, "extra_body": {"chat_template_kwargs": {"reasoning_effort": "high"}},
              "top_p": 0.95, "response_format": {"type": "json_schema", "json_schema": {"name": "read", "...": "..."}}},
  "reply": {"content": "{\"topics\": [\"porosity\", ...], ...}", "tool_calls": [], "finish_reason": "stop", "reasoning": "...",
-           "usage": {"prompt_tokens": 16548, "completion_tokens": 956, "total_tokens": 17504}}}
+           "usage": {"prompt_tokens": 16686, "completion_tokens": 2656, "total_tokens": 19342}}}
 ```
 
 <details>

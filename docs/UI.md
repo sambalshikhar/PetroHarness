@@ -286,8 +286,8 @@ as its last row. A run that ends while you follow it moves down to the answer; a
 
 1. **How it got here:** the steps, each a card that opens to what it did and what it learned, the well's card first
    ([below](#the-card-of-the-well)). Each part of a card, explained: [Read the work](TRACE.md).
-2. **The answer**, shown once and whole. Its opening answers the question; each further part of the question has its
-   own part, under a heading that says what it shows, with the numbers and intervals it rests on and what limits it.
+2. **The answer**, shown once and whole. Its opening answers the question; then each thing the question asks has its
+   own part, headed in plain words by what it asks, with the numbers and intervals it rests on and what limits it.
    Above it: the checker's outcome (every number traced to a computed result, or not) and *Copy*. Under it: the
    findings it rests on, by confidence, and the results computed. Click a number to see every computed result that
    shows it, or a zone to find it on the logs. The questions of the conversation are listed above the run. When the

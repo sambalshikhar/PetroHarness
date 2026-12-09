@@ -14,6 +14,7 @@ _ONLY_WHEN = re.compile(r"only when (?:both )?([A-Z0-9_ ,]+?(?: and [A-Z0-9_]+)?
 
 
 from petroharness.record.card import mineral_fact  # noqa: F401,E402  (the card builds every fact; kept for callers)
+from petroharness.well.words import of as words_of
 
 
 def _facts(view, curves: dict) -> list:
@@ -41,10 +42,11 @@ def _bad_hole_note(view) -> str:
     if not shares:
         return ""
     big = sorted([s for s in shares if s[1] >= BAD_HOLE_SHOWN], key=lambda s: -s[1])
+    W = words_of(view)
     if not big:
-        return f"Bad hole (BAD_HOLE > 0.5): under {BAD_HOLE_SHOWN:g}% of the samples in every zone"
-    named = ", ".join(f"{z} {s:g}%" for z, s in big[:8]) + (f" (and {len(big) - 8} more zones)" if len(big) > 8 else "")
-    return (f"Bad hole (BAD_HOLE > 0.5): {named} of the zone's samples; there the pad tools read mud "
+        return f"Bad hole (BAD_HOLE > 0.5): under {BAD_HOLE_SHOWN:g}% of the samples in every {W.one}"
+    named = ", ".join(f"{z} {s:g}%" for z, s in big[:8]) + (f" (and {len(big) - 8} more {W.many})" if len(big) > 8 else "")
+    return (f"Bad hole (BAD_HOLE > 0.5): {named} of the {W.one}'s samples; there the pad tools read mud "
             "(RHOB low, density porosity high; NPHI, PEF affected)")
 
 

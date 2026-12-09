@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from petroharness.agent.prompts import _reach, brief
+from petroharness.agent.prompts import _reach, _words, brief
+from petroharness.well.words import say
 from petroharness.agent.replies import parse
 
 if TYPE_CHECKING:
@@ -99,9 +100,9 @@ def settle(llm: LLM, s: Session, usage: Usage, max_tokens: int, trace: dict) -> 
             + (f"\n{s.earlier}\n" if s.earlier else "")
             + f"\nTHE MAP\n{s.map}\n\nYOUR POINTS:\n{pts}\n\nYOUR ANSWER:\n{s.claims.render()}\n\n"
             f"ALL RESULTS:\n{opened_results(s, items=s.read_items())}\n\n" + book
-            + f"{SETTLE}" + SETTLE_WEAKNESSES + "\n- " + ASPECTS_RULE)
+            + say(f"{SETTLE}" + SETTLE_WEAKNESSES + "\n- " + ASPECTS_RULE, _words(s)))
     rec = {"claims_before": len(s.claims.claims), "issues_before": s.claims.done_issues(), "bookkeeping": book}
-    text = llm.chat("settle", [{"role": "system", "content": brief(s.library, _reach(s))}, {"role": "user", "content": user}],
+    text = llm.chat("settle", [{"role": "system", "content": brief(s.library, _reach(s), _words(s))}, {"role": "user", "content": user}],
                     usage, max_tokens)
     rec["reply"] = (text or "")[:6000]
     rec["prompt_chars"] = len(user)

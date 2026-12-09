@@ -7,6 +7,7 @@ from __future__ import annotations
 import numpy as np
 
 from petroharness.agent import engine as E
+from petroharness.well.words import of as words_of
 from petroharness.well import summary as S
 from petroharness.agent.engine import Formation, Out, Result, ToolError
 from petroharness.agent.library import _method, register, scratch_well
@@ -73,7 +74,8 @@ def _per_zone(row: Out, items: list, pct: bool = False, keep_zero: bool = True) 
     pool = items if keep_zero else [(z, v) for z, v in items if v > 0]
     shown = sorted(pool, key=lambda x: -x[1])[:MANY]
     rest = len(items) - len(shown)
-    tail = f" ({rest} other zones {'lower' if keep_zero or len(pool) > len(shown) else 'at 0'})" if rest else ""
+    many = words_of(getattr(getattr(row, "f", None), "view", None)).many
+    tail = f" ({rest} other {many} {'lower' if keep_zero or len(pool) > len(shown) else 'at 0'})" if rest else ""
     return ("; ".join(f"{z} {fmt(v)}" for z, v in shown) or "none above 0") + tail
 
 
@@ -216,7 +218,7 @@ def _flow_units(f: Formation, method: str | None, k: int | None, picked, idx) ->
             if n_z:
                 items.append((z.zone_id, 100 * float(np.sum(zl == u)) / n_z))
         out.add(f"  unit {u}: mean FZI {r.v(float(res.fzi_unit_mean[u - 1]))} (geometric), {r.i(int(res.counts[u - 1]))} "
-                f"samples; share of each zone's samples: " + _per_zone(r, items, pct=True), r)
+                f"samples; share of each {words_of(f.view).one}'s samples: " + _per_zone(r, items, pct=True), r)
     if len(res.fzi_boundaries):
         r = out.child()
         out.add("  FZI boundaries between units: " + ", ".join(r.v(float(b)) for b in res.fzi_boundaries), r)
@@ -256,7 +258,7 @@ def _electrofacies(f: Formation, k: int | None, curves, picked, idx) -> Result:
             n_z = int(np.sum(np.isfinite(zl)))
             if n_z:
                 items.append((z.zone_id, 100 * float(np.sum(zl == c)) / n_z))
-        out.add(f"  class {c}: {r.i(int(np.sum(vals[idx] == c)))} samples; share of each zone's samples: "
+        out.add(f"  class {c}: {r.i(int(np.sum(vals[idx] == c)))} samples; share of each {words_of(f.view).one}'s samples: "
                 + _per_zone(r, items, pct=True), r)
     out.add(f"  written: {name} (a class curve of this question; stats with where \"{name} == 1\" describes a class)")
     return out.result()

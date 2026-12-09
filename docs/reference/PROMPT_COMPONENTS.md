@@ -348,7 +348,7 @@ Only the first 6 actions ran (2 left out): one focus, at most 6 actions a step.
 |---|---|---|---|---|
 | `write` | `write.md` | | the writer's role and reporting rules 1 to 8 | `writer.prompt` |
 | `table_rule` | `table_rule.md` | | rule 9 when a zone table is inserted: write `{{ZONE_TABLE}}` on its own line | `writer.prompt` |
-| `points_rule` | `points_rule.md` | | rule 10: one part per point, headed in the reader's words, no point numbers | `writer.prompt` |
+| `points_rule` | `points_rule.md` | | rule 10: one part per point, point 1 too, headed by the point in the reader's words, no point numbers | `writer.prompt` |
 | `later_rule` | `later_rule.md` | | rule 11 for a later question of a conversation | `writer.prompt` |
 | `reply_brief` | `reply_brief.md` | | the short answer's role and rules 1 to 5 | `writer.prompt` (brief) |
 | `brief_later` | `brief_later.md` | | rule 6 of a short answer to a later question | `writer.prompt` (brief) |
@@ -498,14 +498,15 @@ A direct question's step: one call that states the results are open, or names at
 
 A recorded look step: the public mini set's third question, "What water resistivity did the saturation use?", read
 as direct (`tests/gate/mini/brent/turns/03.tape.jsonl.gz`, line `n` 1, the first look step). After the head
-(`QUESTION:`, `EARLIER IN THIS SESSION (`, `THE MAP`, `DIRECTION`; 32,836 of its 42,079 characters):
+(`QUESTION:`, `EARLIER IN THIS SESSION (`, `THE MAP`, `DIRECTION`; 34,575 of its 42,675 characters). The well is the user's
+own, so the units are lithology layers (`layer_words`):
 
 ```text
-YOUR TOPICS: water_saturation, data_quality, statistics_data_analysis
+YOUR TOPICS: water_saturation
 
-FIRST LOOK (each zone's key curves for the topics you chose: water_saturation, data_quality, statistics_data_analysis; opened for you):
-[E15] Each zone, every curve (its mean; a flag: the share set; class codes: each class's share):
-  Z1: SW mean 0.7787; RDEP mean 5.2172; RW mean 0.0729; ...
+FIRST LOOK (each layer's key curves for the topics you chose: water_saturation; opened for you):
+[E29] Each layer, every curve (its mean; a flag: the share set; class codes: each class's share):
+  L1: SW mean 0.7787; RDEP mean 5.2172; RW mean 0.0729; ...
 
 You read this question as direct: it asks for something one or two results state as they are. ...
 - If the results opened above already state what is asked, reply {"done": true}.

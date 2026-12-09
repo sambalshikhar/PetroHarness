@@ -85,7 +85,9 @@ def made(view) -> dict:
     workflow with the settings given, a context profile, an interpreter or an engine) and the steps its workflow ran;
     where the lithology came from (the LAS's own lithology log; Petrophys's mineral solver, with its step record:
     method, domain, input curves, decisions, samples solved; or shale-volume bands, with the shale-volume step's
-    method); and the zone rule (layout, minimum thickness in the reporting unit, the user's zones)."""
+    method); and the zone rule (layout, minimum thickness in the reporting unit, the user's zones; under the
+    layer_words switch "words": "layer" where the units are lithology layers, and "lithology_words": "layer" for
+    what the runs of the lithology reading are called, also under the user's zones)."""
     prep = view.prep
     adj = prep.policy_adjustments or {}
     opts = adj.get("interpret") or {}
@@ -109,7 +111,9 @@ def made(view) -> dict:
         lith = {"source": "none"}
     zones = view.policy.get("zones") or {}
     rule = {"layout": view.zone_layout, "user": bool(view.user_zones), "file": view.zones_source,
-            "min_thickness": _round(float(zones.get("min_thickness_m", 0.0)) / (view.m_per_unit or 1.0))}
+            "min_thickness": _round(float(zones.get("min_thickness_m", 0.0)) / (view.m_per_unit or 1.0)),
+            **({"words": "layer"} if getattr(view, "unit_words", "zone") == "layer" else {}),
+            **({"lithology_words": "layer"} if getattr(view, "lithology_words", "zone") == "layer" else {})}
     return {"run": run, "steps": steps, "lithology": lith, "zone_rule": rule}
 
 

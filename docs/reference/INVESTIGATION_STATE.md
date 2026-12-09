@@ -803,7 +803,7 @@ What `first_look` returns to start step 1:
 - A direct question's look steps do not take this rule: they end on `{"done": true}`, on a step that asks for no lookup,
   or after `DIRECT_STEPS` (2) steps. In the public mini set on 30/6-5 Brent (`tests/gate/mini/brent`), the third
   question, "What water resistivity did the saturation use?", was read as direct (`"depth": "direct"`): after the
-  first look (`E15`), its one look step asked for no lookup, and the short answer was written from what was open.
+  first look (`E29`), its one look step asked for no lookup and said done.
 
 </details>
 
@@ -1016,7 +1016,8 @@ How each call's user message is assembled; the system message is `prompts.brief(
 | `settle` | once | `QUESTION:`, absent note, earlier questions, `THE MAP`, `YOUR POINTS:`, `YOUR ANSWER:`, `ALL RESULTS:`, `BOOKKEEPING (...)` lists, C5 `settle`, C10 `settle_weaknesses`, `- ` and C9 `aspects_rule` | `settle.settle` |
 
 - The first look's header reads `FIRST LOOK (each zone's key curves for the topics you chose: <topics>; opened for
-  you):`, or `FIRST LOOK (each zone's key curves, opened for you):` with no topics.
+  you):`, or `FIRST LOOK (each zone's key curves, opened for you):` with no topics ("each layer's" where the units are
+  lithology layers: `layer_words`).
 - OPENED (`Session.opened`) is the listing of every item, then digests newest first, skipping the ids NEW shows
   whole, and stopping at the first digest that does not fit in `OPENED_CHARS`. Before anything is opened it reads
   `(nothing yet)`.

@@ -7,6 +7,7 @@ from petroharness.agent.map import num
 from petroharness.well import summary as S
 from petroharness.agent.engine.base import Formation, Result, max_chars
 from petroharness.agent.engine.curves import zone_name
+from petroharness.well.words import ZONES, is_id, of as words_of
 
 
 # --- writing --------------------------------------------------------------------------------------------------------
@@ -88,10 +89,12 @@ class Out:
     def numbers(self) -> list:
         return [x for _, ns in self.rows for x in ns]
 
-    def fit(self, rows: list, budget: int = None, what: str = "zones", label: str = "") -> None:
+    def fit(self, rows: list, budget: int = None, what: str = None, label: str = "") -> None:
         """Add rows (id, line, its Out or numbers): shown while the shown text stays within budget, the rest held in
-        the result (named at the end of the text, with the find that fetches them)."""
+        the result (named at the end of the text, with the find that fetches them). what: what the rows are (the
+        formation's units by default: zones, or lithology layers)."""
         budget = max_chars() if budget is None else budget
+        what = what or words_of(getattr(self.f, "view", None)).many
         used, over = self.shown_chars, False
         for rid, ln, child in rows:
             over = over or used + len(ln) + 1 > budget - 260         # room for the cut line
@@ -114,7 +117,8 @@ class Out:
             else:
                 used += len(ln) + 1
         while True:                                               # the cut line fits too
-            note = cut_note([(ln, h) for (ln, _), h in zip(self.rows, held) if h is not None and h is not KEPT])
+            note = cut_note([(ln, h) for (ln, _), h in zip(self.rows, held) if h is not None and h is not KEPT],
+                            words_of(getattr(self.f, "view", None)))
             shown = [k for k, h in enumerate(held) if h is None]
             if not note or not shown or used + len(note) <= cap:
                 break
@@ -124,10 +128,7 @@ class Out:
         return Result(text, self.numbers, list(self.rows))
 
 
-_ZONE_ID = re.compile(r"(?<![A-Za-z0-9_])Z(\d+)(?![A-Za-z0-9_])")
-
-
-def cut_note(held: list) -> str:
+def cut_note(held: list, W=ZONES) -> str:
     """The last line of a text cut to its size limit: what is not shown (each curve's zones, the runs, rows or lines)
     and the find that fetches it from the result. held: [(line, (label, id, what))]."""
     if not held:
@@ -146,17 +147,17 @@ def cut_note(held: list) -> str:
         key[1].append(str(rid))
     parts = {}
     for (what, label), ids in order:
-        zone_like = all(re.fullmatch(r"Z\d+", i) for i in ids)
+        zone_like = all(is_id(i, W.prefix) for i in ids)
         which = S.zone_ids(ids) if zone_like else (", ".join(ids) if len(ids) <= 6 else f"{ids[0]} to {ids[-1]} ({len(ids)})")
         parts.setdefault((what, which), []).append(label)
     said = [(what.format(ids=which) if "{ids}" in what else f"{what} {which}")
             + (f" of {', '.join(x for x in labels if x)}" if any(labels) else "") for (what, which), labels in parts.items()]
     if loose:
         said.append(f"the last {loose} lines")
-    zs = sorted({f"Z{m}" for ln, _ in held for m in _ZONE_ID.findall(ln)}, key=lambda z: int(z[1:]))
+    zs = sorted({z for ln, _ in held for z in W.ids(ln)}, key=lambda z: int(z[1:]))
     more = ""
-    if zs and sum(len(ln) + 1 for ln, _ in held) > max_chars():      # more than one get returns: a zone at a time
-        find, more = zs[0], f" (a zone at a time: {S.zone_ids(zs)})"
+    if zs and sum(len(ln) + 1 for ln, _ in held) > max_chars():      # more than one get returns: a unit at a time
+        find, more = zs[0], f" (a {W.one} at a time: {S.zone_ids(zs)})"
     elif zs:
         find = S.zone_ids(zs)
     else:

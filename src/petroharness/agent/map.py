@@ -10,6 +10,7 @@ from petroharness.agent import components as C
 from petroharness.agent.inventory import Inventory
 from petroharness.record.card import input_text, plain_inputs
 from petroharness.record.params import BOOKKEEPING, RANGES
+from petroharness.well.words import LAYERS, ZONES, of as words_of
 
 # step parameters that are bookkeeping, not values a reader uses (where a value came from, requested vs used, ranges
 # that repeat a curve's own statistics, sample tallies)
@@ -140,17 +141,20 @@ def render(inv: Inventory, families=None) -> str:
             lines.append(f"  Units of the tops file: {shown}{more}")
     share = 100 * inv.zoned_thickness / inv.gross if inv.gross else 0
     source = getattr(inv, "zones_source", None)
-    lines.append(f"Zones: {len(inv.zones)}" + (f", your zones from {source}" if source else "")
+    W = words_of(inv)
+    what = " (each a run of one lithology reading; not geological zones)" if W is LAYERS else ""
+    lines.append(f"{W.kind.capitalize()}: {len(inv.zones)}" + (f", your zones from {source}" if source else "") + what
                  + f", covering {num(inv.zoned_thickness)} {u} ({share:.0f}% of the interval)")
     if source and inv.lithology_zones:                        # the lithology zones, under the user's
         lz = inv.lithology_zones
         listed = "; ".join(f"{i} {lith} {num(t)}-{num(b)} {u}" for i, lith, t, b in lz[:UNITS_SHOWN])
         more = f"; and {len(lz) - UNITS_SHOWN} more" if len(lz) > UNITS_SHOWN else ""
-        lines.append(f"  Lithology zones ({len(lz)}; a lookup's \"by\": \"lithology\" reports by them, its zones may "
+        LW = LAYERS if getattr(inv, "lithology_words", "zone") == "layer" else ZONES
+        lines.append(f"  Lithology {LW.many} ({len(lz)}; a lookup's \"by\": \"lithology\" reports by them, its zones may "
                      f"name one by its L id or a lithology): {listed}{more}")
     if len(inv.zones) == 1:                                   # one zone: no zone-by-zone reading; variation by depth
-        lines.append("  One zone: its variation is read by depth (runs of a condition, profile's upper, middle and "
-                     "lower thirds, crossplot with x DEPTH), not zone by zone")
+        lines.append(f"  One {W.one}: its variation is read by depth (runs of a condition, profile's upper, middle and "
+                     f"lower thirds, crossplot with x DEPTH), not {W.one} by {W.one}")
     for z in inv.zones:
         lith = "no lithology data" if z.lithology.upper() == "NO_LITHOLOGY_DATA" else z.lithology
         name = getattr(z, "name", "")
@@ -163,7 +167,7 @@ def render(inv: Inventory, families=None) -> str:
             top = z.log_shares.split(", ")[0].rsplit(" ", 1)[0]
             mixed = "" if top.upper() == z.lithology.upper() else (
                 " (the zone is yours: the rock types the lithology log reads in it)" if source else
-                " (the zone's lithology is the formation's, as the data states it)")
+                f" (the {W.one}'s lithology is the formation's, as the data states it)")
             lines.append(f"    lithology log in {z.id}: {z.log_shares}" + mixed)
         if getattr(z, "stated", ""):                    # the log names the zone; the formation's tops record another
             lines.append(f"    the formation tops record its lithology as {z.stated} (the lithology log reads {lith})")

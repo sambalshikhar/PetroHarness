@@ -376,9 +376,9 @@ class Conversation:
             return None
 
     def _settings(self):
-        """The data settings every question runs under: the prepared interval's, or (tasks) the ones in force."""
-        from petroharness.config import given_settings
-        return given_settings(self.p.given) if self.p is not None else contextlib.nullcontext()
+        """What every question runs under: on the user's own well its data settings and the switches' own-well
+        settings (interval.own_well); over prepared tasks the ones in force."""
+        return I.own_well(self.p) if self.p is not None else contextlib.nullcontext()
 
     def _rebuild(self) -> list:
         """The live session from the log: each recorded result opened again, in order -> the differences found (an id

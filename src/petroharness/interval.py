@@ -9,6 +9,7 @@ import hashlib
 import os
 import warnings
 from collections.abc import Callable
+from contextlib import contextmanager
 from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 import yaml
@@ -311,9 +312,20 @@ def task_for(p: Prepared, question: str, turn: int = 1):
     return task, sent
 
 
+@contextmanager
+def own_well(p: Prepared):
+    """What every question on the user's own well runs under: its data settings (config.given_settings) and the
+    switches' own-well settings (options.own_well)."""
+    from petroharness import options
+    from petroharness.config import given_settings
+    with given_settings(p.given), options.own_well():
+        yield
+
+
 def check(p: Prepared, task, on_view: Callable | None = None) -> None:
     """The interval checked before any model call: the skill library must load, Petrophys interprets the well, the
     interval must hold samples and a named lithology curve data. Fills p.view, p.used and p.litho; `on_view(view)` is then called."""
+    from petroharness import options
     from petroharness.agent import direction
     from petroharness.agent.graph import task_config
     from petroharness.config import DataPaths, HarnessConfig, given_settings
@@ -323,7 +335,8 @@ def check(p: Prepared, task, on_view: Callable | None = None) -> None:
         direction.plugged(task_config(task, p.key, 1) if p.key in MODELS else None)   # (a card may name one)
     las, span, las_unit = p.las, p.span, p.span["las_unit"]
     cfg = HarnessConfig(data=DataPaths(**p.data), eval=None)
-    view = FormationView.build(task, cfg)
+    with options.own_well():                        # the view the page shows: the questions' own
+        view = FormationView.build(task, cfg)
     n = int(view.mask.sum())
     if n == 0:
         first, last = (float(view.prep.depth.min()), float(view.prep.depth.max())) if view.prep.depth.size else (0, 0)

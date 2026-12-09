@@ -23,6 +23,7 @@ from typing import Callable, Optional
 import numpy as np
 
 from petroharness.well.stats import statistics as library_statistics
+from petroharness.well.words import ZONES, Words, of as words_of
 
 DEFAULT = ("n", "mean", "median", "p10", "p90", "min", "max")
 SHAPE_DECADES = 2.0                 # positive values spanning more than this many orders of magnitude: log-shaped
@@ -339,7 +340,8 @@ def pooled_label(view, zs) -> str:
     every = {z.zone_id for z in zs} == {z.zone_id for z in (getattr(view, "all_zones", None) or view.zones)}
     if getattr(view, "selection", None):                 # a selection's rows (agent.selection)
         return "rows pooled" if every else "these rows pooled"
-    return "zones pooled" if every else "these zones pooled"
+    W = words_of(view)
+    return f"{W.many} pooled" if every else f"these {W.many} pooled"
 
 
 def whole_label(view) -> str:
@@ -358,12 +360,12 @@ def whole_text(view, count) -> str:
     a selection (agent.selection) names itself with its depths, and its samples outside any row."""
     if getattr(view, "selection", None):
         return f"{selection_name(view)} ({count} samples outside any row)"
-    return f"whole interval ({count} samples outside any zone)"
+    return f"whole interval ({count} samples {words_of(view).outside})"
 
 
 def pooled_word(view) -> str:
     """What a view's rows are called in its pooled lines: zones, or the rows of a selection."""
-    return "rows" if getattr(view, "selection", None) else "zones"
+    return "rows" if getattr(view, "selection", None) else words_of(view).many
 
 
 def outside_mask(view) -> np.ndarray:
@@ -375,14 +377,15 @@ def what_outside(view) -> str:
     """What the samples outside the zones are: the runs of the zones' reading (the lithology log, or the
     shale-volume bands) no thicker than the zone minimum - a labelled gap, not a zone."""
     unit = getattr(view, "depth_unit", "") or ""
+    W = words_of(view)
     try:
         least = float(view.policy["zones"]["min_thickness_m"])
         least = view.to_unit(least) if hasattr(view, "to_unit") else least
-        size = f" no thicker than the zone minimum of {float(f'{least:.4g}'):g} {unit}".rstrip()
+        size = f" no thicker than the {W.one} minimum of {float(f'{least:.4g}'):g} {unit}".rstrip()
     except (KeyError, TypeError, AttributeError):
-        size = " thinner than a zone"
-    what = "lithology-log runs" if getattr(view, "lithology_curve", None) else "runs of the zones' reading"
-    return f"{what}{size}; not a zone"
+        size = f" thinner than a {W.one}"
+    what = "lithology-log runs" if getattr(view, "lithology_curve", None) else f"runs of the {W.many}' reading"
+    return f"{what}{size}; not a {W.one}"
 
 
 def kept_outside(view, keep=None) -> int:
@@ -400,7 +403,7 @@ def whole_label_of(view, i=str, keep=None, where: str = "") -> str:
     if keep is None:
         return whole_text(view, i(outside(view)))
     m = np.asarray(keep, dtype=bool)
-    word = "row" if getattr(view, "selection", None) else "zone"
+    word = "row" if getattr(view, "selection", None) else words_of(view).one
     return f"every sample where {where} ({i(int(m.sum()))} samples, {i(kept_outside(view, m))} of them outside any {word})"
 
 
@@ -411,9 +414,10 @@ def outside_label(view, short: bool = False, keep=None) -> str:
     n = kept_outside(view, keep)
     if getattr(view, "selection", None):                 # a selection's samples between its rows
         return f"outside any row ({n} samples; not a row)"
+    W = words_of(view)
     if short:
-        return f"outside any zone ({n} samples; not a zone)"
-    return f"outside any zone ({n} samples, {what_outside(view)})"
+        return f"{W.outside} ({n} samples; not a {W.one})"
+    return f"{W.outside} ({n} samples, {what_outside(view)})"
 
 
 OUTSIDE_STATISTICS = ("n", "mean", "min", "max")     # what the samples outside the zones hold, on a value line
@@ -442,7 +446,7 @@ def bases(view, zs=None) -> list:
 
 # --- rankings -------------------------------------------------------------------------------------------------------
 
-def rankings(rows: list, shown: list, v: Callable[[float], str], of: str = "") -> list:
+def rankings(rows: list, shown: list, v: Callable[[float], str], of: str = "", W: Words = ZONES) -> list:
     """Zones ranked by each statistic shown, side by side: [highest line, lowest line]. rows: [(zone id, {name:
     value})]; ties list every zone that holds the value; a zone that tops several rankings is named under each. of:
     the curve the statistics are of (named in each line)."""
@@ -460,10 +464,11 @@ def rankings(rows: list, shown: list, v: Callable[[float], str], of: str = "") -
     if not hi:
         return []
     of = f" of {of}" if of else ""
-    return [f"highest zone by each statistic{of}: " + "; ".join(hi), f"lowest zone by each statistic{of}: " + "; ".join(lo)]
+    return [f"highest {W.one} by each statistic{of}: " + "; ".join(hi), f"lowest {W.one} by each statistic{of}: " + "; ".join(lo)]
 
 
-def depth_order(rows: list, mids: dict, shown: list, v: Callable[[float], str], rank_corr, of: str = "") -> str:
+def depth_order(rows: list, mids: dict, shown: list, v: Callable[[float], str], rank_corr, of: str = "",
+                W: Words = ZONES) -> str:
     """The rank correlation of each statistic's zone values with the zones' mid-depths (three zones at least; a
     positive value: higher deeper). Empty with fewer than three zones. of: the curve (named in the line)."""
     parts, k = [], 0
@@ -473,21 +478,21 @@ def depth_order(rows: list, mids: dict, shown: list, v: Callable[[float], str], 
             continue
         rc = rank_corr([m for m, _ in vals], [x for _, x in vals])
         if np.isfinite(rc):
-            parts.append(f"{s} {v(rc)} ({order_words(rc, len(vals), direction_words)})")
+            parts.append(f"{s} {v(rc)} ({order_words(rc, len(vals), direction_words, W)})")
             k = max(k, len(vals))
     legend = "" if k < ORDER_MIN_ZONES else "; positive: higher deeper, negative: higher upward"
-    return (f"with depth (rank correlation of each zone's {of + ' ' if of else ''}value with its mid-depth over {k} "
-            f"zones{legend}): " + "; ".join(parts)) if parts else ""
+    return (f"with depth (rank correlation of each {W.one}'s {of + ' ' if of else ''}value with its mid-depth over {k} "
+            f"{W.many}{legend}): " + "; ".join(parts)) if parts else ""
 
 
 ORDER_MIN_ZONES = 5    # an exact rank test cannot reach p < 0.05 with fewer: 4 zones give at best p = 2/24 (two-sided)
 
 
-def order_words(rc: float, k: int, words: Callable[[float], str]) -> str:
+def order_words(rc: float, k: int, words: Callable[[float], str], W: Words = ZONES) -> str:
     """The words for a rank correlation over k zones: words(rc), or, with fewer than ORDER_MIN_ZONES zones, that the
     order cannot be told from chance."""
     if k < ORDER_MIN_ZONES:
-        return f"{k} zones: too few to tell an order from chance; at least {ORDER_MIN_ZONES} are needed"
+        return f"{k} {W.many}: too few to tell an order from chance; at least {ORDER_MIN_ZONES} are needed"
     return words(rc)
 
 
@@ -528,6 +533,7 @@ def class_views(view, zone_class: dict, masks: dict, background: list, v: Callab
     interval, each class's share of every sample. zone_class: {zone id: label} (empty: no zone-mean view); masks:
     {label: bool array over the interval's samples}; background: the labels that are the rest."""
     bg = ", ".join(background) or "no class"
+    W = words_of(view)
 
     def shares(sel) -> tuple:
         got = sorted(((n, 100 * float(m[sel].mean())) for n, m in masks.items() if m[sel].size and m[sel].any()),
@@ -551,11 +557,11 @@ def class_views(view, zone_class: dict, masks: dict, background: list, v: Callab
             cells.append(f"{lab} {pct(100 * t / total)} ({v(t)}{(' ' + unit) if unit else ''}: "
                          f"{zone_ids([z.zone_id for z in g])})")
             nums += [100 * t / total, t]
-        parts.append("by zone mean " + "; ".join(cells) + " of the zoned thickness")
+        parts.append(f"by {W.one} mean " + "; ".join(cells) + f" of the {W.zoned} thickness")
     zoned = np.asarray(view.zoned)
     if zoned.any():
         text, got = shares(zoned)
-        parts.append(f"samples {text} of the zone samples")
+        parts.append(f"samples {text} of the {W.one} samples")
         nums += got
     pooled = (f"{pooled_label(view, zs)}: " + "; ".join(parts), nums)
     whole = None                     # the whole interval only where it differs, with what the rest holds
@@ -565,17 +571,51 @@ def class_views(view, zone_class: dict, masks: dict, background: list, v: Callab
         if held:
             text, got = shares(np.ones(np.asarray(view.depth).size, dtype=bool))
             rest, more = shares(away)
-            whole = (f"{whole_label(view)}: samples {text} of every sample; the {outside(view)} samples outside any "
-                     f"zone ({what_outside(view)}): {rest}", [float(outside(view))] + got + more)
+            where, at = class_runs_outside(view, {n: masks[n] for n in held}, unit)
+            whole = (f"{whole_label(view)}: samples {text} of every sample; the {outside(view)} samples "
+                     f"{W.outside} ({what_outside(view)}): {rest}" + (f"; where: {where}" if where else ""),
+                     [float(outside(view))] + got + more + at)
         else:
-            whole = (f"{outside_label(view)}: no class (the analyzers classify the zones' samples)",
-                     [float(outside(view))])
+            from petroharness import options
+            why = (f"none ({bg} only)" if options.get().every_sample      # classified, all in the background
+                   else f"no class (the analyzers classify the {W.many}' samples)")
+            whole = (f"{outside_label(view)}: {why}", [float(outside(view))])
     return ClassViews(per, pooled, whole)
 
 
+OUTSIDE_RUNS = 4       # runs listed per class outside the zones (the thickest); the rest counted
+
+
+def class_runs_outside(view, masks: dict, unit: str = "") -> tuple:
+    """(text, numbers): each class's runs among the samples outside every zone, the thickest OUTSIDE_RUNS of each in
+    depth order, the rest counted ('NET_PAY a-b, c (+2 thinner, 3 samples)'). Runs from flag_runs: never
+    across a zone between them."""
+    from petroharness.record.result import flag_runs
+    from petroharness.well.view import fmt_depth
+    away = outside_mask(view)
+    d = np.asarray(view.depth, dtype=float)              # the whole interval: a zone's samples part two gaps
+    parts, nums = [], []
+    for name, m in masks.items():
+        runs = flag_runs(d, (np.asarray(m, dtype=bool) & away).astype(float))
+        if not runs:
+            continue
+        shown = sorted(sorted(runs, key=lambda r: -(r[1] - r[0]))[:OUTSIDE_RUNS])
+        more = [r for r in runs if r not in shown]
+        cells = [fmt_depth(d[a]) if a == b else f"{fmt_depth(d[a])}-{fmt_depth(d[b])}" for a, b in shown]
+        nums += [float(d[i]) for a, b in shown for i in ((a,) if a == b else (a, b))]
+        tail = ""
+        if more:
+            k = sum(b - a + 1 for a, b in more)
+            tail = f" (+{len(more)} thinner, {k} samples)"
+            nums += [float(len(more)), float(k)]
+        parts.append(f"{name} " + ", ".join(cells) + tail)
+    return ("; ".join(parts) + (f" {unit}" if parts and unit else "")), nums
+
+
 def zone_ids(ids: list) -> str:
-    """Z1, Z2, Z3, Z5 -> Z1-Z3, Z5."""
-    nums = [int(i[1:]) for i in ids if len(i) > 1 and i[0] == "Z" and i[1:].isdigit()]
+    """Z1, Z2, Z3, Z5 -> Z1-Z3, Z5 (L1, L2 -> L1-L2: lithology layers, well.words); ids of mixed letters as given."""
+    P = str(ids[0])[:1] if ids else "Z"
+    nums = [int(i[1:]) for i in ids if len(i) > 1 and i[0] == P and P in "ZL" and i[1:].isdigit()]
     if len(nums) != len(ids):
         return ", ".join(ids)
     runs, start, prev = [], None, None
@@ -588,4 +628,4 @@ def zone_ids(ids: list) -> str:
             runs.append((start, prev))
             start = prev = n
     runs.append((start, prev))
-    return ", ".join(f"Z{a}" if a == b else f"Z{a}-Z{b}" for a, b in runs)
+    return ", ".join(f"{P}{a}" if a == b else f"{P}{a}-{P}{b}" for a, b in runs)

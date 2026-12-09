@@ -213,7 +213,7 @@ The writer node `write`; `writer.prompt` assembles its system message.
 |---|---|---|---|
 | 1-8 | `write` | always | Open with the answer in the form asked; then the evidence; screens graded by their logs; trends with numbers; fluids and contacts log-indicated; start from the workflow's sections, named in plain words, never by their keys; limitations from WHAT THE CURVES ARE; only what bears on the question |
 | 9 | `table_rule` | a zone table is inserted | Put `{{ZONE_TABLE}}` on its own line; do not write that table |
-| 10 | `points_rule` | always | No point numbers in the answer ("Point 1"): the opening answers point 1, the question; each further point gets its own part, in order, under a heading in the reader's words: finding, numbers and intervals, limit; no separate evidence section |
+| 10 | `points_rule` | always | Each point its own part, point 1 too, in order: finding, numbers and intervals, limit; each part headed by its point in the reader's words, never "Point 1" or "Answer to point 2" |
 | 11 | `later_rule` | a later question | Answer in the form asked; refer to earlier answers, do not repeat them |
 
 Rule 10 keeps its number when no table is inserted, so the list then runs 1-8, 10.

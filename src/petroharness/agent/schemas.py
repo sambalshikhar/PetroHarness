@@ -13,6 +13,7 @@ from petroharness.agent import engine as E
 from petroharness.agent.engine import Formation, Result, ToolError
 from petroharness.agent.toolset import TOOLS, TOOLSET
 from petroharness.well import summary as S
+from petroharness.well.words import of as words_of
 
 LIBRARY_NAMES = tuple(t.name for t in TOOLSET if t.verb)      # the verbs over Petrophys
 
@@ -106,6 +107,7 @@ _TEXTS = C.text("C4", "argument_texts")
 # --- what a model means by the shapes it sends (from the failed calls of 912 traced investigations) ------------------
 
 _ALL = {"all", "*", "all zones", "each", "every", "every zone", "each zone", "pooled", "true", "yes"}
+_ALL_LAYERS = {"all layers", "every layer", "each layer"}       # where the units are lithology layers (well.words)
 _NO_CONDITION = {"all", "*", "none", "all samples", "all zones", "whole interval", "full interval", "the whole interval",
                  "entire interval", "pooled", "both finite", "top to bottom", "by depth from top", "everywhere", "zones",
                  "true", "any"}
@@ -114,39 +116,49 @@ _SCOPE_WORDS = {"all", "whole", "entire", "every", "each", "full", "both", "pool
                 "formation", "completeness", "data", "valid", "finite", "values", "logged", "and", "with", "within",
                 "lithology", "zoned", "gross", "thickness", "always", "everywhere", "incl", "including", "inclusive"}
 _ASIDES = ("find", "reason", "note", "notes", "purpose", "why", "comment", "intent")    # words about a call, not arguments
-_ZONE_RANGE = re.compile(r"^Z(\d+)\s*(?:-|–|to|\.\.|…)\s*Z?(\d+)$", re.I)
-_ZONES_WRITTEN = re.compile(r"\bZ(\d+)(?:\s*(?:-|–|to|\.\.|…)\s*Z?(\d+))?\b", re.I)    # Z2, Z1-Z5, Z5 to Z2
+_LAYER_WORDS = {"layer", "layers", "layered"}        # scope words where the units are lithology layers (well.words)
 
 
-def _zone_span(a, b) -> list:
-    """The zones of a range, its ends in either order ("Z5-Z2" is Z2 to Z5); [] for one too long to be zones."""
+def _zone_range(P: str = "Z") -> re.Pattern:
+    return re.compile(rf"^{P}(\d+)\s*(?:-|–|to|\.\.|…)\s*{P}?(\d+)$", re.I)
+
+
+def _zones_written(P: str = "Z") -> re.Pattern:
+    return re.compile(rf"\b{P}(\d+)(?:\s*(?:-|–|to|\.\.|…)\s*{P}?(\d+))?\b", re.I)    # Z2, Z1-Z5, Z5 to Z2
+
+
+def _zone_span(a, b, P: str = "Z") -> list:
+    """The units of a range, its ends in either order ("Z5-Z2" is Z2 to Z5); [] for one too long to be units. P: the
+    units' letter (Z zones, L lithology layers: well.words)."""
     lo, hi = sorted((int(a), int(b)))
-    return [f"Z{i}" for i in range(lo, hi + 1)] if hi - lo < 200 else []
+    return [f"{P}{i}" for i in range(lo, hi + 1)] if hi - lo < 200 else []
 
 
-def zones_written(text: str) -> list:
-    """The zone ids a text names, in order, a range given as each of its zones ("Z1-Z3 and Z7": Z1, Z2, Z3, Z7)."""
-    return list(dict.fromkeys(z for m in _ZONES_WRITTEN.finditer(text) for z in _zone_span(m.group(1), m.group(2) or m.group(1))))
+def zones_written(text: str, P: str = "Z") -> list:
+    """The unit ids a text names, in order, a range given as each of its units ("Z1-Z3 and Z7": Z1, Z2, Z3, Z7)."""
+    return list(dict.fromkeys(z for m in _zones_written(P).finditer(text)
+                              for z in _zone_span(m.group(1), m.group(2) or m.group(1), P)))
 
 
-def _zone_list(v):
-    """True, "all", "pooled" -> None (all zones); 2 -> Z2; "Z1-Z3" -> Z1, Z2, Z3; "Z1 LIMESTONE" -> Z1."""
-    if v is True or v is False or (isinstance(v, str) and v.strip().lower() in _ALL):
+def _zone_list(v, P: str = "Z"):
+    """True, "all", "pooled" -> None (all units); 2 -> Z2; "Z1-Z3" -> Z1, Z2, Z3; "Z1 LIMESTONE" -> Z1."""
+    every = _ALL | (_ALL_LAYERS if P == "L" else set())
+    if v is True or v is False or (isinstance(v, str) and v.strip().lower() in every):
         return None
     items = v if isinstance(v, list) else [v]
-    if len(items) == 1 and isinstance(items[0], str) and items[0].strip().lower() in _ALL:
+    if len(items) == 1 and isinstance(items[0], str) and items[0].strip().lower() in every:
         return None
     out = []
     for z in items:
         if isinstance(z, int) and not isinstance(z, bool):
-            out.append(f"Z{z}")
+            out.append(f"{P}{z}")
             continue
         t = str(z).strip()
-        m = _ZONE_RANGE.match(t)
-        if m and _zone_span(*m.groups()):
-            out += _zone_span(*m.groups())
+        m = _zone_range(P).match(t)
+        if m and _zone_span(*m.groups(), P):
+            out += _zone_span(*m.groups(), P)
             continue
-        m = re.match(r"^(Z\d+)\b[\s(]", t + " ", re.I)
+        m = re.match(rf"^({P}\d+)\b[\s(]", t + " ", re.I)
         out.append(m.group(1).upper() if m else t)
     return out
 
@@ -187,13 +199,13 @@ def _plain_args(name: str, a: dict) -> None:
         a["op"] = E.op_sign(a["op"])                         # the condition grammar's table (engine.OP_WORDS)
 
 
-def fit(name: str, args: dict) -> dict:
+def fit(name: str, args: dict, P: str = "Z") -> dict:
     """A call's arguments as the tool reads them, from the shapes models send: every zone (true, "all", "pooled"), zone
     numbers and ranges, statistics in any case and their usual names, no condition said in words ("all samples"),
     words about the call (find, reason) left out, one curve where a list belongs, runs given a where, limit 0."""
     a = {k: v for k, v in args.items() if k not in _ASIDES}
     if "zones" in a:
-        z = _zone_list(a["zones"])
+        z = _zone_list(a["zones"], P)
         if z is None:
             a.pop("zones")
         else:
@@ -205,10 +217,11 @@ def fit(name: str, args: dict) -> dict:
     if isinstance(a.get("where"), str):
         w = a["where"].strip()
         words = re.findall(r"[A-Za-z_]+\d*", w)
-        zids = zones_written(w)
-        scope = [x for x in words if not re.fullmatch(r"[Zz]\d+", x)]
-        if w.lower() in _NO_CONDITION or (not re.search(r"[<>=]", w) and words
-                                          and all(x.lower() in _SCOPE_WORDS for x in scope)):
+        zids = zones_written(w, P)
+        scope = [x for x in words if not re.fullmatch(rf"[{P}{P.lower()}]\d+", x)]
+        known = _SCOPE_WORDS | (_LAYER_WORDS if P == "L" else set())
+        if w.lower() in _NO_CONDITION | (_ALL_LAYERS if P == "L" else set()) or (not re.search(r"[<>=]", w) and words
+                                          and all(x.lower() in known for x in scope)):
             a.pop("where")                                   # "all zones pooled", "all curves over Z2": no condition
             if zids and "zones" not in a:
                 a["zones"] = zids
@@ -286,7 +299,7 @@ def call(f: Formation, name: str, raw) -> Result:
     if getattr(f.view, "reach", "focus") == "well" and isinstance(raw, dict) and raw.get("where") is not None:
         from petroharness.agent import selection
         selection.where_names_stretches(f, raw["where"], raw.get("zones"))   # a stretch written as a condition: zones
-    args = fit(name, arguments(raw, name))
+    args = fit(name, arguments(raw, name), words_of(f.view).prefix)
     original = f                                             # the question's formation (what any call writes reaches it)
     merged = []                                              # the union's notes (selection.resolve)
     frame = args.pop("by", None)                             # by lithology: the lithology zones under the user's

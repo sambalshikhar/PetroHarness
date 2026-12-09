@@ -9,6 +9,7 @@ from petroharness.agent import direction, vocabulary
 from petroharness.agent.engine import Formation
 from petroharness.agent.schemas import named
 from petroharness.agent import components as C  # noqa: E402  (the texts: src/petroharness/agent/components)
+from petroharness.well.words import ZONES, Words, of as words_of, say
 
 
 def _tool_line(t: dict) -> str:
@@ -49,15 +50,21 @@ def _reach(s) -> str:
     return getattr(getattr(getattr(s, "f", None), "view", None), "reach", "focus")
 
 
-def brief(library=_PLUGGED, reach: str = "focus") -> str:
+def _words(s) -> Words:
+    """What the session's units are called (well.words, on its view): zones, or lithology layers."""
+    return words_of(getattr(getattr(s, "f", None), "view", None))
+
+
+def brief(library=_PLUGGED, reach: str = "focus", W: Words = ZONES) -> str:
     """The system prompt of the READ call, a step and the settle step. With a skill library it names DIRECTION and the
-    guide action (C1's guide fragments); with none (None), neither."""
+    guide action (C1's guide fragments); with none (None), neither. W: the units' words (well.say: the harness's own
+    text in them)."""
     on = _library(library) is not None
     text = C.prompt("C1", "brief", direction=C.text("C1", "brief_direction") if on else "",
                   guide_action=C.text("C1", "brief_guide") if on else "")
     text = text.rstrip() + "\n\n" + BRIEF_WEAKNESSES + "\n"
     text = text.rstrip() + "\n\n" + BRIEF_LEVELS + "\n"
-    return text.replace("{TOOLS}", tools_text(reach)).replace("{ACTIONS}", str(ACTIONS))
+    return say(text.replace("{TOOLS}", tools_text(reach)).replace("{ACTIONS}", str(ACTIONS)), W)
 
 
 # what turns a weakness into a verdict (e.g. "flow units not distinct" after opening three FZI classes; "clay is
@@ -104,7 +111,7 @@ EXAMPLE_TOPIC = "net_reservoir_pay"      # step 1's example is a question on pay
 #   on that topic area (else the library's first guide)
 
 
-def step1(library=_PLUGGED) -> str:
+def step1(library=_PLUGGED, W: Words = ZONES) -> str:
     """Step 1's instructions. With a skill library, the guide sentence and the example's guide call (C5's guide
     fragments); with none (None), neither."""
     lib = _library(library)
@@ -114,7 +121,7 @@ def step1(library=_PLUGGED) -> str:
         g = (lib.on(EXAMPLE_TOPIC) or list(lib.facets))[0]
         text = C.fill_text(STEP1, guide_sentence=C.text("C5", "step1_guides"),
                            guide_call=C.fill("C5", "step1_guide_call", guide=g))
-    return text.replace("{ACTIONS}", str(ACTIONS))
+    return say(text.replace("{ACTIONS}", str(ACTIONS)), W)
 
 
 # the points stay within the question: unasked step-1 points take steps and become answer sections

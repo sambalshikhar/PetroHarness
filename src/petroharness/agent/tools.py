@@ -11,6 +11,8 @@ import numpy as np
 from petroharness.agent import engine as E
 from petroharness.agent.engine import STATISTICS, Formation, Out, Result, ToolError  # noqa: F401
 from petroharness.agent.map import num  # noqa: F401
+from petroharness.record.analyzers import between_rows
+from petroharness.well.words import of as words_of
 from petroharness.well import summary as S
 
 
@@ -130,7 +132,7 @@ def _basis_values(f: Formation, c: str, row: Out, x, k, labels, names, log, idx,
         for code in [g for g in S.class_groups(k.codes, labels) if g in only_out]:   # a class the zones never hold:
                                                                                  #   said in its cell
             cell = f"class {S.code_text(code, labels)} "
-            text = re.sub(rf"({re.escape(cell)}[\d.]+% \(\d+ samples, [^)]*)\)", r"\1; only outside the zones)", text)
+            text = re.sub(rf"({re.escape(cell)}[\d.]+% \(\d+ samples, [^)]*)\)", rf"\1; only outside the {words_of(f.view).many})", text)
         return text
     return E.values(row, x[idx], f.depth[idx], names, log, zone=not away, span=span)
 
@@ -164,27 +166,28 @@ def _render(f: Formation, out: Out, zs: list, blocks: list, after: list) -> None
     k = len(zs)
     while k and size([r for rs in ([across] if across else shown.values()) for r in rs[:k]]) > room - 120 * bool(across):
         k -= 1                                                    # the same zones of every curve
+    W = words_of(f.view)
     if across:
-        out.add("Each zone, every curve (its mean; a flag: the share set; class codes: each class's share):")
+        out.add(f"Each {W.one}, every curve (its mean; a flag: the share set; class codes: each class's share):")
         for rid, ln, row in across[:k]:
             out.add(ln, row)
         for rid, ln, row in across[k:]:
-            out.hold(ln, row, ("", rid, "zones {ids}"))
+            out.hold(ln, row, ("", rid, W.many + " {ids}"))
     for c, x, kind, names, log, block, rows, tail in blocks:
         short = shown[c] is not rows
         for rid, ln, row in shown[c][:k]:
             block.add(ln, row)
         for j, (rid, ln, row) in enumerate(rows):
             if short or j >= k:
-                block.hold(ln, row, (c, rid, "the full rows of zones {ids}" if short and (across or j < k)
-                                     else "zones {ids}"))
+                block.hold(ln, row, (c, rid, f"the full rows of {W.many} " + "{ids}" if short and (across or j < k)
+                                     else W.many + " {ids}"))
         for ln, row in tails[c]:
             block.add(ln, row)
         if tails[c] is not full[c]:                               # the full tail lines, held in the result
             for ln, row in full[c]:
                 if (ln, row) not in tails[c]:
-                    rid = next((w for w in ("these zones pooled", "zones pooled", "these rows pooled", "rows pooled",
-                                            "whole interval", "outside any zone", "outside any row")
+                    rid = next((w for w in (f"these {W.many} pooled", f"{W.many} pooled", "these rows pooled", "rows pooled",
+                                            "whole interval", W.outside, "outside any row")
                                 if ln.strip().startswith(w)), "pooled")
                     block.hold(ln, row, (c, rid, "the full lines of {ids}"))
         out.extend(block)
@@ -202,7 +205,7 @@ def _short_tail(f: Formation, b, stats_: list, out: Out) -> list:
     rows = []
     for ln, row, (head, idx, whole) in b[7]:
         r = out.child()
-        few = [s for s in pick if s in S.OUTSIDE_STATISTICS] if head.startswith("  outside any zone") else pick
+        few = [s for s in pick if s in S.OUTSIDE_STATISTICS] if head.startswith(f"  {words_of(f.view).outside}") else pick
         rows.append((head + E.values(r, x[np.asarray(idx)], f.depth[np.asarray(idx)], few if len(few) > 1 else pick,
                                       log, at=False, span=whole), r))
     return rows
@@ -290,7 +293,7 @@ def zone_mean_verdict(f: Formation, condition: str, zs: list) -> Optional[tuple]
     total = sum(z.thickness for z in zs) or 1.0
     names = S.zone_ids([z.zone_id for z in hit]) if hit else "none"
     on = ", ".join(sorted({t.upper() for t in re.findall(r"[A-Za-z][A-Za-z0-9_]*", cond)} & set(f.inv.curves)))
-    w = "rows" if getattr(f.view, "selection", None) else "zones"            # a selection's rows (agent.selection)
+    w = "rows" if getattr(f.view, "selection", None) else words_of(f.view).many    # a selection's rows (agent.selection)
     text = (f"  {w} whose means meet it (on {on}; each {w[:-1]} by its mean values): {names} ({row.i(len(hit))} of "
             f"{row.i(len(zs))} {w}, {row.pct(100 * sum(z.thickness for z in hit) / total)} of their thickness)")
     return text, row
@@ -384,7 +387,7 @@ def _runs_intervals(f: Formation, sel, zs: list, zones, condition: str, limit: i
     zone_of = np.full(n_all, -1)
     for k, z in enumerate(f.view.zones):
         zone_of[np.asarray(z.indices)] = k
-    word = "row" if getattr(f.view, "selection", None) else "zone"
+    word = "row" if getattr(f.view, "selection", None) else words_of(f.view).one
     lo, hi = (min_thickness or 0.0), (np.inf if max_thickness is None else max_thickness)
     items = []
     idx = np.flatnonzero(mask)
@@ -419,7 +422,7 @@ def _runs_intervals(f: Formation, sel, zs: list, zones, condition: str, limit: i
         row = out.child()
         out.add(f"  {S.whole_label(f.view)}: {row.i(len(whole))} interval{'' if len(whole) == 1 else 's'}, "
                 f"{row.v(sum(whole))} {u}, {row.pct(100 * sum(whole) / f.inv.gross if f.inv.gross else 0.0)} of the "
-                f"gross; the zones asked leave out {row.v(max(sum(whole) - total, 0.0))} {u} outside them", row)
+                f"gross; the {words_of(f.view).many} asked leave out {row.v(max(sum(whole) - total, 0.0))} {u} outside them", row)
     cut = len(items) > limit
     listed = sorted(sorted(items, key=lambda r: -r[3])[:limit], key=lambda r: r[0]) if cut else items
     kept = []
@@ -429,9 +432,9 @@ def _runs_intervals(f: Formation, sel, zs: list, zones, condition: str, limit: i
                                 lambda r: (f"at {num(r[1])}" if r[1] == r[2] else f"{num(r[1])}-{num(r[2])}")
                                 + f" ({num(r[3])})", shown=lambda r: (r[3],))      # the thickness its cell shows
         said = said.replace("other runs", "other intervals")
-        out.add(f"  thickest intervals, top to base (top-base, thickness, zones; {said}), {limit} of {len(items)}:")
+        out.add(f"  thickest intervals, top to base (top-base, thickness, {words_of(f.view).many}; {said}), {limit} of {len(items)}:")
     else:
-        out.add(f"  every interval, top to base (top-base, thickness, zones), {len(items)} of {len(items)}:")
+        out.add(f"  every interval, top to base (top-base, thickness, {words_of(f.view).many}), {len(items)} of {len(items)}:")
     rows = []
     for top, base, n, t, where, a, b in listed:
         row = out.child()
@@ -520,28 +523,29 @@ def _zone_level(f: Formation, out: Out, zs: list, xa, xb, a: str, b: str, same: 
     if len(pts) < 2:
         return
     depth = b == "DEPTH"                                              # a trend with depth: said as one
+    W = words_of(f.view)
     row = out.child()
-    head = (f"  zone level (each zone's mean of {a}" + (" and its depth" if depth else f" and of {b} where both have values")
-            + f", {row.i(len(pts))} zones): ")
+    head = (f"  {W.one} level (each {W.one}'s mean of {a}" + (" and its depth" if depth else f" and of {b} where both have values")
+            + f", {row.i(len(pts))} {W.many}): ")
     if len(pts) >= 3:
         rc = E.rank_correlation([p[1] for p in pts], [p[2] for p in pts])
-        words = S.order_words(rc, len(pts), lambda r: f"{a} {S.direction_words(r)}" if depth else E.together(r, a, b))
-        text = (f"rank correlation of the zone means {row.v(rc)} over {row.i(len(pts))} zones ({words})"
-                if np.isfinite(rc) else "the zone means hold no rank order")
+        words = S.order_words(rc, len(pts), lambda r: f"{a} {S.direction_words(r)}" if depth else E.together(r, a, b), W)
+        text = (f"rank correlation of the {W.one} means {row.v(rc)} over {row.i(len(pts))} {W.many} ({words})"
+                if np.isfinite(rc) else f"the {W.one} means hold no rank order")
         if line:
             ma, mb = np.array([p[1] for p in pts]), np.array([p[2] for p in pts])
             if np.ptp(mb) > 0:
                 slope, icpt = np.polyfit(mb, ma, 1)
                 r = float(np.corrcoef(mb, ma)[0, 1]) if np.ptp(ma) > 0 else 0.0
-                text += (f"; the line through the zone means: slope {row.v(slope)}, intercept {row.v(icpt)}, R2 "
-                         f"{row.v(r * r)} (n {row.i(len(pts))} zones)")
+                text += (f"; the line through the {W.one} means: slope {row.v(slope)}, intercept {row.v(icpt)}, R2 "
+                         f"{row.v(r * r)} (n {row.i(len(pts))} {W.many})")
     else:
         (z1, a1, b1), (z2, a2, b2) = pts
         hi = z1 if a1 >= a2 else z2
         if a1 == a2:
             text = f"{z1.zone_id} and {z2.zone_id} have the same mean {a}"
         elif depth:
-            text = f"{hi.zone_id}, the {'deeper' if hi is (z1 if b1 > b2 else z2) else 'shallower'} zone, has the higher mean {a}"
+            text = f"{hi.zone_id}, the {'deeper' if hi is (z1 if b1 > b2 else z2) else 'shallower'} {W.one}, has the higher mean {a}"
         else:
             text = (f"{hi.zone_id} has the higher mean {a} and the " + ("higher" if (a1 - a2) * (b1 - b2) > 0 else
                     "lower" if (a1 - a2) * (b1 - b2) < 0 else "same") + f" mean {b}")
@@ -554,9 +558,9 @@ def _zone_level(f: Formation, out: Out, zs: list, xa, xb, a: str, b: str, same: 
         dd = (xa - xb)[idx][ok[idx]]
         md = float(np.mean([ma - mb for _, ma, mb in pts]))
         sd = float(np.std(dd)) if dd.size > 1 else float("nan")
-        size = (f"; the zone means differ by {out.v(md)} on average, against an sd of {out.v(sd)} of {a} - {b} over the "
-                f"zones' samples (mean / sd {out.v(md / sd)})" if np.isfinite(sd) and sd > 0 else "")
-        out.add(f"  by zone mean: {a} above {b} in {len(hi)} of {len(pts)} zones"
+        size = (f"; the {W.one} means differ by {out.v(md)} on average, against an sd of {out.v(sd)} of {a} - {b} over the "
+                f"{W.many}' samples (mean / sd {out.v(md / sd)})" if np.isfinite(sd) and sd > 0 else "")
+        out.add(f"  by {W.one} mean: {a} above {b} in {len(hi)} of {len(pts)} {W.many}"
                 + (f" ({S.zone_ids(hi)})" if hi and len(hi) <= 12 else "")
                 + (f"; below in {S.zone_ids(lo)}" if lo and len(lo) <= 12 else (f"; below in {len(lo)}" if lo else ""))
                 + size)
@@ -573,18 +577,18 @@ def profile(f: Formation, curve: str, zones=None, statistics=None, where=None) -
     for note in unknown:
         out.add(note)
     _where_line(out, sel, where)
-    blocks = _blocks(f, out, [c], zs, asked, sel, ", zone by zone from the top", "no data")
+    blocks = _blocks(f, out, [c], zs, asked, sel, f", {words_of(f.view).one} by {words_of(f.view).one} from the top", "no data")
     x, kind, names, log = blocks[0][1], blocks[0][2], blocks[0][3], blocks[0][4]
     after = []
     if kind.kind == "values":                                      # codes and flags have no statistics to rank
         ranked = [(z.zone_id, S.compute(x[np.asarray(z.indices)], names, log)) for z in zs
                   if np.isfinite(x[np.asarray(z.indices)]).any()]
         order = out.child()
-        lines = S.rankings(ranked, names, order.v, c)
+        lines = S.rankings(ranked, names, order.v, c, words_of(f.view))
         after = [(f"  {ln}", order if k == len(lines) - 1 else None) for k, ln in enumerate(lines)]
         trend = out.child()
         depth = S.depth_order(ranked, {z.zone_id: (z.top + z.base) / 2 for z in zs}, names, trend.v,
-                              E.rank_correlation, c)
+                              E.rank_correlation, c, words_of(f.view))
         if depth:
             after.append((f"  {depth}", trend))
     _render(f, out, zs, blocks, after)
@@ -793,7 +797,7 @@ def overlap(f: Formation, a: str, b: str, zones=None, limit: int = 12) -> Result
 
 def _overlap(f: Formation, a: str, b: str, zones, limit: int) -> Result:
     if not str(a or "").strip() or not str(b or "").strip():
-        raise ToolError(f"overlap needs two conditions, a and b; {E.GRAMMAR}")
+        raise ToolError(f"overlap needs two conditions, a and b; {E.grammar(f)}")
     sa, sb = E.select(f, a), E.select(f, b)
     if re.sub(r"\s+", " ", str(a)).strip().upper() == re.sub(r"\s+", " ", str(b)).strip().upper():
         raise ToolError("overlap needs two different conditions; a and b are the same")
@@ -803,8 +807,9 @@ def _overlap(f: Formation, a: str, b: str, zones, limit: int) -> Result:
     sets = [("A and B", A & B), ("A without B", A & ~B), ("B without A", B & ~A)]
     cols = [("A", A), ("B", B)] + sets
     out = Out(f)
-    out.add(f"Overlap of A = {sa.read} and B = {sb.read}: each zone from the top, the thickness of each (in {u}) and "
-            f"its share of the zone")
+    W = words_of(f.view)
+    out.add(f"Overlap of A = {sa.read} and B = {sb.read}: each {W.one} from the top, the thickness of each (in {u}) and "
+            f"its share of the {W.one}")
     for z in zs:
         idx = np.asarray(z.indices)
         row = out.child()
@@ -818,7 +823,7 @@ def _overlap(f: Formation, a: str, b: str, zones, limit: int) -> Result:
                                                          for name, t in pooled), row)
     where = {name: [z.zone_id for z in zs if m[np.asarray(z.indices)].any()] for name, m in sets}
     none = [z.zone_id for z in zs if not (A | B)[np.asarray(z.indices)].any()]
-    out.add("  zones: " + "; ".join(f"{name} in {len(ids)} of {len(zs)}" + (f" ({S.zone_ids(ids)})" if ids else "")
+    out.add(f"  {W.many}: " + "; ".join(f"{name} in {len(ids)} of {len(zs)}" + (f" ({S.zone_ids(ids)})" if ids else "")
                                      for name, ids in where.items())
             + (f"; neither in {S.zone_ids(none)}" if none else ""))
     away = S.outside_mask(f.view)
@@ -898,18 +903,23 @@ def section(f: Formation, key: str) -> Result:
     if s.thresholds:                                                 # the bands as recorded, unless they classified
         why = E.index_not_computed(f, s)                             #   nothing here
         out.add(f"  thresholds: none apply here ({why})" if why else f"  thresholds (as recorded): {s.thresholds}")
+    W = words_of(f.view)
     if s.classes:                                                  # counted and named once, with the background
         bg = [c.name for c in s.classes if c.background]
         out.add(f"  classes ({out.i(len(s.classes))}): {', '.join(c.name for c in s.classes)}; background class "
                 f"(a sample meeting no other class): {', '.join(bg) if bg else 'none'}; each class: its criterion, its "
-                f"runs top to base zone by zone (depths in {u}), then its thickness and share")
+                f"runs top to base {W.one} by {W.one} (depths in {u}), then its thickness and share")
     every = {c.name: _store_runs(f, s.key, c.name) for c in s.classes}
+    if any(r[0] == W.between for rs in every.values() for r in rs):  # the every_sample switch: the rest classified too
+        out.add(f"  the {out.i(int(between_rows(f.view).size))} samples outside the {W.many} are classified too, by the "
+                f"analyzer run over the whole interval: their runs are listed {W.between}, and counted apart")
     total = sum(len(rs) for rs in every.values())
     if s.classes and 0 < total <= SEQUENCE_RUNS and len([c for c in s.classes if every[c.name]]) > 1:
         seq = sorted(((a, b, z, c) for c, rs in every.items() for z, a, b in rs), key=lambda r: (r[0], r[1]))
         out.add(f"  every run of every class, top to base ({out.i(total)} runs): "
                 + "; ".join(f"{_depth_cell(f, a, b)} {c} ({z})" for a, b, z, c in seq))
-    zone_rows = [o for o in s.other if re.match(r"^Z\d+ \(", o)]
+    P = words_of(f.view).prefix
+    zone_rows = [o for o in s.other if re.match(rf"^{P}\d+ \(", o)]
     views = _class_views(f, s)                                       # each zone by its means and by its samples
     fixed = (sum(len(ln) + 1 for ln in out.lines) + sum(len(o) + 3 for o in s.other if o not in zone_rows)
              + min(sum(len(o) + 3 for o in zone_rows), 1500)        # zone value lines keep some room, the rest is named
@@ -920,7 +930,7 @@ def section(f: Formation, key: str) -> Result:
         _class_line(f, out, s, c, every[c.name], min(room, RUNS_ROOM) if len(every[c.name]) > FULL_RUNS else None)
     rows = []
     for o in s.other:
-        m = re.match(r"^(Z\d+) \(", o)
+        m = re.match(rf"^({P}\d+) \(", o)
         if m:                                                        # a zone's values: fitted, the rest named
             rows.append((m.group(1), f"  {o}", None))
         else:
@@ -957,7 +967,13 @@ def _class_line(f: Formation, out: Out, s, c, every: list, room: Optional[int]) 
         out.add(head + f"{out.i(len(every))} {_runs_word(len(every))}, top to base; runs: " + cells)
     if c.thickness is not None or c.share_pct is not None:          # its size, last
         size = ", ".join(([f"{out.v(c.thickness)} {u}"] if c.thickness is not None else [])
-                         + ([f"{c.share_pct}% of the zoned thickness"] if c.share_pct is not None else []))
+                         + ([f"{c.share_pct}% of the {words_of(f.view).zoned} thickness"] if c.share_pct is not None else []))
+        W = words_of(f.view)
+        between = [r for r in every if r[0] == W.between]
+        if between:                                                  # outside the zones: samples, not thickness
+            bd = f.depth[between_rows(f.view)]
+            k = int(sum(((bd >= a - 1e-6) & (bd <= b + 1e-6)).sum() for _, a, b in between))
+            size += f"; {W.between}: {out.i(k)} of the {out.i(bd.size)} samples outside the {W.many} ({out.pct(100 * k / bd.size)})"
         out.add(f"    {c.name} in all: {size}")
 
 
@@ -1032,7 +1048,8 @@ def _zone_cells(f: Formation, runs: list, sized: bool = False) -> str:
     thickest runs."""
     step = float(getattr(f.view, "step", 0.0) or 0.0)
     by = {}
-    for z, a, b in sorted(runs, key=lambda r: (r[1], r[2])):
+    B = words_of(f.view).between
+    for z, a, b in sorted(runs, key=lambda r: (r[0] == B, r[1], r[2])):     # runs between zones last
         by.setdefault(z, []).append(_depth_cell(f, a, b) + (f" ({num(b - a + step)} {f.inv.depth_unit})" if sized else ""))
     lith = {z.zone_id: z.lithology for z in f.view.zones}          # each run's zone with its rock (a screen's gate)
     return "; ".join(f"{z}{f' ({lith[z]})' if z in lith else ''} {', '.join(cells)}" for z, cells in by.items())
@@ -1098,8 +1115,9 @@ def _class_views(f: Formation, s) -> list:
     by_mean = zone_mean_labels(f, s.key)
     bg = [c.name for c in s.classes if c.background]
     cv = S.class_views(f.view, by_mean, masks, bg, num, lambda p: f"{float(p):.1f}%", f.inv.depth_unit)
-    out = [("  class views (each zone's class from its mean values, and the share of its samples in each class; then "
-            "the zones pooled, and the samples outside the zones where there are any):", [])]
+    W = words_of(f.view)
+    out = [(f"  class views (each {W.one}'s class from its mean values, and the share of its samples in each class; then "
+            f"the {W.many} pooled, and the samples outside the {W.many} where there are any):", [])]
     for z, lab, text, nums in cv.zones:
         out.append((f"    {z.zone_id} {E.zone_name(z)} {num(z.top)}-{num(z.base)} {f.inv.depth_unit}: "
                     + (f"by its mean {lab}; " if lab is not None else "") + f"samples {text}", [z.top, z.base] + nums))

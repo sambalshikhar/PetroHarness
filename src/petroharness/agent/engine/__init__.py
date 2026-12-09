@@ -58,6 +58,7 @@ from petroharness.agent.engine.curves import (  # noqa: F401
 )
 from petroharness.agent.engine.conditions import (  # noqa: F401
     GRAMMAR,
+    grammar,
     OP_WORDS,
     Selection,
     _ABS_BARS,
@@ -72,8 +73,6 @@ from petroharness.agent.engine.conditions import (  # noqa: F401
     _UNIT_AFTER,
     _UNSIGNED,
     _WINDOW,
-    _ZONE_TERM,
-    _ZONE_WRITTEN,
     _class_mask,
     _connectives,
     _depth_limit,
@@ -82,7 +81,7 @@ from petroharness.agent.engine.conditions import (  # noqa: F401
     _side,
     _terms,
     _unit_number,
-    _zone_written,
+    _unit_written,
     op_sign,
     restricted,
     select,
@@ -93,7 +92,6 @@ from petroharness.agent.engine.output import (  # noqa: F401
     CUT_GET,
     KEPT,
     Out,
-    _ZONE_ID,
     cut_note,
 )
 from petroharness.agent.engine.measures import (  # noqa: F401

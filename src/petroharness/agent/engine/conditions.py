@@ -11,6 +11,7 @@ from petroharness.agent.map import num
 from petroharness.agent import components as C  # noqa: E402  (the texts: src/petroharness/agent/components)
 from petroharness.agent.engine.base import Formation, ToolError
 from petroharness.agent.engine.curves import curve, uncomputed, zone_name, zones
+from petroharness.well.words import of as words_of, say
 
 
 # --- which samples --------------------------------------------------------------------------------------------------
@@ -33,10 +34,14 @@ _TERM = re.compile(rf"^\s*({_SIDE})\s*(<=|>=|==|!=|=|<|>)\s*({_SIDE})\s*$")
 _WINDOW = re.compile(rf"^\s*(?:(?:depth|from)\s+)?({_NUMBER})\s*(?:-|–|to)\s*({_NUMBER})\s*(?:m|ft|feet|meters?|metres?)?\s*$", re.I)
 
 
-_ZONE_TERM = re.compile(r"^\s*(?:in\s+)?(Z\d+)(?:\s*(?:-|–|to)\s*Z?(\d+))?\s*$", re.I)
+def _zone_term(prefix: str = "Z") -> re.Pattern:
+    """A unit, or a range of units ("in Z3", "Z2-Z5", "Z5 to 2"; L for lithology layers: well.words)."""
+    return re.compile(rf"^\s*(?:in\s+)?({prefix}\d+)(?:\s*(?:-|–|to)\s*{prefix}?(\d+))?\s*$", re.I)
 
 
-_ZONE_WRITTEN = re.compile(r"^\s*(?:in\s+)?(Z\d+)\b\s*(.+?)\s*$", re.I)       # a zone with its name or depths
+def _zone_written(prefix: str = "Z") -> re.Pattern:
+    """A unit with its name or depths ("Z1 LIMESTONE_GROUP_1")."""
+    return re.compile(rf"^\s*(?:in\s+)?({prefix}\d+)\b\s*(.+?)\s*$", re.I)
 
 
 _DEPTHS_WRITTEN = re.compile(rf"{_NUMBER}\s*(?:-|–|—|to)\s*{_NUMBER}\s*(?:m|ft|feet|meters?|metres?)?", re.I)
@@ -52,6 +57,11 @@ _ABS_BARS = re.compile(r"(?<![A-Za-z0-9_.])\|([A-Za-z][A-Za-z0-9_]*)\|(?![A-Za-z
 
 
 GRAMMAR = C.text("C4", "grammar")
+
+
+def grammar(f: Formation) -> str:
+    """The condition grammar in the formation's words (well.words.say: "a layer (L2)" where the units are layers)."""
+    return say(GRAMMAR, words_of(getattr(f, "view", None)))
 
 
 # an op written in words, as its sign (a tool's op argument, a condition's term: one table)
@@ -121,10 +131,10 @@ def _percentile_term(f: Formation, term: str) -> tuple:
     return _PERCENTILE.sub(num(v), term, count=1), f"p{q} of {c} = {num(v)}"
 
 
-def _zone_written(f: Formation, t: str) -> Optional[str]:
+def _unit_written(f: Formation, t: str) -> Optional[str]:
     """A zone as the harness writes it, its id with its own name and / or depths ("Z1 LIMESTONE_GROUP_1",
     "Z12 (SILT_GROUP_14)", "Z1 LIMESTONE 8182-8350 ft"): the id; None for anything else after the id."""
-    m = _ZONE_WRITTEN.match(t)
+    m = _zone_written(words_of(f.view).prefix).match(t)
     if not m:
         return None
     z = next((z for z in f.view.zones if z.zone_id.upper() == m.group(1).upper()), None)
@@ -188,7 +198,7 @@ def select(f: Formation, condition: str) -> Selection:
     (set), a curve (has a value), an analyzer class (its runs)."""
     cond = str(condition).strip()
     if not cond:
-        raise ToolError(f"the condition is empty; {GRAMMAR}")
+        raise ToolError(f"the condition is empty; {grammar(f)}")
     cond = re.sub(r"\s*\(p\d{1,2} of [A-Za-z0-9_]+ = [^()]*\)\s*$", "", cond)       # its own read-back's note
     cond = re.sub(r"\babs\s*\(\s*([A-Za-z][A-Za-z0-9_]*)\s*\)", r"|\1|", cond, flags=re.I)          # abs(X) is |X|
     cond = _connectives(cond)
@@ -207,7 +217,7 @@ def select(f: Formation, condition: str) -> Selection:
             if hit:
                 (x, ux), op, (v, uv) = _side(f, hit.group(1)), hit.group(2), _side(f, hit.group(3))
                 if not ux + uv:
-                    raise ToolError(f"{term.strip()!r} compares no curve; {GRAMMAR}")
+                    raise ToolError(f"{term.strip()!r} compares no curve; {grammar(f)}")
                 op = "==" if op == "=" else op
                 x, v = _depth_limit(f, hit, x, ux, v, uv, op)
                 x, v = np.broadcast_to(np.asarray(x, dtype=float), (n,)), np.asarray(v, dtype=float)
@@ -260,7 +270,7 @@ def _named(f: Formation, term: str) -> Selection:
     held = re.fullmatch(r"(.+?)\s*\(\s*([A-Za-z_][\w.]*)\s*\)", t)       # a class as results write it: CLASS (section)
     if held and f.store is not None and any(held.group(2) in (k, k.split(".", 1)[-1]) for k in f.store.sections):
         t = f"{held.group(2)}:{held.group(1)}"
-    t = _zone_written(f, t) or t                         # a zone with its own name or depths: the zone
+    t = _unit_written(f, t) or t                         # a zone with its own name or depths: the zone
     name = t.upper()
     w = _WINDOW.match(t)
     if w:                                               # a depth window, top-base: read as every range is
@@ -276,13 +286,14 @@ def _named(f: Formation, term: str) -> Selection:
                              f"depth {num(span[0])}-{num(span[1])} {f.view.report_unit}")
         top, base = sorted((float(w.group(1)), float(w.group(2))))    # a window written deeper first
         return Selection((f.depth >= top - 1e-6) & (f.depth <= base + 1e-6), f"depth {num(top)}-{num(base)} {f.inv.depth_unit}")
-    zt = _ZONE_TERM.match(t)
-    if zt:                                              # a zone, or a range of zones
+    P = words_of(f.view).prefix
+    zt = _zone_term(P).match(t)
+    if zt:                                              # a unit, or a range of units
         lo, hi = sorted((int(zt.group(1)[1:]), int(zt.group(2) or zt.group(1)[1:])))     # "Z5-Z2" is Z2 to Z5
         m = np.zeros(f.depth.size, dtype=bool)
-        for z in zones(f, [f"Z{i}" for i in range(lo, hi + 1)]):
+        for z in zones(f, [f"{P}{i}" for i in range(lo, hi + 1)]):
             m[np.asarray(z.indices)] = True
-        return Selection(m, f"in Z{lo}" + (f"-Z{hi}" if hi != lo else ""))
+        return Selection(m, f"in {P}{lo}" + (f"-{P}{hi}" if hi != lo else ""))
     if name in f.inv.curves and f.view.is_flag(name):
         with np.errstate(invalid="ignore"):
             return Selection(np.asarray(f.view.values(name), dtype=float) > 0.5, f"{name} > 0.5")
@@ -305,19 +316,25 @@ def _named(f: Formation, term: str) -> Selection:
     if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", t):
         raise ToolError(f"{term!r} is not a curve with data, a flag or an analyzer class here; {GRAMMAR}; "
                         f"curves with data: {', '.join(sorted(f.inv.curves))}")
-    raise ToolError(f"cannot read {term!r}; {GRAMMAR}")
+    raise ToolError(f"cannot read {term!r}; {grammar(f)}")
 
 
 def _class_mask(f: Formation, rs) -> np.ndarray:
-    """The zone samples inside a class's runs (the store's Run: zone, top, base)."""
+    """The samples inside a class's runs (the store's Run: zone, top, base): a zone's, or (a run between zones, the
+    every_sample switch) those outside every zone."""
+    from petroharness.record.analyzers import between_rows
+    BETWEEN = words_of(f.view).between
     d = f.depth
     m = np.zeros(d.size, dtype=bool)
     by_id = {z.zone_id: z for z in f.view.zones}
     for r in rs:
-        z = by_id.get(r.zone)
-        if z is None:
-            continue
-        idx = np.asarray(z.indices)
+        if r.zone == BETWEEN:
+            idx = between_rows(f.view)
+        else:
+            z = by_id.get(r.zone)
+            if z is None:
+                continue
+            idx = np.asarray(z.indices)
         m[idx[(d[idx] >= r.top - 1e-6) & (d[idx] <= r.base + 1e-6)]] = True
     return m
 

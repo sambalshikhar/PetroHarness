@@ -664,7 +664,7 @@ Notes:
 | Two lithology logs and none named | `ValueError` naming both | `well.formation.find_lithology_curve` |
 | A bad skill library | `LibraryError` with each problem | `agent.direction.load` |
 | A field notes file with an unknown key, bad settings or too many or too long notes | `ValueError` per entry, with the fix | `well.notes.load` |
-| `PETROHARNESS_SET` naming no switch | `ValueError: PETROHARNESS_SET: no option '<name>'; options: cell_thickness, tight_numbers` | `options.parse` |
+| `PETROHARNESS_SET` naming no switch | `ValueError: PETROHARNESS_SET: no option '<name>'; options: cell_thickness, every_sample, layer_words, tight_numbers` | `options.parse` |
 | Hosted tracing switched on | `RuntimeError` at import; the process stops | `agent.graph.no_hosted_tracing` |
 | No endpoint for a question | `ValueError: WHAT: no model endpoint. ...` | `ask._model_key` |
 

@@ -95,8 +95,8 @@ done; the steps are in the trace.
 When the answer is in, the page moves down to it, under the steps that led to it. The answer block has:
 
 - **the checker's outcome**: every number traced to a computed result, or which were not;
-- **the whole answer**: its opening answers the question, then a part for each further part of the question, under
-  a heading that says what it shows;
+- **the whole answer**: its opening answers the question, then a part for each thing the question asks, headed in
+  plain words by what it asks;
 - **the findings**, counted and drawn by confidence, and **the computed results** the investigation opened.
 
 Under it, **What it found** lists the findings the answer rests on, numbered from 1, in the model's words. A finding

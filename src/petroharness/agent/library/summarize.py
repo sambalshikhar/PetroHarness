@@ -89,7 +89,7 @@ def summarize(f: Formation, what: str = "pay", zones=None, vcl_cutoff: float | N
         if idx.size:
             text, row = line(pay(idx), z)
             rows.append((z.zone_id, text, row))
-    out.fit(rows, what="zones", label="pay")
+    out.fit(rows, label="pay")
     if any(s == "asked" for s in src.values()):
         lab = _label("_".join(f"{k.split('_')[0]}{cut[k]}" for k in CUTOFFS if src[k] == "asked"), {})
         written = []

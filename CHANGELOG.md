@@ -10,9 +10,9 @@ The answer reads as one piece, after the work that led to it.
   the checker's outcome and *Copy* above it and the findings and results under it. A run that ends while you follow
   it moves down to the answer; a saved run opens at it; the steps list ends with *The answer*.
 - **No point numbers in the answer.** The writer no longer writes "Point 1" or "Answer to point 2", which named
-  parts of the plan the reader never saw: the opening answers the question, and each further part of the question
-  gets its own part under a heading in plain words. The workflow's sections are named in plain words (the
-  integrated hydrocarbon screen), not by their keys (`points_rule.md`, `write.md` rule 6).
+  parts of the plan the reader never saw. Each thing the question asks still gets its own part, as in 1.5.0, now
+  headed in plain words by what it asks. The workflow's sections are named in plain words (the integrated
+  hydrocarbon screen), not by their keys (`points_rule.md`, `write.md` rule 6).
 - **One place splits a reply from its reasoning, for any chat template** (`src/petroharness/reasoning.py`). A reply
   is split at the last end-of-reasoning marker, the card's `reasoning_end` first, then the common ones (`</think>`,
   `</thinking>`, `</ifm|think>`, the harmony final channel), in whichever field the server put it; the reasoning
@@ -25,6 +25,23 @@ The answer reads as one piece, after the work that led to it.
   first call (the public mini set: no figures in 1.5.0, three for question 1 now). Benchmark
   runs choose no figures and are not affected: none of their medium- or low-effort calls returned an empty reply in
   the golden tapes, before or after.
+- **Every sample is classified, on your own well** (the `every_sample` switch). The analyzers classify each zone's
+  samples; the samples outside every zone (lithology runs thinner than the zone minimum, and the transitions between
+  zones) had no class, so a pay interval there was missing from the classes. Now each analyzer also runs once over
+  the whole interval, and those samples take their class from it, each read with its neighbours as a depth-by-depth
+  evaluation reads it. They are reported apart from the zones, never averaged into them: a section lists their runs
+  last, as *between zones*, and says how many of the samples outside the zones each class holds; the class views give
+  their class shares and depth runs; a class condition (`KEY:CLASS`) selects them too. The zones' own classes do not
+  change. A switch can now be on for questions on your own well (the page, `petroharness ask`) while benchmark
+  questions keep it off until it is measured (`options.own_well`); this one is.
+- **Lithology layers, not zones, on your own well** (the `layer_words` switch). Zones come from geology: formation
+  tops and members, or the zones you give. When neither is given, the harness cuts the interval into runs of one
+  lithology reading; those are now called lithology layers, with ids L1, L2, ..., in everything the model reads (the
+  map, every result, the prompts and the tool descriptions), on the page (also before a well is read) and in the
+  summary `petroharness ask` writes, and the model's own L ids are read back
+  in every argument, condition and lookup. Your zones and a formation's one zone stay zones (Z1, ...); geological
+  terms (the flushed, invaded or transition zone) are never renamed. One vocabulary holds the words
+  (`src/petroharness/well/words.py`); with the switch off every text is as before, byte for byte.
 
 ## 1.5.0 (2026-12-07)
 

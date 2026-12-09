@@ -1131,7 +1131,7 @@ code.inl { font-family: var(--mono); font-size: 12px; background: var(--code); b
         </div>
         <div id="zonesblock" style="margin-top:16px;border-top:1px solid var(--line-2);padding-top:12px">
           <label class="lab" for="zonespath" style="margin-top:0">Your zones (optional)</label>
-          <div class="hint" style="margin-top:0">A table of your own zones (zone, top, bottom): they frame the answer in place of the lithology zones, which stay available.</div>
+          <div class="hint" style="margin-top:0">A table of your own zones (zone, top, bottom): they frame the answer in place of the <span class="lithunits">lithology zones</span>, which stay available.</div>
           <div class="row" style="margin-top:8px"><input type="text" id="zonespath" class="mono" placeholder="path of a zones file (.csv, .xlsx)"><button class="btn fix" id="zonesload">Load</button></div>
           <div class="row" style="margin-top:6px"><button class="btn fix" id="zonesup">Upload a zones file…</button><input type="file" id="zonesfile" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden><button class="link fix" id="zonesclear" hidden>Remove zones</button><span></span></div>
           <div class="hint" id="zonesmsg"></div>
@@ -1193,13 +1193,23 @@ const HL = /(\[?\bE\d{1,3}\b\]?)|(\bZ\d{1,3}\b)/g;
 // Petrophys cuts the interval into lithology zones: runs of one lithology (shale-volume zones where the well has no
 // lithology), ids Z1.. A zones file of the user's frames the interval in their place: the same ids, under the user's own
 // names. The page says which they are wherever it names them, and calls a user's zone by its name.
+// Under the layer_words switch (on for your own well) the runs of the lithology reading are lithology layers, L1..
+// (zone_rule.words "layer"); your zones and a formation's one zone stay zones, Z1..
+function unitP(w = S.wellData) { return (((w || {}).made || {}).zone_rule || {}).words === "layer" ? "L" : "Z"; }
+// the runs of the lithology reading, also under your zones: "lithology layers" | "lithology zones", as the well says
+// (zone_rule.lithology_words), or, before a well is read, as the server says your well's are called (/api/config)
+function lithUnits(w) {
+  const r = ((w || {}).made || {}).zone_rule;
+  return (r ? r.lithology_words === "layer" : (S.cfg || {}).unit_words === "layer") ? "lithology layers" : "lithology zones";
+}
 function zoneKind(w, own = true) {              // own false: the zones Petrophys made, whatever frames the interval
   const m = (w && w.made) || {}, r = m.zone_rule || {}, src = (m.lithology || {}).source;
   return own && r.user ? "user" : r.layout === "formation" || src === "none" ? "plain" : src === "shale-volume bands" ? "shale" : "lithology";
 }
 function zoneWords(w, own = true) {
   const kind = zoneKind(w, own), user = kind === "user";
-  const one = {lithology: "lithology zone", shale: "shale-volume zone", plain: "zone", user: "your zone"}[kind], many = `${one}s`;
+  const unit = unitP(w) === "L" && kind !== "user" && kind !== "plain" ? "layer" : "zone";
+  const one = {lithology: `lithology ${unit}`, shale: `shale-volume ${unit}`, plain: "zone", user: "your zone"}[kind], many = `${one}s`;
   return {kind, user, one, many, a: user ? "one of your zones" : `a ${one}`, the: user ? "your zones" : `the ${many}`,
     each: user ? "each of your zones" : `each ${one}`, any: user ? "any of your zones" : `any ${one}`,
     every: user ? "every one of your zones" : `every ${one}`,
@@ -1222,7 +1232,7 @@ function fitText(s, n) { return s.length > n ? `${s.slice(0, Math.max(1, n - 1))
 // capitals, with any white space between its words; one or two letters without a digit are too easily a word.
 function zoneNames(w = S.wellData) {
   if (zoneKind(w) !== "user") return [];
-  return w.zones.map(z => [zoneLabel(z, w), z.zone]).filter(([n]) => n.length >= 2 && /[A-Za-z]/.test(n) && !/^Z\d+$/.test(n) && (n.length > 2 || /\d/.test(n)))
+  return w.zones.map(z => [zoneLabel(z, w), z.zone]).filter(([n]) => n.length >= 2 && /[A-Za-z]/.test(n) && !/^[ZL]\d+$/.test(n) && (n.length > 2 || /\d/.test(n)))
     .sort((a, b) => b[0].length - a[0].length);
 }
 function reEsc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
@@ -1238,12 +1248,13 @@ function nameRe(name) {
 // what a text can name: results (E12) and zones, a zone by its id (Z3) and, among a user's zones, by its name too
 // ("Etive A", "Z1 Etive A", "Z1 (Etive A)": one chip, in the text's own words)
 function hlRe() {
-  const names = zoneNames(), key = names.map(([n, id]) => `${n}\u0001${id}`).join("\u0002");
+  const P = unitP(), names = zoneNames(), key = P + names.map(([n, id]) => `${n}\u0001${id}`).join("\u0002");
   if (hlRe.key !== key) {
     const alt = names.map(([n]) => namePat(n, esc)).join("|");
     hlRe.key = key;
     hlRe.ids = new Map([...names].reverse().flatMap(([n, id]) => [[esc(n), id], [esc(n.toUpperCase()), id]]));      // a name two zones carry: the first
-    hlRe.re = alt ? new RegExp(`(\\[?\\bE\\d{1,3}\\b\\]?)|(\\bZ\\d{1,3}\\b)(?:\\s+(?:${alt})(?![\\w])|\\s*\\((?:${alt})\\))?|(?<![\\w&])(${alt})(?![\\w])`, "g") : HL;
+    hlRe.re = alt ? new RegExp(`(\\[?\\bE\\d{1,3}\\b\\]?)|(\\b${P}\\d{1,3}\\b)(?:\\s+(?:${alt})(?![\\w])|\\s*\\((?:${alt})\\))?|(?<![\\w&])(${alt})(?![\\w])`, "g")
+      : P === "Z" ? HL : new RegExp(`(\\[?\\bE\\d{1,3}\\b\\]?)|(\\b${P}\\d{1,3}\\b)`, "g");
   }
   return hlRe.re;
 }
@@ -1598,7 +1609,7 @@ function irow(f) {
 }
 function iwellHtml(busy) {
   const inp = ipInputs();
-  if (!inp.las) return `<span class="wn subtle">Load a LAS file (step 1) to preview the interpretation on it: the lithology zones you get and the values Petrophys takes for this well.</span>`;
+  if (!inp.las) return `<span class="wn subtle">Load a LAS file (step 1) to preview the interpretation on it: the ${lithUnits(null)} you get and the values Petrophys takes for this well.</span>`;
   if (S.previewErr) return `<span class="wn" style="color:#c0392b">${esc(S.previewErr)}</span>`;
   const p = S.preview;
   if (!p) return `<span class="wn"><span class="spin"></span> Petrophys is interpreting the well…</span>`;
@@ -1866,6 +1877,7 @@ async function fillForm(inputs) {
 async function loadConfig() {
   try {
     const c = await api("/api/config"); const first = !S.cfg; S.cfg = c;
+    $$(".lithunits").forEach(el => { el.textContent = lithUnits(null); });
     modelChip(); modelState();
     if (first && !location.hash) emptyPage();                   // the tagline names the model
     const eps = c.endpoints || [];
@@ -2290,7 +2302,7 @@ function nowWords(j, m) {
   let what;
   if (m.phase.stopping) what = m.calls.length ? "Stopping: the model call in flight is being left." : "Stopping: as soon as Petrophys has interpreted the well.";
   else if (j.status === "queued" || !m.phase.started) what = j.queue_position ? `Waiting for a free worker: number ${j.queue_position} in the queue.` : "Waiting for a free worker.";
-  else if (!m.calls.length) what = "Petrophys is interpreting the well: logs, lithology zones and the record (once per well and settings).";
+  else if (!m.calls.length) what = `Petrophys is interpreting the well: logs, ${lithUnits(null)} and the record (once per well and settings).`;
   else if (has("repair")) what = "Checking the answer: a number it could not trace to a result is being rewritten.";
   else if (has("writer")) what = m.calls.some(c => c.type === "writer" && c.reply) ? "Checking every number of the answer against the results." : "Writing the answer from the settled claims.";
   else if (has("settle")) what = "Settling the claims: each one against the results it cites.";
@@ -2341,7 +2353,7 @@ function argText(args) {
   for (const k of ["curves", "curve", "key", "name", "condition", "what", "property", "method", "query"]) if (a[k] != null && a[k] !== "") { out.push(list(a[k])); delete a[k]; }
   if (a.zones != null) {
     const zs = Array.isArray(a.zones) ? a.zones.map(String) : typeof a.zones === "string" ? [a.zones] : null;
-    const z = zs && zs.length && zs.every(x => /^Z\d+$/.test(x)) ? zoneList(zs) : list(a.zones);      // ids: their runs, or the user's names for them
+    const z = zs && zs.length && zs.every(x => new RegExp(`^${unitP()}\\d+$`).test(x)) ? zoneList(zs) : list(a.zones);      // ids: their runs, or the user's names for them
     if (z && !/^all$/i.test(z)) out.push(`in ${z}`); delete a.zones;
   }
   if (a.where) { out.push(`where ${list(a.where)}`); delete a.where; }
@@ -3450,9 +3462,9 @@ function curvesIn(text, w) {
   return have.map(c => [c, at(c)]).filter(([, i]) => i < 1e9).sort((a, b) => a[1] - b[1]).map(([c]) => c);
 }
 function zonesIn(text) {                        // the zones a text names: ids (and runs of them), and a user's names
-  const out = new Set(), t = String(text || "");
-  for (const m of t.matchAll(/\bZ(\d{1,3})\s*(?:[–—-]|to)\s*Z(\d{1,3})\b/g)) for (let k = +m[1]; k <= +m[2] && k - +m[1] < 60; k++) out.add(`Z${k}`);
-  for (const m of t.matchAll(/\bZ\d{1,3}\b/g)) out.add(m[0]);
+  const out = new Set(), t = String(text || ""), P = unitP();
+  for (const m of t.matchAll(new RegExp(`\\b${P}(\\d{1,3})\\s*(?:[–—-]|to)\\s*${P}(\\d{1,3})\\b`, "g"))) for (let k = +m[1]; k <= +m[2] && k - +m[1] < 60; k++) out.add(`${P}${k}`);
+  for (const m of t.matchAll(new RegExp(`\\b${P}\\d{1,3}\\b`, "g"))) out.add(m[0]);
   for (const [name, id] of zoneNames()) if (nameRe(name).test(t)) out.add(id);
   return out;
 }
@@ -3607,7 +3619,7 @@ function lithPromptHtml(w, j, finished) {
     if (set !== "auto") acts.push(btn("Let the logs decide: answer again", {lithology_domain: "auto"}));
   } else if (src === "lithology log") {
     q = "The lithology came with the well.";
-    why = `The lithology zones follow the LAS's own lithology log <b>${esc(L.curve)}</b>; Petrophys's solver is not used for them.`;
+    why = `The ${lithUnits(w)} follow the LAS's own lithology log <b>${esc(L.curve)}</b>; Petrophys's solver is not used for them.`;
   } else if (src === "shale-volume bands") {
     q = "No lithology for this well.";
     why = "The LAS has no lithology log and Petrophys's solver gave none here, so the zones are shale-volume bands.";
@@ -3666,7 +3678,7 @@ function stepsOf(j, m, res, finished) {
     steps.push({key: "well", kind: "well", calls: [], state: w ? "done" : finished || (m.well && m.well.error) ? "warn" : "live",
       title: w ? "Well interpreted" : m.well && m.well.error ? "The well could not be interpreted" : finished ? "The well was not interpreted" : "Interpreting the well",
       sub: w ? `${zoneWords(w).count(w.zones.length)}${zoneKind(w) === "user" ? zonesFile(w) : ", by Petrophys"}${lithOf(w).source === "mineral solver" && !S.det["w:lithok"] && !R.run ? " · is the lithology right?" : ""}`
-        : !finished && !m.well ? "Petrophys: logs, lithology zones, the record" : "",
+        : !finished && !m.well ? `Petrophys: logs, ${lithUnits(null)}, the record` : "",
       secs: w && t0 != null ? Math.max(0, t0 - ts) : null});
   }
   for (const c of m.calls) {
@@ -3929,11 +3941,12 @@ function logsBox() {                     // the panel's size in this window; ove
   const h = Math.max(280, window.innerHeight - 112 - (comp ? comp.offsetHeight : 140) - 12);
   return {w, h, over, rail: !over && inner - w - 24 - 308 >= 600};            // the steps list stays where there is room for it
 }
-function zoneRuns(zs) {                  // Z2, Z3, Z4, Z7: "Z2–Z4, Z7"
+function zoneRuns(zs) {                  // Z2, Z3, Z4, Z7: "Z2–Z4, Z7" (L ids of lithology layers alike)
   const out = []; let a = null, b = null;
-  const flush = () => { if (a != null) out.push(a === b ? `Z${a}` : b === a + 1 ? `Z${a}, Z${b}` : `Z${a}–Z${b}`); a = b = null; };
+  const P = /^L\d+$/.test(String(zs[0] || "")) ? "L" : "Z";
+  const flush = () => { if (a != null) out.push(a === b ? `${P}${a}` : b === a + 1 ? `${P}${a}, ${P}${b}` : `${P}${a}–${P}${b}`); a = b = null; };
   for (const z of zs) {
-    const m = /^Z(\d+)$/.exec(z), k = m ? +m[1] : null;
+    const m = new RegExp(`^${P}(\\d+)$`).exec(z), k = m ? +m[1] : null;
     if (k == null) { flush(); out.push(z); } else if (a != null && k === b + 1) b = k; else { flush(); a = b = k; }
   }
   flush();
@@ -4104,7 +4117,7 @@ function mainPane(j, m, res, finished, calls) {
   const keyIdx = ans ? Math.max(0, ans.secs.findIndex(s => /^answer\b/i.test(s.head))) : -1;
   const keySec = ans && ans.secs[keyIdx];
   const named = new Map();                                   // the zones the answer names most: marked on the well's logs
-  if (keySec) for (const mm of keySec.body.matchAll(/\bZ\d{1,3}\b/g)) named.set(mm[0], (named.get(mm[0]) || 0) + 1);
+  if (keySec) for (const mm of keySec.body.matchAll(new RegExp(`\\b${unitP(w)}\\d{1,3}\\b`, "g"))) named.set(mm[0], (named.get(mm[0]) || 0) + 1);
   if (keySec) for (const [name, id] of zoneNames(w)) { const n = (keySec.body.match(nameRe(name)) || []).length; if (n) named.set(id, (named.get(id) || 0) + n); }
   S.keyZones = [...named].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([z]) => z);
   const cards = feedHtml(steps, j, m, res, finished, calls);
@@ -4153,7 +4166,7 @@ function detailsPane(j, res, m) {
       ? `<div class="kv">${Object.entries(chosen).map(([k, v]) => `<span class="l">${esc(k)}</span><span class="v">${esc(Array.isArray(v) ? v.join(" / ") : v)}${k === "zone_min_thickness_m" ? " m" : ""}</span>`).join("")}</div><div class="subtle" style="margin-top:6px">Set by the user before Petrophys interpreted the well; every other setting kept its default.</div>`
       : `<span class="subtle">Petrophys defaults: no setting was changed.</span>`}</div></div>`;
     html += `<h3 class="sec">The interval</h3><div class="card"><div class="cb"><div class="kv"><span class="l">interval</span><span class="v">${intervalText(res.interval)}</span>
-      <span class="l">${esc(ZD.user ? "zones" : ZD.many)}</span><span class="v">${ZD.user ? `yours${esc(zonesFile(S.wellData))}; the lithology zones under them: ` : ""}${esc(lithText(res.lithology))}</span>
+      <span class="l">${esc(ZD.user ? "zones" : ZD.many)}</span><span class="v">${ZD.user ? `yours${esc(zonesFile(S.wellData))}; the ${lithUnits(S.wellData)} under them: ` : ""}${esc(lithText(res.lithology))}</span>
       ${res.question_sent ? `<span class="l">sent as</span><span class="v">${esc(res.question_sent)}</span>` : ""}</div>
       ${res.zones.length ? (ZD.user ? table(["Your zone", "Id", "Top", "Base"], res.zones.map(z => [z.name || z.lithology, z.zone, fmtD(z.top), fmtD(z.base)]))
         : table([cap(ZD.one), "Lithology", "Top", "Base"], res.zones.map(z => [z.zone, z.lithology, fmtD(z.top), fmtD(z.base)]))) : ""}</div></div>`;
@@ -4195,7 +4208,7 @@ function emptyPage() {
   $("#run").innerHTML = `<div class="empty start"><h2>Ask a well a question</h2><div>Choose a well and its interval, then ask in your own words. Every next question continues the conversation.</div>
     <div class="startbox" id="startwell"></div>
     <div class="ppnote"><img src="/img/petrophys_mark.png" alt=""><div><b>Petrophys interprets every well with its default dynamic workflow</b>: shale volume, porosity, lithology (its mineral solver, where the LAS has no lithology log), water saturation, permeability and net pay. To change how, open <button class="link" id="startsettings">Interpretation settings</button> before you ask: the lithology domain, the shale-volume method, Archie's a, m and n, the cutoffs, the zone rule.</div></div>
-    <div class="flow3"><div><b>Petrophys interprets</b><span>the well: logs, lithology zones, the record</span></div><i>→</i><div><b>The model investigates</b><span>step by step, citing every result</span></div><i>→</i><div><b>Code checks</b><span>every number against the results</span></div><i>→</i><div><b>You audit</b><span>the answer, its claims and the logs</span></div></div>
+    <div class="flow3"><div><b>Petrophys interprets</b><span>the well: logs, ${lithUnits(null)}, the record</span></div><i>→</i><div><b>The model investigates</b><span>step by step, citing every result</span></div><i>→</i><div><b>Code checks</b><span>every number against the results</span></div><i>→</i><div><b>You audit</b><span>the answer, its claims and the logs</span></div></div>
     <div class="tagline"><span class="pp"><img src="/img/petrophys_mark.png" alt=""><b>Petrophys</b>&nbsp;calculates</span><span class="sep">·</span><span><b>PetroHarness</b> investigates and records</span><span class="sep">·</span><span><b>${esc((S.cfg && S.cfg.label) || "The model")}</b> interprets</span></div></div>`;
   const ss = $("#startsettings"); if (ss) ss.onclick = () => interpOpen();
   startRender();

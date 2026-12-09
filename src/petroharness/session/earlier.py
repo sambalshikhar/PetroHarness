@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 from petroharness.agent import components as C
+from petroharness.well.words import by_prefix
 
 EARLIER_CHARS = 6000       # the block at most; the newest questions whole, older ones short, the oldest counted
 OPENING_CHARS = 600        # an answer's opening as shown
@@ -62,14 +63,15 @@ def rezoned(then: list, now: list, unit: str = "", step: float = 0.0) -> str:
     from petroharness.agent.map import num
     u = f" {unit}" if unit else ""
     span = lambda a, b: f"{num(a)}-{num(b)}{u}"
-    lines = [f"The zones were cut anew: {len(then)} before, {len(now)} now. A zone id in a result or an answer from "
-             "before names the zone as it was then, and the same id may name another stretch now:"]
+    W = by_prefix(str((now or then or [{}])[0].get("zone", "Z"))[:1])     # zones, or lithology layers (well.words)
+    lines = [f"The {W.many} were cut anew: {len(then)} before, {len(now)} now. A {W.one} id in a result or an answer from "
+             f"before names the {W.one} as it was then, and the same id may name another stretch now:"]
     for z in then[:ZONES_THEN]:
         top, base = float(z["top"]), float(z["base"])
         hits = sorted(((max(top, float(n["top"])), min(base, float(n["base"])), n) for n in now
                        if max(top, float(n["top"])) <= min(base, float(n["base"]))), key=lambda h: h[0])
         if not hits:
-            where = "outside any zone"
+            where = W.outside
         elif len(hits) == 1 and (float(hits[0][2]["top"]), float(hits[0][2]["base"])) == (top, base):
             where = f"{hits[0][2]['zone']} {hits[0][2]['lithology']} (the same depths)"
         elif len(hits) == 1 and (hits[0][0], hits[0][1]) == (top, base):
@@ -80,11 +82,11 @@ def rezoned(then: list, now: list, unit: str = "", step: float = 0.0) -> str:
             whole = (hits[0][0] - top <= 1e-9 and base - hits[-1][1] <= 1e-9
                      and all(b[0] - a[1] <= gap + 1e-9 for a, b in zip(hits, hits[1:])))
             where = (", ".join(f"{n['zone']} {n['lithology']} over {span(a, b)}" for a, b, n in hits)
-                     + ("" if whole else "; the rest outside any zone"))
+                     + ("" if whole else f"; the rest {W.outside}"))
         lines.append(f"  then {z['zone']} {z['lithology']} {span(top, base)}: now {where}")
     if len(then) > ZONES_THEN:
-        lines.append(f"  ({len(then) - ZONES_THEN} more zones of then, to {span(then[-1]['top'], then[-1]['base'])}: a "
-                     "result opened before states each zone's depths)")
+        lines.append(f"  ({len(then) - ZONES_THEN} more {W.many} of then, to {span(then[-1]['top'], then[-1]['base'])}: a "
+                     f"result opened before states each {W.one}'s depths)")
     return "\n".join(lines)
 
 
