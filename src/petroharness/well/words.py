@@ -3,8 +3,8 @@
 The unit of analysis is the zones in force: the user's zones (a zones file), the formation as one zone (the
 "formation" layout), or, when neither is given, the runs of the lithology reading thicker than the zone minimum (a
 lithology log, the lithology Petrophys's mineral solver wrote, or shale-volume bands). Zones come from geology; those
-runs do not. Under the layer_words switch they are called lithology layers, with ids L1, L2, ...; the user's zones and
-the formation's one zone stay zones (Z1, Z2, ...). Off, every unit is a zone, as before, byte for byte.
+runs do not: they are called lithology layers, with ids L1, L2, ..., on every question; the user's zones and the
+formation's one zone are zones (Z1, Z2, ...).
 
     W = words.of(view)        # the view's words (FormationView.unit_words)
     f"{W.one} {z.zone_id}"    # "zone Z3" | "layer L3"
@@ -74,10 +74,11 @@ def of(view) -> Words:
 
 # What say() leaves as written: the user's own zones, geological zones, the zones argument and tool names
 _KEEP = re.compile(r"\b(?:your|the user's|user)\s+zones?\b|\bzones?\s+file\b|\b(?:tool|call|lookup)'s zones\b|"
-                   r"\b(?:flushed|invaded|uninvaded|transition|"
-                   r"pay|water|oil|gas|fault|fracture|damaged)\s+zones?\b|\"zones?\"|\w+_zones?\b|\bzones?_\w+|\{\{?\w+\}?\}")
+                   r"\b(?i:flushed|invaded|uninvaded|invasion|transition|flow|contact|"
+                   r"pay|water|oil|gas|hydrocarbon|bearing|fault|fracture|damaged)[\s-]+zones?\b|\"zones?\"|\w+_zones?\b|\bzones?_\w+|\{\{?\w+\}?\}")
 _SAY = ((re.compile(r"\bZones\b"), "Layers"), (re.compile(r"\bZone\b"), "Layer"), (re.compile(r"\bzones\b"), "layers"),
         (re.compile(r"\bzone\b"), "layer"), (re.compile(r"\bzoned\b"), "layered"),
+        (re.compile(r"\bZONES\b"), "LAYERS"), (re.compile(r"\bZONE\b"), "LAYER"),
         (re.compile(r"(?<![A-Za-z0-9_])Z(\d+)(?![A-Za-z0-9_])"), r"L\1"))
 
 

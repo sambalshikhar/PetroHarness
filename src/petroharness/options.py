@@ -47,10 +47,6 @@ class Options:
         "of each analyzer, over the whole interval, and the sections and class views give them as class shares and "
         "depth runs 'between zones'",
         "the analyzers classify the zones' samples only: a sample outside every zone has no class", own_well=True)
-    layer_words: bool = _switch(
-        "the units that are runs of the lithology reading (a lithology log, the solved lithology, shale-volume bands) "
-        "are lithology layers, L1, L2, ..., in every text; the user's zones and a formation's one zone stay zones",
-        "every unit is a zone, Z1, Z2, ..., whatever it comes from", own_well=True)
 
 
 def parse(text: str, base: "Options | None" = None) -> Options:

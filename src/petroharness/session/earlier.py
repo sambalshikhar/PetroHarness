@@ -105,7 +105,7 @@ def changed(change: dict, turns: list) -> str:
                    "scope was."))
     if change.get("kind") == "frame":
         return (f"Frame set before question {n} (by the {who}): "
-                + ("every lookup reports by the lithology zones (L1..)." if change["frame"] == "lithology"
+                + ("every lookup reports by the lithology layers (L1..)." if change["frame"] == "lithology"
                    else "every lookup reports by the zones in force."))
     ids = [x for r in turns if r["turn"] < n for x in r.get("opened") or []]
     cut = ("\n" + rezoned(change["then"], change["now"], change.get("unit") or "", change.get("step") or 0.0)
@@ -113,8 +113,8 @@ def changed(change: dict, turns: list) -> str:
     if change.get("kind") == "zones":                  # the user's zones file: the view made again, no new interpretation
         rest = (f" Results {ids[0]} to {ids[-1]} were read under the earlier zones; read again, a result says so."
                 if len(ids) > 1 else f" Result {ids[0]} was read under the earlier zones." if ids else "")
-        said = (f"your zones from {Path(change['zones']).name} frame the interval (Z ids); the lithology zones keep L ids"
-                if change.get("zones") else "your zones taken away; the lithology zones frame the interval again")
+        said = (f"your zones from {Path(change['zones']).name} frame the interval (Z ids); the lithology layers keep L ids"
+                if change.get("zones") else "your zones taken away; the lithology layers frame the interval again")
         return f"Zones changed before question {n} (by the {who}): {said}.{rest}{cut}"
     rest = (f" Results {ids[0]} to {ids[-1]} and the answers before rest on the earlier settings; read again, a result "
             "says so." if len(ids) > 1 else f" Result {ids[0]} rests on the earlier settings." if ids else "")

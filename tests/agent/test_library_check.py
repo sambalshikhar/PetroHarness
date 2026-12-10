@@ -52,8 +52,8 @@ def topeka():
 def test_bad_hole_by_its_parts_as_flags(tuhua):
     r = check(tuhua, "bad_hole")
     assert "Petrophys WashoutDetection" in r.text and "WellboreQC" in r.text
-    m = re.search(r"WASHOUT: ([\d.]+)% of the interval .*?; (\d+) runs?, .*?by zone: (.*?); written: WASHOUT", r.text)
-    assert m and float(m.group(1)) > 0 and int(m.group(2)) > 0 and "Z" in m.group(3)
+    m = re.search(r"WASHOUT: ([\d.]+)% of the interval .*?; (\d+) runs?, .*?by layer: (.*?); written: WASHOUT", r.text)
+    assert m and float(m.group(1)) > 0 and int(m.group(2)) > 0 and "L" in m.group(3)
     assert "WASHOUT" in tuhua.inv.curves and "RUGOSE" in tuhua.inv.curves
     flag = tuhua.view.values("WASHOUT")
     assert set(np.unique(flag[np.isfinite(flag)])) <= {0.0, 1.0}

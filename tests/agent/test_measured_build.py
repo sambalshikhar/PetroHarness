@@ -17,11 +17,12 @@ from pathlib import Path
 import pytest
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2] / "src"), str(Path(__file__).resolve().parent)]
-from petroharness.agent import components as C, writer as W, replies as RP, state as ST  # noqa: E402
+from petroharness.agent import writer as W, replies as RP, state as ST  # noqa: E402
 from petroharness.agent.prompts import brief  # noqa: E402
 from petroharness.agent.graph import investigate, write_answer  # noqa: E402
 from petroharness.llm import Usage  # noqa: E402
 from petroharness.well import summary as S  # noqa: E402
+from _support import said  # noqa: E402
 from _support.model import ScriptedModel, in_turn  # noqa: E402
 
 TOO_FEW = "{k} zones: too few to tell an order from chance; at least 5 are needed"
@@ -89,11 +90,11 @@ def _settled_run(max_steps):
 
 @pytest.mark.data
 def test_once_every_point_is_settled_the_step_asks_for_the_brief_s_checks():
-    check = C.text("C5", "step_settled_check")
+    check = said.text("C5", "step_settled_check")
     assert check.startswith(' Every point has a settled claim. Before you set done, go through the list under "Before '
                             'you finish" in your brief:') and check.endswith("Set done to true when none of these is left.")
     open_, settled = _settled_run(4)
-    stop = C.text("C5", "step_next") + C.text("C5", "step_stop")                 # every step but the last: how it ends
+    stop = said.text("C5", "step_next") + said.text("C5", "step_stop")                 # every step but the last: how it ends
     assert open_.endswith(stop) and "Every point has a settled claim" not in open_   # a hypothesis
     assert settled.endswith(stop + check)                                         # settled, steps left: the checks
 
@@ -101,7 +102,7 @@ def test_once_every_point_is_settled_the_step_asks_for_the_brief_s_checks():
 @pytest.mark.data
 def test_the_last_step_asks_for_done_without_the_checks():
     _, last = _settled_run(3)                                  # the same run, step 3 the last
-    assert last.endswith(C.fill("C5", "step_last", done="set done to true"))
+    assert last.endswith(said.fill("C5", "step_last", done="set done to true"))
     assert "This is the last step" in last and "Every point has a settled claim" not in last
 
 
@@ -133,7 +134,7 @@ def test_a_done_waits_while_opened_results_are_withheld_and_they_are_shown_first
     assert steps[1]["done"] is True and steps[1]["held_done"] == held and steps[1]["actions"] == []
     assert "done_issues" not in steps[1]                       # the done is not weighed yet: it waits
     nxt = llm.sent[2]["messages"][-1]["content"].split("\nNEW (from step 2):\n", 1)[1]    # step 3's NEW
-    assert nxt.startswith(C.fill("C8", "done_waits", items=", ".join(held)))
+    assert nxt.startswith(said.fill("C8", "done_waits", items=", ".join(held)))
     first = s.ledger.by_id(held[0])
     assert s.ledger.show(first) in nxt and held[0] in steps[1]["carried"]        # the first withheld result, whole
 
@@ -198,16 +199,16 @@ def test_the_writer_reads_the_points_and_every_result_not_the_claims():
 def test_the_writer_gives_each_point_its_own_part():
     s = _wreal()
     system, _, table, _ = W.prompt(s, "default")
-    rule = C.text("C9", "points_rule")
+    rule = said.text("C9", "points_rule")
     assert rule.startswith("10. Give each of your points its own part, in the order of the points: its finding, the "
                            "numbers and intervals it rests on, and what limits it.")        # point 1 too (1.5.0's rule)
     assert ("Head each part with its point in the reader's words, without a number: the reader never sees the points, "
             "so never write \"Point 1\" or \"Answer to point 2\".") in rule
     assert "evidence section" not in rule and "opening" not in rule            # rule 2's evidence stands as written
-    assert table and system == C.prompt("C9", "write") + f"\n9. {W.TABLE_RULE}" + "\n" + rule          # rules 1-8, 9, 10
+    assert table and system == said.prompt("C9", "write") + f"\n9. {said.say(W.TABLE_RULE)}" + "\n" + rule          # rules 1-8, 9, 10
     s.intent = "value"                                         # a shape without a zone table: no rule 9, rule 10 stays
     system, _, table, _ = W.prompt(s, "default")
-    assert not table and system == C.prompt("C9", "write") + "\n" + rule
+    assert not table and system == said.prompt("C9", "write") + "\n" + rule
 
 
 @pytest.mark.data

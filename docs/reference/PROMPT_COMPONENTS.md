@@ -498,14 +498,14 @@ A direct question's step: one call that states the results are open, or names at
 
 A recorded look step: the public mini set's third question, "What water resistivity did the saturation use?", read
 as direct (`tests/gate/mini/brent/turns/03.tape.jsonl.gz`, line `n` 1, the first look step). After the head
-(`QUESTION:`, `EARLIER IN THIS SESSION (`, `THE MAP`, `DIRECTION`; 34,575 of its 42,675 characters). The well is the user's
-own, so the units are lithology layers (`layer_words`):
+(`QUESTION:`, `EARLIER IN THIS SESSION (`, `THE MAP`, `DIRECTION`; 35,251 of its 43,403 characters). The well is the user's
+own, with no zones file, so the units are lithology layers:
 
 ```text
-YOUR TOPICS: water_saturation
+YOUR TOPICS: water_saturation, statistics_data_analysis
 
-FIRST LOOK (each layer's key curves for the topics you chose: water_saturation; opened for you):
-[E29] Each layer, every curve (its mean; a flag: the share set; class codes: each class's share):
+FIRST LOOK (each layer's key curves for the topics you chose: water_saturation, statistics_data_analysis; opened for you):
+[E23] Each layer, every curve (its mean; a flag: the share set; class codes: each class's share):
   L1: SW mean 0.7787; RDEP mean 5.2172; RW mean 0.0729; ...
 
 You read this question as direct: it asks for something one or two results state as they are. ...
@@ -583,7 +583,7 @@ The settle user message of the first Brent question, from BOOKKEEPING:
 
 ```text
 BOOKKEEPING (lists to act on as you see fit; nothing here holds the answer back):
-- opened, cited by no claim (does each bear on what the question asks?): E10 stats PHIE_CC, SW, PERM_CC, PERM, VCL (zones Z1, Z4, Z5, Z7, Z9, Z13, Z19)
+- opened, cited by no claim (does each bear on what the question asks?): E10 stats PHIE_CC, SW, PERM_CC, PERM, VCL (zones L1, L4, L5, L7, L9, L13, L19)
 
 FINAL STEP: the investigation is over and no more results can be opened. ...
 ```
@@ -603,12 +603,12 @@ The answer, written from the question's points, every result and the provenance 
 | user | `THE QUESTION'S POINTS (the answer covers each):`, `LIMITS THE INVESTIGATION FOUND (...)` | C3 | the points, and the settled claims' `weak` notes by point | `writer.readings`, `writer.doubts` |
 | user | `RESULTS (everything the investigation computed, by id):` | C7 | every result of this question in full (on a later question, also the earlier results its claims cite or its look steps read), cut at 60,000 characters | `writer.prompt` |
 | user | `WHAT THE CURVES ARE (...)` | C9 | the provenance card (`writer.curve_card`) | `writer.prompt` |
-| user | `THE ZONE TABLE (` | C9 | the code-composed zone table (list and report shapes, full answers only) | `writer.zone_table` |
+| user | `THE LAYER TABLE (` | C9 | the code-composed zone table (list and report shapes, full answers only) | `writer.zone_table` |
 | user | `THE MAP` | C7 | the map without its notes | `writer.writer_map` |
 
 The writer's user message for the first Brent question (87,563 characters; its answer has a zone table), span by
 span: `QUESTION:` (C5, 0–126); the points, and the limits from 729 (C3, 126–3395); `RESULTS` (C7, 3395–61655);
-`WHAT THE CURVES ARE`, and `THE ZONE TABLE` from 64563 (C9, 61655–67206); `THE MAP` (C7, 67206–87563).
+`WHAT THE CURVES ARE`, and `THE LAYER TABLE` from 64563 (C9, 61655–67206); `THE MAP` (C7, 67206–87563).
 
 - Each section of the user message has its header in `section_owners`: the points and limits are C3's, RESULTS C7's,
   the curve card, the zone table and the conventions C9's.
@@ -696,8 +696,8 @@ A version changes when the component's texts or framing code change. The ten ver
 record (`tests/gate/mini/brent/set.json`, `setup.components`; a trace records the same in `trace["components"]`):
 
 ```json
-{"C1": "07d1417c992e", "C2": "bb1ca8bc0801", "C3": "14f2a1fffda6", "C4": "5a4682c59896", "C5": "c9939b3d051e",
- "C6": "677b211bf74b", "C7": "43976ca46554", "C8": "3cf7a22bb2f7", "C9": "449bc9cf4e69", "C10": "933d94291935"}
+{"C1": "07d1417c992e", "C2": "bb1ca8bc0801", "C3": "fedc051f2687", "C4": "cfd532190f93", "C5": "bea7a1588e9c",
+ "C6": "677b211bf74b", "C7": "2c4814e4a242", "C8": "bf8a0b883bc2", "C9": "359431d4955f", "C10": "933d94291935"}
 ```
 
 To try other texts, copy the folder and point `PETROHARNESS_COMPONENTS` at the copy before the process starts:
@@ -793,7 +793,7 @@ C5 `section_owners.json`: the header that opens a section, and the component tha
 | `EARLIER IN THIS SESSION (`, `YOUR TOPICS:`, `YOUR POINTS:\n`, `YOUR ANSWER (`, `YOUR ANSWER:\n`, `OPENED (fetch exact lines`, `THE QUESTION'S POINTS (`, `LIMITS THE INVESTIGATION FOUND (` | C3 |
 | `\nTHE MAP\n`, `THE MAP\n`, `FIRST LOOK (`, `NEW (from step`, `ALL RESULTS`, `RESULTS (everything the investigation computed` | C7 |
 | `DIRECTION\n`, `TOPIC AREAS:\n`, `GUIDES (a guide` | C6 |
-| `THE ZONE TABLE (`, `WHAT THE CURVES ARE (`, `THIS DATA'S REPORTING CONVENTIONS (`, `THE ANSWER:\n`, `CANDIDATE FIGURES:\n` | C9 |
+| `THE LAYER TABLE (`, `WHAT THE CURVES ARE (`, `THIS DATA'S REPORTING CONVENTIONS (`, `THE ANSWER:\n`, `CANDIDATE FIGURES:\n` | C9 |
 | `Named but not in this well's record` | C10 |
 | `Edits not applied:\n` | C2 |
 

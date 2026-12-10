@@ -125,8 +125,8 @@ def test_a_where_names_the_samples_of_every_line_it_covers():
                        ("crossplot", {"x": "PHIE", "y": "GR", "where": "GR < 60"})]:
         t = schemas.call(f, tool, args).text
         if (m & away).any():
-            assert f"outside any zone ({int((m & away).sum())} samples; not a zone)" in t, (tool, t[-600:])
-        assert f"outside any zone ({int(away.sum())} samples" not in t or int(away.sum()) == int((m & away).sum()), tool
+            assert f"outside any layer ({int((m & away).sum())} samples; not a layer)" in t, (tool, t[-600:])
+        assert f"outside any layer ({int(away.sum())} samples" not in t or int(away.sum()) == int((m & away).sum()), tool
 
 
 # --- C8: a choice left to Petrophys is said -------------------------------------------------------------------------
@@ -252,7 +252,7 @@ def test_a_tools_zones_are_the_union_of_what_they_name():
     assert int(joined.view.mask.sum()) == int(((d >= 2841 - 1e-6) & (d <= 2900 + 1e-6)).sum())
     assert any("overlap: one row, 2841-2900 m" in n for n in notes), notes
     head = selection.header(joined, notes)                                     # one stretch: its lithology zones
-    assert "its lithology zones" in head and "Zones as asked:" in head, head
+    assert "its lithology layers" in head and "Layers as asked:" in head, head
     iv = f.view.interval
     notes = []
     same = selection.resolve(f, [f"{iv.top:g}-{iv.base:g} m", "Ness Fm."], force=True, notes=notes)[0]
@@ -264,7 +264,7 @@ def test_a_tools_zones_are_the_union_of_what_they_name():
     t = schemas.call(f, "stats", {"curves": ["GR"], "zones": ["2841-2870 m", "2860-2900 m"]}).text
     assert "overlap: one row" in t and "ask for them in separate calls" not in t
     t = schemas.call(f, "stats", {"curves": ["GR"], "zones": [f"{iv.top:g}-{iv.base:g} m", "Ness Fm."]}).text
-    assert t.startswith("Zones as asked:") and "is part of" in t.splitlines()[0], t[:300]
+    assert t.startswith("Layers as asked:") and "is part of" in t.splitlines()[0], t[:300]
     s = NS(f=f, scope=[], scope_note="", scope_merged="", scope_by_user=False, frame=None)
     RD.apply_scope(s, ["Ness Fm.", "2850-2860 m"])
     assert s.scope == ["Ness Fm."] and "is part of" in s.scope_merged and not s.scope_note
@@ -669,7 +669,7 @@ def test_a_selections_whole_line_says_where_a_partial_curve_has_values(case):
         if whole:                                                                     # zones pooled when it is the
             idx = np.arange(x.size)                                                   # whole (no value outside them)
         else:
-            whole = [ln for ln in lines if ln.strip().startswith("zones pooled")]
+            whole = [ln for ln in lines if ln.strip().startswith(("zones pooled", "layers pooled"))]
             idx = np.sort(np.concatenate([np.asarray(z.indices) for z in f.view.zones]))
         if not whole:
             continue
@@ -982,7 +982,7 @@ def test_a_condition_written_with_symbols_words_or_a_chain_is_its_plain_grammar(
             ("0.2 <= VCL <= 0.5", "VCL >= 0.2 and VCL <= 0.5"), ("0.5 > VCL > 0.2", "VCL < 0.5 and VCL > 0.2"),
             ("GR below 40", "GR < 40"), ("GR is above 120", "GR > 120"), ("GR at least 120", "GR >= 120"),
             ("VCL less_than 0.3", "VCL < 0.3"), ("PEF has a value", "PEF"), ("RHOB has values", "RHOB"),
-            ("Z1 | Z3", "Z1 or Z3"), ("Z1|Z3", "Z1 or Z3")]
+            ("L1 | L3", "L1 or L3"), ("L1|L3", "L1 or L3")]
     for written, plain in same:
         assert np.array_equal(select(f, written).mask, select(f, plain).mask), written
         assert select(f, written).mask.any(), written
@@ -1126,7 +1126,7 @@ def test_a_result_that_pools_the_zones_also_gives_the_whole_interval_where_sampl
         text = call(f, tool, TOOLS_POOLING[tool]).text
     except ToolError as e:
         pytest.skip(f"{tool}: {e}")
-    if "zones pooled" not in text:
+    if "layers pooled" not in text:
         pytest.skip(f"{tool} writes no pooled line")
     assert "whole interval" in text, text[:1500]
 
@@ -1215,10 +1215,10 @@ def test_runs_over_the_zones_asked_gives_the_whole_intervals_total_where_samples
     for z in f.view.zones:
         inside[np.asarray(z.indices)] = True
     if not ((gr < 60) & ~inside).any():
-        pytest.skip("no sample outside the zones meets the condition")
+        pytest.skip("no sample outside the layers meets the condition")
     total = re.search(r"intervals?, ([\d.]+) ", plain).group(1)                  # the interval's own total, uncut
     line = next(ln for ln in listed.splitlines() if "whole interval" in ln)
-    assert f", {total} " in line and "the zones asked leave out" in line, (plain, line)
+    assert f", {total} " in line and "the layers asked leave out" in line, (plain, line)
 
 
 def test_a_unit_listed_twice_written_as_where_is_said_with_both_stretches():

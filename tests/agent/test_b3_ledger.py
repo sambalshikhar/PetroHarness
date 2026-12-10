@@ -125,7 +125,7 @@ def test_l1_a_rejected_call_is_an_error_not_an_item():
 
 # --- L2 digest ------------------------------------------------------------------------------------------------------
 
-SUMMARY = ("  whole interval", "  zones pooled:", "  these zones pooled:", "  by zone:", "  highest zone by",
+SUMMARY = ("  whole interval", "  layers pooled:", "  these layers pooled:", "  by layer:", "  highest layer by",
            "  classes (")
 
 
@@ -150,7 +150,7 @@ def test_l2_digests():
             if "get " + item.id not in d.split("\n")[-1]:
                 bad.append((t.well, item.id, "no fetch hint"))
             if section:                                     # the classes over the zones (both views) come first when they fit
-                zl = next((ln for ln in item.lines if ln.startswith("    zones pooled: ") and len(ln) <= 200), None)
+                zl = next((ln for ln in item.lines if ln.startswith(("    zones pooled: ", "    layers pooled: ")) and len(ln) <= 200), None)
                 if zl and len(item.lines[0][:200]) + len(zl) < SECTION_DIGEST_CHARS - 200 and zl not in d:
                     bad.append((t.well, item.id, "zone classes dropped", zl[:60]))
                 continue
@@ -158,7 +158,7 @@ def test_l2_digests():
             labels = [i for i, ln in enumerate(lines) if re.match(r"^[A-Z][A-Z0-9_]* (\[|=)", ln)]
             if labels:
                 i = labels[0]
-                pooled = next((ln for ln in lines[i + 1:] if ln.startswith(("  zones pooled:", "  these zones pooled:"))), None)
+                pooled = next((ln for ln in lines[i + 1:] if ln.startswith(("  zones pooled", "  layers pooled", "  these zones pooled", "  these layers pooled"))), None)
                 for ln in [lines[i]] + ([pooled] if pooled else []):
                     if len(ln) <= 200 and len(lines[0]) + len(lines[i]) + len(pooled or "") < DIGEST_CHARS - 200 and ln not in d:
                         bad.append((t.well, item.id, "first curve's summary dropped", ln[:60]))
@@ -182,7 +182,7 @@ def test_l3_get_by_zone_is_exact_and_complete():
                 got = led.get(item.id, z)
                 want = [ln for ln in item.lines if token(z, ln) and not ln.startswith(("  classes (", "  ("))
                         and not re.match(r"^  [A-Z][A-Z0-9_]*(?: \([^)]*\))?: .*; runs: ", ln)
-                        and not re.match(r"^  .*other runs in Z\d+: ", ln)    # the other runs of a cut list
+                        and not re.match(r"^  .*other runs in L\d+: ", ln)    # the other runs of a cut list
                         #   of overlap, fetched by the get its shown line names (test_tool_lines.py), not by a zone alone
                         and not ln.startswith("No interval where ")]          # a runs result with no interval is this
                 #   one line, which names the zones asked: it has no line under it for a get by zone to return
@@ -191,9 +191,9 @@ def test_l3_get_by_zone_is_exact_and_complete():
                         bad.append((t.well, item.id, z, "missing", ln[:70]))
                 body = got.split("\n")[1:]
                 for ln in body:
-                    if ln.startswith("    ") or re.match(r"^  Z\d+ ", ln):
-                        if not token(z, ln) and z not in zones_in(ln):          # a range (Z1-Z4) names it too
-                            bad.append((t.well, item.id, z, "other zone", ln[:70]))
+                    if ln.startswith("    ") or re.match(r"^  L\d+ ", ln):
+                        if not token(z, ln) and z not in zones_in(ln, z[0]):          # a range (Z1-Z4) names it too
+                            bad.append((t.well, item.id, z, "other layer", ln[:70]))
     assert not bad, (len(bad), bad[:10])
 
 
@@ -266,10 +266,10 @@ def test_l3_no_match_says_so_and_long_output_is_cut():
     item = opened[0][2]
     assert "nothing in" in led.get(item.id, "NOSUCHWORD")
     assert led.get(item.id, "").endswith(item.text)                    # get alone: the whole result
-    assert "no such item" in led.get("E999", "Z1")
+    assert "no such item" in led.get("E999", "L1")
     for t, f, led, opened in sessions():
         for tool, kw, item in opened:
-            assert len(led.get(item.id, "Z1, n")) <= 3000 + 120
+            assert len(led.get(item.id, "L1, n")) <= 3000 + 120
 
 
 @pytest.mark.data
@@ -299,13 +299,13 @@ def test_l5_every_line_is_reachable():
             for ln, nums in item.rows:
                 if not nums or ln in d:
                     continue
-                finds = sorted({m for m in re.findall(r"(?<![A-Za-z0-9_])Z\d+(?![A-Za-z0-9_])", ln)})
+                finds = sorted({m for m in re.findall(r"(?<![A-Za-z0-9_])L\d+(?![A-Za-z0-9_])", ln)})
                 first = re.match(r"^\s*([A-Za-z][A-Za-z0-9_.]*)", ln)
                 if first:
                     finds.append(first.group(1))
                 finds += [c for c in re.findall(r"[A-Z][A-Z0-9_]+", ln) if c in f.inv.curves]   # its curve
-                if ln.endswith("outside any zone"):                 # an interval of runs between the zones: its label
-                    finds.append("outside any zone")
+                if ln.endswith("outside any layer"):                 # an interval of runs between the zones: its label
+                    finds.append("outside any layer")
                 if not any(ln in led.get(item.id, q) for q in finds):
                     bad.append((t.well, item.id, ln[:70]))
     assert not bad, (len(bad), bad[:10])
@@ -386,7 +386,7 @@ def test_l8_zone_ranges():
             for z in ("Z3", "Z4", "Z5"):
                 assert any(token(z, ln) for ln in got.split("\n")[1:]), (t.well, z, got[:300])
             assert not any(token("Z6", ln) and not token("Z5", ln) for ln in got.split("\n")[1:]
-                           if not ln.strip().startswith(("zones pooled", "whole interval", "highest zone by",
+                           if not ln.strip().startswith(("zones pooled", "layers pooled", "whole interval", "highest zone by",
                                                          "lowest zone by")))   # extremes and rankings name other zones
             return
     pytest.skip("no formation with five zones and a matching item")

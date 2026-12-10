@@ -26,7 +26,7 @@ def test_get_and_find_hand_over_the_lines_they_showed_as_data():
     led = Ledger(f)
     led.open("stats", {"curves": ["PHIE", "GR"]})
     led.open("compare", {"a": "PHIE", "b": "PHIT"})
-    text = led.get("E1", "Z1")
+    text = led.get("E1", "L1")
     got = led.take_fetched()
     assert list(got) == ["E1"] and got["E1"] and all(ln in text for ln in got["E1"])
     assert led.take_fetched() == {}                                   # taken once
@@ -185,4 +185,4 @@ def test_a_direct_questions_writer_reads_a_list_cut_at_the_size_limit_whole(tmp_
     assert "to keep within the size limit" not in block
     system = next(x for x in reversed(model.sent) if x["stage"] == "writer")["messages"][0]["content"]
     assert "besides a list the question asks for (every interval, every layer), which is given whole" in system   # own well:
-    #                                                                                     lithology layers (layer_words)
+    #                                                                                     lithology layers

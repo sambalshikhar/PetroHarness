@@ -100,14 +100,14 @@ Tool("adjacent_jumps", K.adjacent_jumps, CHECK, _text("adjacent_jumps"),
 The tool above, called on the Brent Group of GeoLink 30/6-5 as `{"adjacent_jumps": {"curve": "DTC", "threshold": 10}}`:
 
 ```text
-Adjacent-sample changes of DTC larger than 10 us/ft: each zone, the zones pooled, the whole interval
-  Z1 | lithology: SAND | depth (m): 2841.3–2845.7 | changes beyond threshold: 0 | largest |change|: 4.14
+Adjacent-sample changes of DTC larger than 10 us/ft: each layer, the layers pooled, the whole interval
+  L1 | lithology: SAND | depth (m): 2841.3–2845.7 | changes beyond threshold: 0 | largest |change|: 4.14
   […]
-  Z19 | lithology: SAND | depth (m): 2951.7–2955.0 | changes beyond threshold: 1 | largest |change|: 10.74
-  Z20 | lithology: SILT | depth (m): 2955.2–2957.9 | changes beyond threshold: 0 | largest |change|: 4.037
+  L19 | lithology: SAND | depth (m): 2951.7–2955.0 | changes beyond threshold: 1 | largest |change|: 10.74
+  L20 | lithology: SILT | depth (m): 2955.2–2957.9 | changes beyond threshold: 0 | largest |change|: 4.037
 - threshold 10 us/ft (your threshold)
-- zones pooled: largest adjacent change 10.74 us/ft at 2952.3–2952.4 m; 1 changes exceed 10 us/ft: 2952.3–2952.4 m (10.74)
-- whole interval (201 samples outside any zone): largest adjacent change -13.75 us/ft at 2862.2–2862.4 m; 3 changes exceed 10 us/ft: 2862.2–2862.4 m (-13.75); 2862.4–2862.5 m (-11.67); 2952.3–2952.4 m (10.74)
+- layers pooled: largest adjacent change 10.74 us/ft at 2952.3–2952.4 m; 1 changes exceed 10 us/ft: 2952.3–2952.4 m (10.74)
+- whole interval (201 samples outside any layer): largest adjacent change -13.75 us/ft at 2862.2–2862.4 m; 3 changes exceed 10 us/ft: 2862.2–2862.4 m (-13.75); 2862.4–2862.5 m (-11.67); 2952.3–2952.4 m (10.74)
 ```
 
 <details>
@@ -166,7 +166,7 @@ The definitions feed the brief, the native schemas, the reply parser, the ledger
 | The brief's tool text | text | C4's `library` line, then each group heading (`  <GROUP>`), each tool as `  {"<name>": {"<arg>": ..., ...}}   <description>`, then the zone selector line. | `agent.prompts.tools_text`, `replies.VERBS` |
 | Native schemas | list | `{"type": "function", "function": {"name", "description", "parameters": {"type": "object", "properties", "required"}}}` per tool. | `tools.spec.Tool.schema`, `agent.schemas.named` |
 | Reply parser | set | `replies.TOOLS`: the action names a step reply may use. | `agent.replies.TOOLS` |
-| Ledger listing | text | `<name> <lead value> (<other args>)`, for example `stats PHIE, SW (zones Z1)`. | `agent.ledger.Item.call_text` |
+| Ledger listing | text | `<name> <lead value> (<other args>)`, for example `stats PHIE, SW (zones L1)`. | `agent.ledger.Item.call_text` |
 | Web UI | JSON | `verbs` (tool to group) and `petrophys_verbs` in `GET /api/config`. | `ui.server.verbs` |
 
 The brief's lines for the tool above (`prompts.tools_text()`):
@@ -174,9 +174,9 @@ The brief's lines for the tool above (`prompts.tools_text()`):
 ```text
   CHECK: data quality
   […]
-  {"adjacent_jumps": {"curve": ..., "threshold": ..., "zones": ...}}   Changes between adjacent samples larger than a threshold in the curve's units (e.g. sonic cycle skips), in each zone, the zones pooled and the whole interval: the largest change, how many exceed it, and where.
+  {"adjacent_jumps": {"curve": ..., "threshold": ..., "zones": ...}}   Changes between adjacent samples larger than a threshold in the curve's units (e.g. sonic cycle skips), in each layer, the layers pooled and the whole interval: the largest change, how many exceed it, and where.
   […]
-  zones (any lookup that takes them): zone ids ["Z2", "Z3"], a lithology ["SILT"] for its zones, or ["ALL"]; left out, every zone
+  layers (any lookup that takes them): layer ids ["L2", "L3"], a lithology ["SILT"] for its layers, or ["ALL"]; left out, every layer
 ```
 
 </details>
@@ -655,8 +655,8 @@ note = C.fill("C10", "empty_note", items=", ".join(names))
 A switch exists only while a comparison needs it: it defaults off, and once measured it becomes the code or goes
 (`src/petroharness/options.py`). A switch can be on for questions on the user's own well (the page, `petroharness
 ask`: inside `options.own_well()`) while benchmark questions keep it off until it is measured. `tight_numbers` and
-`cell_thickness` change answers and wait on a fix before they can become the code; `every_sample` and `layer_words`
-are on for the user's own well and wait on their measurement:
+`cell_thickness` change answers and wait on a fix before they can become the code; `every_sample` is on for the
+user's own well and waits on its measurement:
 
 <!-- generated: switches (tests/docs_tables.py) -->
 | Switch | On | Off (today) | Own well |
@@ -664,7 +664,6 @@ are on for the user's own well and wait on their measurement:
 | `tight_numbers` | a mean is worked out only from three values or more, a small whole number with a unit is checked, and a number tied to a curve or zone is read only from a line naming one of them | a midpoint of two passes whatever the mean; 'net pay 12 m' is never checked; 'Z3 SW 0.45' passes on any 0.45 | off |
 | `cell_thickness` | n regularly spaced samples are n steps thick (Petrophys's cells): a zone, a count of samples, the interval | first to last sample: one sample step less than Petrophys's gross for the same interval | off |
 | `every_sample` | every sample of the interval is classified: the samples outside the zones take their class from one more run of each analyzer, over the whole interval, and the sections and class views give them as class shares and depth runs 'between zones' | the analyzers classify the zones' samples only: a sample outside every zone has no class | on |
-| `layer_words` | the units that are runs of the lithology reading (a lithology log, the solved lithology, shale-volume bands) are lithology layers, L1, L2, ..., in every text; the user's zones and a formation's one zone stay zones | every unit is a zone, Z1, Z2, ..., whatever it comes from | on |
 <!-- end generated: switches -->
 
 ```python
@@ -809,7 +808,7 @@ mistakes fail a named test.
 | A display kind with characters other than lower-case letters and `_` | The UI cannot serve the figure (404) | `ui.store.Store.figure` |
 | A new zone-rule field without its `_zone_default` entry | `schema()` raises `KeyError` | `well.settings._zone_default` |
 | A zone-rule field without a `DataPaths` field | The data settings are refused as an unknown key | `config.DataPaths` |
-| `PETROHARNESS_SET` naming no switch | `ValueError: PETROHARNESS_SET: no option '<name>'; options: cell_thickness, every_sample, layer_words, tight_numbers` | `options.parse` |
+| `PETROHARNESS_SET` naming no switch | `ValueError: PETROHARNESS_SET: no option '<name>'; options: cell_thickness, every_sample, tight_numbers` | `options.parse` |
 | A recording with a switch the replay turns on | The golden comparison fails: `trace.options: new switches on: [...]` | `tape.compare_run` |
 
 </details>

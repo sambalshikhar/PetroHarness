@@ -15,7 +15,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[2] / "src"), str(Path(__fil
 from petroharness.agent.claims import Claims, clean_text, coerce_edit, norm_grade  # noqa: E402
 from petroharness.agent.ledger import Item, shown_values  # noqa: E402
 
-MEANS = "so the zone is the better reservoir of the two"
+MEANS = "so the layer is the better reservoir of the two"
 
 
 # --- hand-written items -------------------------------------------------------------------------------------------
@@ -31,12 +31,12 @@ class StubLedger:
         self.items, self.f = items, None
 
 
-E1 = item("E1", "stats", ["SW [v/v] = water saturation (computed)", "  Z1 SAND 1950-1975 m: n 50 of 50, mean 0.4567",
-                          "  Z2 SAND 1975-2000 m: n 50 of 50, mean 0.2934",
-                          "  LOW_SW: 12.5 m, 40.5% of the zoned thickness, 3 intervals; runs: Z1 1950-1962.5"])
-E2 = item("E2", "stats", ["RDEP [ohm.m] = deep resistivity (input)", "  Z2 SAND 1979.6-1991.8 m: n 40 of 40, mean 8.402"])
-E3 = item("E3", "stats", ["PHIE [v/v] = effective porosity (computed)", "  Z2 SAND 1975-2000 m: n 30 of 30, mean 0.2311"])
-MAPTEXT = "Interval: 1950-2100 m (gross 150 m); 301 samples every 0.5 m\nZones: 2\n  Z2 SAND 1975-2000 m"
+E1 = item("E1", "stats", ["SW [v/v] = water saturation (computed)", "  L1 SAND 1950-1975 m: n 50 of 50, mean 0.4567",
+                          "  L2 SAND 1975-2000 m: n 50 of 50, mean 0.2934",
+                          "  LOW_SW: 12.5 m, 40.5% of the layered thickness, 3 intervals; runs: L1 1950-1962.5"])
+E2 = item("E2", "stats", ["RDEP [ohm.m] = deep resistivity (input)", "  L2 SAND 1979.6-1991.8 m: n 40 of 40, mean 8.402"])
+E3 = item("E3", "stats", ["PHIE [v/v] = effective porosity (computed)", "  L2 SAND 1975-2000 m: n 30 of 30, mean 0.2311"])
+MAPTEXT = "Interval: 1950-2100 m (gross 150 m); 301 samples every 0.5 m\nZones: 2\n  L2 SAND 1975-2000 m"
 
 
 def claims(items=None):
@@ -254,7 +254,7 @@ def _row_claims(e, rng, n=12) -> list:
     for ln, nums in e.rows:
         if not ln.startswith(" "):
             head = ln.split(" ", 1)[0]
-        m = re.match(r"^  (Z\d+) [^:]*: (.*)$", ln)
+        m = re.match(r"^  (L\d+) [^:]*: (.*)$", ln)
         if not m or not nums:
             continue
         for part in m.group(2).split(", "):
@@ -273,7 +273,7 @@ def test_c2_c3_generated_claims_on_real_items():
         shown = render(f.inv)
         a = Claims(["p"], led, shown, "What does the formation hold?", None, (t.well,))
         rng = random.Random(t.well)
-        rowed = [e for e in led.items if any(re.match(r"^  Z\d+ ", ln) for ln in e.lines)]     # items with zone rows
+        rowed = [e for e in led.items if any(re.match(r"^  L\d+ ", ln) for ln in e.lines)]     # items with zone rows
         for e in rowed:
             vals = shown_values(e) + [float(x) for x in re.findall(r"-?\d+(?:\.\d+)?", shown)]
             for text, raw in _row_claims(e, rng, 8):

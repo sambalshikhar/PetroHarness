@@ -11,12 +11,12 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT), str(Path(__file__).resolve().parent)]
-from petroharness.agent import components as C  # noqa: E402
 from petroharness.agent import writer as W  # noqa: E402
+from _support import said  # noqa: E402
 from _support.model import ScriptedModel  # noqa: E402
 
 QUESTION = "Where is porosity highest in the formation?"
-CLAIM = "Porosity is uniform: no zone stands out"
+CLAIM = "Porosity is uniform: no layer stands out"
 
 
 def model(steps) -> ScriptedModel:
@@ -24,14 +24,14 @@ def model(steps) -> ScriptedModel:
     one no result shows)."""
     return ScriptedModel({"read*": {"topics": ["porosity"], "named": ["porosity"]}, "step_*": list(steps),
                           "settle*": {"edits": [], "done": True}},
-                         default="## Answer\nPorosity is highest in the upper zone, 0.987654 v/v.\n\n{{ZONE_TABLE}}")
+                         default="## Answer\nPorosity is highest in the upper layer, 0.987654 v/v.\n\n{{ZONE_TABLE}}")
 
 
 def _formation():
     from _support.formations import F
     got = next(((t, f) for t, f in F() if "PHIE" in f.inv.curves and len(f.view.zones) >= 2), None)
     if got is None:
-        pytest.skip("no formation with PHIE and two zones")
+        pytest.skip("no formation with PHIE and two layers")
     return got
 
 
@@ -49,7 +49,7 @@ def _run(monkeypatch, conventions=()):
               "edits": [{"op": "add", "point": 1, "text": CLAIM, "grade": "hypothesis"}],
               "next": [{"stats": {"curves": ["PHIE"]}}], "done": False},
              lambda messages: {"edits": [{"op": "revise", "id": "C1", "text": CLAIM, "ev": ["E1"], "grade": "moderate",
-                                          "means": "the zones share one porosity level"}], "next": [], "done": True}]
+                                          "means": "the layers share one porosity level"}], "next": [], "done": True}]
     llm = model(steps)
     out = graph.answer(t, "k2-horizon-7b", 1, 4, "open", "profile", llm_factory=lambda cfg: llm)
     assert not out["trace"].get("error"), out["trace"].get("traceback")
@@ -63,8 +63,8 @@ def test_the_writer_reads_the_points_every_opened_result_and_the_card(monkeypatc
     s, llm, out = _run(monkeypatch)
     w = llm.calls("writer")[0]["messages"]
     system, user = w[0]["content"], w[-1]["content"]
-    assert system.startswith(C.prompt("C9", "write")) and system.endswith("\n" + C.text("C9", "points_rule"))
-    assert (W.TABLE_RULE in system) == bool(out["trace"].get("zone_table"))       # the zone table once
+    assert system.startswith(said.prompt("C9", "write")) and system.endswith("\n" + said.text("C9", "points_rule"))
+    assert (said.say(W.TABLE_RULE) in system) == bool(out["trace"].get("zone_table"))       # the zone table once
     assert user.startswith(f"QUESTION:\n{QUESTION}\n\nTHE QUESTION'S POINTS (the answer covers each):\nPoint 1: {QUESTION}\n\n")
     assert CLAIM not in user and "YOUR CLAIMS" not in user           # the results, not the investigation's readings
     assert "LIMITS THE INVESTIGATION FOUND" not in user              # the settled claim names no limit: no block
@@ -120,7 +120,7 @@ def test_results_whose_digests_are_over_the_budget_are_cut_at_it():
 
 
 def test_the_writer_text_names_no_benchmark_and_states_no_conclusion():
-    text = C.prompt("C9", "write").lower()
+    text = said.prompt("C9", "write").lower()
     for word in ("benchmark", "judge", "reference answer", "ground truth"):
         assert word not in text
     assert "never as none" in text and "candidate until" in text and "limitations" in text
@@ -199,7 +199,7 @@ def test_the_conventions_are_shown_only_when_set():
 
 @pytest.mark.data
 def test_the_conventions_reach_the_investigation_and_the_writer(monkeypatch):
-    _, llm, _ = _run(monkeypatch, conventions=["Units are reported per zone."])
+    _, llm, _ = _run(monkeypatch, conventions=["Units are reported per layer."])
     step = llm.calls("step_1")[0]["messages"][-1]["content"]
     writer = llm.calls("writer")[0]["messages"][-1]["content"]
-    assert "- Units are reported per zone." in step and "- Units are reported per zone." in writer
+    assert "- Units are reported per layer." in step and "- Units are reported per layer." in writer

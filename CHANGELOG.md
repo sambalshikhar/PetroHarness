@@ -34,14 +34,13 @@ The answer reads as one piece, after the work that led to it.
   their class shares and depth runs; a class condition (`KEY:CLASS`) selects them too. The zones' own classes do not
   change. A switch can now be on for questions on your own well (the page, `petroharness ask`) while benchmark
   questions keep it off until it is measured (`options.own_well`); this one is.
-- **Lithology layers, not zones, on your own well** (the `layer_words` switch). Zones come from geology: formation
-  tops and members, or the zones you give. When neither is given, the harness cuts the interval into runs of one
-  lithology reading; those are now called lithology layers, with ids L1, L2, ..., in everything the model reads (the
-  map, every result, the prompts and the tool descriptions), on the page (also before a well is read) and in the
-  summary `petroharness ask` writes, and the model's own L ids are read back
-  in every argument, condition and lookup. Your zones and a formation's one zone stay zones (Z1, ...); geological
-  terms (the flushed, invaded or transition zone) are never renamed. One vocabulary holds the words
-  (`src/petroharness/well/words.py`); with the switch off every text is as before, byte for byte.
+- **Lithology layers, not zones.** Zones come from geology: formation tops and members, or the zones you give. When
+  neither is given, the harness cuts the interval into runs of one lithology reading; those are now called lithology
+  layers, with ids L1, L2, ..., on every question: in everything the model reads (the map, every result, the prompts,
+  the guides and the tool descriptions), on the page and in the summary `petroharness ask` writes, and the model's own
+  L ids are read back in every argument, condition and lookup. Your zones and a formation's one zone stay zones (Z1,
+  ...); geological terms (the flushed, invaded, transition or pay zone) are never renamed, and the `zones` argument
+  keeps its name. One vocabulary holds the words (`src/petroharness/well/words.py`).
 
 ## 1.5.0 (2026-12-07)
 

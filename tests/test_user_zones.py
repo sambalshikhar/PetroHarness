@@ -140,7 +140,7 @@ def test_the_map_names_the_users_zones_and_the_lithology_zones(synth):
     from petroharness.agent.map import render
     text = render(synth.inv)
     assert re.search(r"^Zones: 3, your zones from zones\.csv, covering ", text, re.M)
-    lz = next(l for l in text.splitlines() if l.startswith("  Lithology zones (4; "))
+    lz = next(l for l in text.splitlines() if l.startswith("  Lithology layers (4; "))
     assert "L1 SAND 1000-1009.5 m" in lz and "L4 SILT 1033.5-1050 m" in lz and '"by": "lithology"' in lz
     assert "Z2 Seal 1012-1012.5 m" in text
     assert "the zone's lithology is the formation's" not in text      # the zones are the user's, not the formation's

@@ -117,7 +117,7 @@ def test_the_fit_of_the_log_to_core(cored, what, core, space):
     r = K.calibrate(cored, what)
     assert f"against core {core}{space} (Petrophys calibrate_{what}" in r.text
     assert "plugs, R2 " in r.text and "bias " in r.text and "RMSE " in r.text and "line: log = " in r.text
-    assert "zones pooled" not in r.text                                 # one zone: its line alone
+    assert "layers pooled" not in r.text                                 # one zone: its line alone
     assert all(math.isfinite(x) for x in r.numbers)
 
 
@@ -131,6 +131,6 @@ def test_poro_perm_on_core(cored):
 def test_predicted_shear_against_a_measured_one():
     g = _benchmark_session("15_9-23", "Tor Fm. Top")
     r = K.calibrate(g, "shear")
-    assert "against the measured DTS: zones pooled: n " in r.text and "mean difference" in r.text
+    assert "against the measured DTS: layers pooled: n " in r.text and "mean difference" in r.text
     e = K.calibrate(g, "elastic")
     assert "and the measured DTS" in e.text and "POISSON" in g.inv.curves

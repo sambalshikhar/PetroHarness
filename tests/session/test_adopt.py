@@ -23,9 +23,9 @@ from _wells import SAMPLES  # noqa: E402  (Petrophys's sample files; PETROHARNES
 @pytest.fixture(autouse=True, scope="module")
 def _zones_as_recorded():
     """These conversations were recorded, and their texts written, before the own-well switches (options.own_well): they
-    run with every_sample and layer_words off; tests/test_every_sample.py and tests/test_layer_words.py cover them on."""
+    run with every_sample off; tests/test_every_sample.py covers it on."""
     from petroharness import options
-    with options.use(every_sample=False, layer_words=False):
+    with options.use(every_sample=False):
         yield
 LAS = SAMPLES / "tuhua-7.las"
 WINDOW = dict(top=600.0, base=700.0, depth_unit="m", formation="test window")
@@ -202,13 +202,13 @@ def test_the_next_question_is_shown_the_zones_of_then_and_where_each_lies_now(re
     then, now = rezoned["then"], rezoned["now"]
     later = [x for x in rezoned["model"].sent[rezoned["asked2"]:] if x["stage"] == "step_1"][0]
     text = later["messages"][-1]["content"]
-    assert f"The zones were cut anew: {len(then)} before, {len(now)} now." in text
-    assert "A zone id in a result or an answer from before names the zone as it was then" in text
-    lines = [ln.strip() for ln in text.splitlines() if ln.strip().startswith("then Z")]
+    assert f"The layers were cut anew: {len(then)} before, {len(now)} now." in text
+    assert "A layer id in a result or an answer from before names the layer as it was then" in text
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip().startswith("then L")]
     assert len(lines) == len(then)
-    assert lines[0].startswith(f"then {then[0][0]} ") and lines[0].endswith(": now outside any zone")
-    assert f": now {now[0][0]} " in lines[1] and lines[1].endswith("(the same depths)")       # then Z2 = now Z1
-    assert text.index("Settings changed before question 2") < text.index("The zones were cut anew")
+    assert lines[0].startswith(f"then {then[0][0]} ") and lines[0].endswith(": now outside any layer")
+    assert f": now {now[0][0]} " in lines[1] and lines[1].endswith("(the same depths)")       # then L2 = now L1
+    assert text.index("Settings changed before question 2") < text.index("The layers were cut anew")
     assert rezoned["shown"] in text                                                 # the block as earlier() gives it
 
 
@@ -217,9 +217,9 @@ def test_a_result_opened_before_keeps_the_zones_it_was_opened_under(rezoned):
     led = c.live.ledger
     first, second = _sw_items(c)[0], _sw_items(c)[-1]
     assert set(rezoned["opened1"]) == set(led.then) and second.id not in led.then
-    assert "and its zone ids name the zones as cut then" in led.show(first, False)
-    assert "its zone ids: the zones as cut then" in led.digest(first)
-    assert "zones as cut then" in led.get(first.id, then[1][0]) and "zones as cut then" not in led.show(second)
+    assert "and its layer ids name the layers as cut then" in led.show(first, False)
+    assert "its layer ids: the layers as cut then" in led.digest(first)
+    assert "layers as cut then" in led.get(first.id, then[1][0]) and "layers as cut then" not in led.show(second)
     depth = (then[1][1] + then[1][2]) / 2                      # inside the stretch whose id changed
     assert led.zone_of(depth, first) == then[1][0]             # by the zones the result was opened under
     assert led.zone_of(depth) == led.zone_of(depth, second) == now[0][0]
@@ -231,4 +231,4 @@ def test_resuming_keeps_the_zones_of_what_was_opened_before(rezoned, tmp_path):
     r = Conversation.resume(copy, llm_factory=lambda cfg: Model())
     assert r.log.events("session_resume")[-1]["differences"] == []
     assert set(rezoned["opened1"]) == set(r.live.ledger.then)
-    assert "The zones were cut anew" in r.earlier()
+    assert "The layers were cut anew" in r.earlier()

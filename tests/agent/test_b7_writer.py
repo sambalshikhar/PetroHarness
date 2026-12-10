@@ -20,10 +20,11 @@ from petroharness.agent import writer  # noqa: E402
 from petroharness.agent.graph import write_answer  # noqa: E402
 from petroharness.agent.claims import Claim  # noqa: E402
 from petroharness.agent.writer import claims_block, opened_results, prompt  # noqa: E402
+from _support import said  # noqa: E402
 from _support.model import in_turn  # noqa: E402
 from _support.sessions import runs_total  # noqa: E402
 
-MEANS = "so the zone holds the formation's hydrocarbon-bearing rock"
+MEANS = "so the layer holds the formation's hydrocarbon-bearing rock"
 
 
 # --- hand-written ---------------------------------------------------------------------------------------------------
@@ -155,10 +156,10 @@ def _session(points, claims):
 
 def _real_claims(s):
     total = runs_total(s.ledger.items[0].text)
-    return [_claim("C1", 1, "NET_PAY is set in the zones listed by the runs", ev=("E1",)),
+    return [_claim("C1", 1, "NET_PAY is set in the layers listed by the runs", ev=("E1",)),
             _claim("C2", 2, f"NET_PAY totals {total} {s.f.inv.depth_unit} in the interval", ev=("E1",), weak="from the log model alone"),
             _claim("C3", 1, "SW and PHIE in the net pay are as the stats give them", ev=("E2",)),     # names table curves
-            _claim("C4", 2, "Pay may be thicker in the lower zones", "hypothesis")]
+            _claim("C4", 2, "Pay may be thicker in the lower layers", "hypothesis")]
 
 
 @pytest.fixture(scope="module")
@@ -172,7 +173,6 @@ def real():
 
 @pytest.mark.data
 def test_the_prompt_holds_every_point_the_limits_found_every_result_and_the_card(real):
-    from petroharness.agent import components as C
     system, user, table, shape = prompt(real, "default")
     points, rest = user.split("THE QUESTION'S POINTS (the answer covers each):\n", 1)[1].split("\n\nLIMITS THE INVESTIGATION FOUND (", 1)
     assert points == "\n".join(f"Point {k}: {p}" for k, p in enumerate(real.points, 1))
@@ -183,9 +183,9 @@ def test_the_prompt_holds_every_point_the_limits_found_every_result_and_the_card
     for e in real.ledger.items:                                     # every opened result, whole
         assert f"[{e.id}] {e.text}" in user
     assert "WHAT THE CURVES ARE" in user and real.card and real.card in user
-    assert system.startswith(C.prompt("C9", "write")) and (writer.TABLE_RULE in system) == bool(table)
-    assert system.endswith("\n" + C.text("C9", "points_rule"))      # each point its own part
-    assert shape == "list" and table.startswith("| Zone |")
+    assert system.startswith(said.prompt("C9", "write")) and (said.say(writer.TABLE_RULE) in system) == bool(table)
+    assert system.endswith("\n" + said.text("C9", "points_rule"))      # each point its own part
+    assert shape == "list" and table.startswith("| Layer |")
 
 
 @pytest.mark.data

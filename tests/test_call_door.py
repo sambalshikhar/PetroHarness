@@ -76,9 +76,9 @@ def test_a_tool_without_zones_computes_on_a_selection_or_says_why_not(brent, too
     assert r.text.startswith("Selection: "), (tool, what, r.text[:200])
     assert not _inside(r.text, top, base), (tool, what, _inside(r.text, top, base)[:4], r.text[:500])
     if what.startswith("Dunlin"):
-        assert not re.search(r"\bZ\d+\b", r.text), (tool, re.findall(r".{40}\bZ\d+\b.{20}", r.text)[:3])
-    said = re.findall(r"[^\n]*(?:\bzones pooled\b|whole interval \()[^\n]*", r.text)
-    said = [s for s in said if not re.search(r"(each zone|the zones pooled|zones pooled and the whole)", s)]   # titles
+        assert not re.search(r"\b[ZL]\d+\b", r.text), (tool, re.findall(r".{40}\b[ZL]\d+\b.{20}", r.text)[:3])
+    said = re.findall(r"[^\n]*(?:\b(?:zones|layers) pooled\b|whole interval \()[^\n]*", r.text)
+    said = [s for s in said if not re.search(r"(each (?:zone|layer)|the (?:zones|layers) pooled|(?:zones|layers) pooled and the whole)", s)]   # titles
     assert not said, (tool, what, said[:2])              # a selection's value lines name its rows
 
 
@@ -86,9 +86,9 @@ def test_a_tool_without_zones_computes_on_a_selection_or_says_why_not(brent, too
 def test_a_focus_zone_given_to_a_tool_without_zones_is_what_it_computes_on(brent, tool):
     """Today these drop zones ("ignored zones") and report the whole focus; under reach well, Z7 alone."""
     from petroharness.agent import schemas
-    z7 = next(z for z in brent.view.zones if z.zone_id == "Z7")
-    r = schemas.call(brent, tool, {**OTHER_ARGS[tool], "zones": ["Z7"]})
-    assert r.text.startswith(f"Selection: Z7 {z7.top:g}-{z7.base:g} m, {z7.n_samples} samples;"), r.text[:200]
+    z7 = next(z for z in brent.view.zones if z.zone_id == "L7")
+    r = schemas.call(brent, tool, {**OTHER_ARGS[tool], "zones": ["L7"]})
+    assert r.text.startswith(f"Selection: L7 {z7.top:g}-{z7.base:g} m, {z7.n_samples} samples;"), r.text[:200]
     assert not _inside(r.text, z7.top, z7.base), _inside(r.text, z7.top, z7.base)[:4]
     assert "(ignored zones" not in r.text
 
@@ -96,16 +96,16 @@ def test_a_focus_zone_given_to_a_tool_without_zones_is_what_it_computes_on(brent
 def test_a_focus_tool_keeps_todays_path_for_focus_zones(brent):
     from petroharness.agent import schemas
     a = schemas.call(brent, "zone_classes", {"topic": "hc_indicators"}).text
-    b = schemas.call(brent, "zone_classes", {"topic": "hc_indicators", "zones": ["Z3"]}).text
+    b = schemas.call(brent, "zone_classes", {"topic": "hc_indicators", "zones": ["L3"]}).text
     assert b == "(ignored zones: zone_classes takes topic)\n" + a
 
 
 def test_run_on_a_focus_zone_writes_only_there(brent):
     from petroharness.agent import schemas
-    z7 = next(z for z in brent.view.zones if z.zone_id == "Z7")
+    z7 = next(z for z in brent.view.zones if z.zone_id == "L7")
     r = schemas.call(brent, "estimate", {"run": "apparent_water_resistivity", "args": {"rt": "RDEP", "phi": "PHIE"},
-                                         "zones": ["Z7"], "label": "RWA_Z7"})
-    assert r.text.startswith(f"Selection: Z7 {z7.top:g}-{z7.base:g} m, {z7.n_samples} samples;")
+                                         "zones": ["L7"], "label": "RWA_Z7"})
+    assert r.text.startswith(f"Selection: L7 {z7.top:g}-{z7.base:g} m, {z7.n_samples} samples;")
     name = next(c for c in brent.view.calculated if c.startswith("RWA_Z7"))
     x = np.asarray(brent.view.calculated[name], dtype=float)
     d = np.asarray(brent.view.prep.depth, dtype=float) * brent.view.depth_scale
@@ -186,10 +186,10 @@ def test_calls_that_differ_only_at_the_door_are_two_results():
 
 
 def _calls_at_the_door(led):
-    a, _ = led.open("calculate", {"property": "porosity", "method": "density", "zones": ["Z7"]})
+    a, _ = led.open("calculate", {"property": "porosity", "method": "density", "zones": ["L7"]})
     b, new = led.open("calculate", {"property": "porosity", "method": "density", "zones": ["Dunlin GP."]})
     assert new and a.id != b.id and "DUNLIN GP." in b.text and "DUNLIN GP." not in a.text
-    c, new = led.open("calculate", {"property": "porosity", "method": "density", "zones": ["Z7"]})
+    c, new = led.open("calculate", {"property": "porosity", "method": "density", "zones": ["L7"]})
     assert not new and c.id == a.id                                     # the same call: the same item
     run = {"run": "pickett_analysis", "args": {"rt": "RDEP", "phi": "PHIE", "vcl": "VCL"}}
     d, _ = led.open("estimate", {**run, "where": "SW > 0.95"})
@@ -266,9 +266,9 @@ def test_classify_reads_the_samples_outside_every_zone():
     from petroharness.agent import schemas
     from petroharness.agent.library import classify as K
     f = formation_of(CASES["brent"])
-    assert K._picked(f, None)[1].size == f.depth.size and K._picked(f, ["Z1"])[1].size < f.depth.size
+    assert K._picked(f, None)[1].size == f.depth.size and K._picked(f, ["L1"])[1].size < f.depth.size
     line = next(ln for ln in schemas.call(f, "classify", {"what": "gas"}).text.splitlines() if "share of" in ln)
-    assert "; whole interval (201 samples outside any zone) " in line and "; pooled " not in line
+    assert "; whole interval (201 samples outside any layer) " in line and "; pooled " not in line
 
 
 def test_the_benchmarks_reach_lists_the_runs_users_get(monkeypatch):

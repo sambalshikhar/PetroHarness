@@ -16,6 +16,7 @@ from petroharness.agent import components as C  # noqa: E402
 from petroharness.agent.claims import Claims  # noqa: E402
 from petroharness.agent.settle import ASPECTS_RULE, bookkeeping, settle  # noqa: E402
 from petroharness.llm import Usage  # noqa: E402
+from _support import said  # noqa: E402
 from _support.model import in_turn  # noqa: E402
 
 REMOVED = ("first say what the record flags or measures",            # report then qualify
@@ -27,7 +28,7 @@ def test_no_report_then_qualify_or_section_line():
     """No component holds the report-then-qualify sentence or a settle line that puts each opened section's result in
     a claim, and the writer's rules end with the aspects rule, then the reading rules."""
     from petroharness.agent import prompts, read, replies, settle as settle_module, state, writer
-    texts = [s for cid in C.COMPONENTS for e in C.meta(cid).get("texts") or {} for s in C.strings(C.text(cid, e))]
+    texts = [s for cid in C.COMPONENTS for e in C.meta(cid).get("texts") or {} for s in C.strings(said.text(cid, e))]
     assert not [t for t in texts for r in REMOVED if r in t]
     assert "report_rule" not in C.meta("C9")["texts"] and not any(hasattr(m, "REPORT_RULE") for m in (prompts, read, replies, settle_module, state))
     assert not hasattr(writer, "REPORT_RULE")
@@ -57,7 +58,7 @@ def test_the_lists_render_and_the_settle_step_carries_both_texts():
                      "grade": "moderate", "means": MEANS},
                     {"op": "add", "point": 1, "text": "Pay may sit in the upper zones", "grade": "hypothesis"}])
     book = bookkeeping(s)
-    texts = C.text("C5", "settle_lists")
+    texts = said.text("C5", "settle_lists")
     assert book.startswith(texts["head"] + "\n")
     assert "- named in your reading, and in no claim or result a claim cites: bulk volume water (BVW)" in book
     assert "SW" not in book.split("named in your reading")[1].split("\n")[0].replace("(BVW)", "")   # SW is covered
@@ -69,7 +70,7 @@ def test_the_lists_render_and_the_settle_step_carries_both_texts():
     settle(llm, s, Usage(), 4000, trace)
     user = llm.sent[0]["messages"][-1]["content"]
     assert book in user and user.index("ALL RESULTS") < user.index("BOOKKEEPING") < user.index("FINAL STEP")
-    assert user.rstrip().endswith(ASPECTS_RULE.rstrip()) and trace["settle"]["bookkeeping"] == book
+    assert user.rstrip().endswith(said.say(ASPECTS_RULE).rstrip()) and trace["settle"]["bookkeeping"] == book
     assert not [r for r in REMOVED if r in user]
     assert [(c.id, c.text, c.grade, list(c.flags)) for c in s.claims.claims.values()] == before   # nothing changed
 

@@ -30,7 +30,7 @@ def _table(text):
     for ln in text.splitlines():
         c = [x.strip() for x in ln.split(" | ")]
         c = c[:1] + [x.split(": ", 1)[-1] for x in c[1:]]               # each cell named by its column
-        if len(c) == 5 and re.fullmatch(r"Z\d+", c[0]):
+        if len(c) == 5 and re.fullmatch(r"L\d+", c[0]):
             num = lambda v: float("nan") if v == "n/a" else float(v)
             rows[c[0]] = (num(c[1]), num(c[2]), num(c[3]), c[4])
     return rows, facts

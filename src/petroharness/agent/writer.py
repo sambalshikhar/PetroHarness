@@ -442,10 +442,11 @@ def reader_format(policy, fmt: str = "profile") -> dict:
 
 
 def conventions_block(s) -> str:
-    """The data's reporting conventions (data.conventions), as the prompts show them; "" when it has none."""
+    """The data's reporting conventions (data.conventions), as the prompts show them, in the units' words; "" when it
+    has none."""
     conv = list(getattr(getattr(getattr(s, "f", None), "view", None), "conventions", None) or [])
-    return ("THIS DATA'S REPORTING CONVENTIONS (how its reports name and group what the record holds; follow them in "
-            "the answer without naming them):\n" + "\n".join(f"- {c}" for c in conv)) if conv else ""
+    return say("THIS DATA'S REPORTING CONVENTIONS (how its reports name and group what the record holds; follow them "
+               "in the answer without naming them):\n" + "\n".join(f"- {c}" for c in conv), _words(s)) if conv else ""
 
 
 # --- the writer's prompt -----------------------------------------------------------------------------------------------
@@ -485,9 +486,9 @@ def prompt(s, fmt: str = "profile", brief: bool = False) -> tuple:
     if len(results) > RESULTS_CHARS:
         results = results[:RESULTS_CHARS] + "\n... (cut)"
     s.card = curve_card(s)
-    seen = (f"THE ZONE TABLE (inserted where you write {{{{ZONE_TABLE}}}}; computed from the data, its values are exact "
-            f"and are evidence like the results: what you write must agree with it, and an empty cell is a zone without "
-            f"that curve):\n{table}") if table else ""
+    seen = (say("THE ZONE TABLE (inserted where you write {{ZONE_TABLE}}; computed from the data, its values are exact "
+                "and are evidence like the results: what you write must agree with it, and an empty cell is a zone "
+                "without that curve):\n", _words(s)) + table) if table else ""
     stretch = question_stretch(s)
     parts = [f"QUESTION:\n{s.task.question}", stretch, getattr(s, "earlier", ""), vocabulary.note(s), conventions_block(s),
              readings(s),

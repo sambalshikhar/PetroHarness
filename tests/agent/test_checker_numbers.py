@@ -172,10 +172,10 @@ def test_a_pair_is_found_in_every_row_of_a_result_not_only_its_cut_text():
     led.open("stats", {"curves": ["GR", "RHOB", "NPHI", "DTC", "PHIE_CC", "PHIT", "PHIE", "PERM_CC", "PERM", "PHIC",
                                   "VCL", "SW"]})
     e = led.items[0]
-    row = next(ln for ln, _ in e.rows if "PHIC" in ln and ln.lstrip().startswith("Z7 "))
+    row = next(ln for ln, _ in e.rows if "PHIC" in ln and ln.lstrip().startswith("L7 "))
     assert row.strip()[:60] not in e.text                                   # beyond the cut
     k, n = re.search(r"n (\d+) of (\d+)", row).groups()
-    assert number_provenance(f"Z7 has {k} of {n} PHIC plugs.", "", [_Item(e)])[0] == []
+    assert number_provenance(f"L7 has {k} of {n} PHIC plugs.", "", [_Item(e)])[0] == []
 
 
 def test_a_total_passes_beside_its_breakdown_with_each_part_s_share():

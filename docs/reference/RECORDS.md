@@ -137,7 +137,7 @@ answer:
 
 - **Question:** What are the porosity and water saturation of the McKee Formation, and is any of it hydrocarbon-bearing?
 - **Interval:** 1935.02-2017.78 m (544 samples; tops file formations_tuhua-7.csv, base: stated base)
-- **Lithology:** no lithology log: lithology zones from Petrophys's mineral solver (LITHO, clastic domain, canonical multi mineral solver)
+- **Lithology:** no lithology log: lithology layers from Petrophys's mineral solver (LITHO, clastic domain, canonical multi mineral solver)
 - ...
 ```
 
@@ -288,7 +288,7 @@ Each entry of `steps` is one step of the investigation, or one look step of a di
 | `points_asked` | bool | step 1, when the points were asked for in an extra call | Whether that call gave them | `plan` |
 | `focus` | str | readable steps | The step's focus, first 300 characters | `decide` |
 | `edits`, `edit_msgs` | list | readable steps | The claim edits as sent, and a message for each edit that could not be applied | `decide` |
-| `actions` | list of str | readable steps | The actions run, as `action_text` (`stats {...}`, `get E5 Z3`, `guide porosity`) | `decide`, `look` |
+| `actions` | list of str | readable steps | The actions run, as `action_text` (`stats {...}`, `get E5 L3`, `guide porosity`) | `decide`, `look` |
 | `guide_sections` | list of str | readable steps | Sections and stats a guide read the first time opened | `decide` |
 | `unread` | list of str | an action could not be read | Each unreadable action as JSON, 200 characters | `decide`, `look` |
 | `done`, `done_issues`, `held_done` | bool, list, list | as set | Whether the model set done; what was unsettled when the step set done, asked for nothing or was the last (`Claims.done_issues`); results withheld when done was set | `decide` |
@@ -690,7 +690,7 @@ The event of the figure in [section 4](#4-answermd):
 
 ```json
 {"seq": 29, "time": "<time>", "turn": 2, "type": "figure", "id": "F9", "kind": "crossplot", "source": "E17",
- "caption": "Figure 1. Crossplot of PERM_CC [mD] against PERM [mD] (zones Z1, Z4, ...), with the 1:1 line; 343 samples. Drawn by Petrophys (pp.crossplot) from result E17.",
+ "caption": "Figure 1. Crossplot of PERM_CC [mD] against PERM [mD] (zones L1, L4, ...), with the 1:1 line; 343 samples. Drawn by Petrophys (pp.crossplot) from result E17.",
  "file": "figures/figure_1_crossplot.png", "samples": 343}
 ```
 
@@ -845,7 +845,7 @@ again. Result E9's blob starts:
 
 ```text
 PHIE_CC [v/v] = core-calibrated effective porosity, v/v (model output of the core_correction step)
-  Z1, PHIE_CC: n 30 of 30, mean 0.1264
+  L1, PHIE_CC: n 30 of 30, mean 0.1264
   ...
 ```
 
@@ -1112,11 +1112,11 @@ read as the checker reads (`checks.number_provenance`). `project` calls it with 
 ```
 
 Both Brent answers reach the cap of 300 numbers. In the mini set's `set.json` (`turns.<NN>.shows`), question 3 ("What
-water resistivity did the saturation use?", a first look that opened `E29` and a look step that asked for no lookup)
+water resistivity did the saturation use?", a first look that opened `E23` and a look step that asked for no lookup)
 links ten numbers:
 
 ```json
-"shows": {"0.0700": ["E1", "E7", "E15"], "0.07099": ["E29"], "0.07295": ["E29"], "0.0719": ["E29"], "...": "..."}
+"shows": {"0.07099": ["E23"], "0.07295": ["E23"], "0.0719": ["E23"], "0.1967": ["E1", "E6", "E13", "E23"], "...": "..."}
 ```
 
 <details>
@@ -1235,11 +1235,11 @@ Defined in `evidence/report.py`, `markdown` unless noted.
 
 `tape.record(llm, path)` wraps the client's `chat.completions.create` and appends one JSON line per call: the request
 as sent and the reply as received, so a question replays without a model server. The mini set
-(`tests/gate/mini/brent/turns/`) keeps one per question: question 1's, an investigation, has 11 lines (`n` 0 to 9:
-READ, step 1, the request for the points step 1 left out, four more steps, the settle step, the syntax fix of its
-reply and the answer; then `n` 0 again for the figure choice); question 2's, an investigation, has 12 (`n` 0 to 10:
-READ, eight steps, the settle step and the answer; then the figure choice); question 3's, read as direct, has 4
-(READ, one look step, the short answer, the figure choice).
+(`tests/gate/mini/brent/turns/`) keeps one per question: question 1's, an investigation, has 9 lines (`n` 0 to 7:
+READ, step 1, the request for the points step 1 left out, three more steps, the settle step and the answer; then `n` 0
+again for the figure choice); question 2's, an investigation, has 14 (`n` 0 to 12: READ, seven steps, the settle step,
+the answer and three repair calls; then the figure choice); question 3's, read as direct, has 4 (READ, one look step,
+the short answer, the figure choice).
 Question 1's first line, cut:
 
 ```json
@@ -1248,7 +1248,7 @@ Question 1's first line, cut:
              "max_tokens": 32768, "temperature": 1.0, "extra_body": {"chat_template_kwargs": {"reasoning_effort": "high"}},
              "top_p": 0.95, "response_format": {"type": "json_schema", "json_schema": {"name": "read", "...": "..."}}},
  "reply": {"content": "{\"topics\": [\"porosity\", ...], ...}", "tool_calls": [], "finish_reason": "stop", "reasoning": "...",
-           "usage": {"prompt_tokens": 16686, "completion_tokens": 2656, "total_tokens": 19342}}}
+           "usage": {"prompt_tokens": 16686, "completion_tokens": 920, "total_tokens": 17606}}}
 ```
 
 <details>

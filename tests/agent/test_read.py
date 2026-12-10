@@ -19,11 +19,12 @@ from petroharness.agent import direction  # noqa: E402
 from petroharness.agent.prompts import CORE_CURVES, MINERAL_VOLUMES  # noqa: E402
 from petroharness.agent.read import read_schema
 from petroharness.llm import Usage  # noqa: E402
+from _support import said  # noqa: E402
 from _support.model import ScriptedModel  # noqa: E402
 
 TOPICS = ROOT / "src" / "petroharness" / "resources" / "topics.yaml"
 DONE = {"edits": [], "next": [], "done": True}
-STEP1 = {"asks": "How porous is the formation?", "points": ["How does porosity vary by zone?"], "intent": "characterize",
+STEP1 = {"asks": "How porous is the formation?", "points": ["How does porosity vary by layer?"], "intent": "characterize",
          "focus": "porosity", "edits": [{"op": "add", "point": 1, "text": "Porosity is likely moderate", "grade": "hypothesis"}],
          "next": [], "done": True}
 VALID = {"topics": ["porosity", "shale_clay"], "named": ["RDEP"]}
@@ -32,7 +33,7 @@ VALID = {"topics": ["porosity", "shale_clay"], "named": ["RDEP"]}
 def read_model(reads, cls=ScriptedModel) -> ScriptedModel:
     """The READ replies from a list, step 1's object, then done; the writer (and its repairs) a short answer."""
     return cls({"read*": list(reads), "step_1": STEP1, "step_*": DONE, "settle*": DONE},
-                         default="## Porosity\nThe porosity is read zone by zone.\n\n{{ZONE_TABLE}}")
+                         default="## Porosity\nThe porosity is read layer by layer.\n\n{{ZONE_TABLE}}")
 
 
 def _formation(pred):
@@ -133,7 +134,7 @@ def test_a_valid_reading_sets_the_topics_the_first_look_and_the_index(monkeypatc
     assert s.topics == VALID["topics"] and s.families == ["porosity", "lithology"]
     assert s.map == render(s.f.inv, ["porosity", "lithology"]) and tr["map_chars"] == len(s.map)
     call = llm.sent[0]                     # the brief; C5 read, the question, the map, the areas; the schema
-    assert call["stage"] == "read" and call["schema"] == read_schema(depth) and call["messages"][0]["content"] == brief()
+    assert call["stage"] == "read" and call["schema"] == read_schema(depth) and call["messages"][0]["content"] == said.say(brief())
     user = call["messages"][1]["content"]
     text = C.text("C5", "read_depth") if depth else READ               # the route asked for, or not (--investigate)
     assert user.startswith(text + "\n\nQUESTION:\n" + s.task.question) and "\nTHE MAP\n" in user
@@ -147,7 +148,7 @@ def test_a_valid_reading_sets_the_topics_the_first_look_and_the_index(monkeypatc
     assert _heads(_direction(step1)) == VALID["topics"] + ["common"] + [a for a in direction.areas()
                                                                         if a not in VALID["topics"]]
     assert "YOUR TOPICS: porosity, shale_clay\n\n" in step1 and "YOUR READING" not in step1
-    assert "FIRST LOOK (each zone's key curves for the topics you chose: porosity, shale_clay; opened for you):" in step1
+    assert "FIRST LOOK (each layer's key curves for the topics you chose: porosity, shale_clay; opened for you):" in step1
 
 
 @pytest.mark.data
@@ -169,7 +170,7 @@ def test_two_unreadable_replies_fail_the_reading_and_the_run_goes_on(monkeypatch
     assert out["status"] in ("ok", "unresolved_numbers") and out["answer"].strip()
     assert s.map == render(s.f.inv)                                     # no topics: every note
     step1 = llm.prompt("step_1")
-    assert "YOUR TOPICS" not in step1 and "FIRST LOOK (each zone's key curves, opened for you):" in step1
+    assert "YOUR TOPICS" not in step1 and "FIRST LOOK (each layer's key curves, opened for you):" in step1
     assert _heads(_direction(step1)) == ["common"] + list(direction.areas())     # the index in its own order
     look = [str(c) for c in s.ledger.items[0].args["curves"]]
     assert look == [c for c in CORE_CURVES if c in s.f.inv.curves]      # the general first look

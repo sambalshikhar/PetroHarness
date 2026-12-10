@@ -167,7 +167,7 @@ def first_look(state: State, runtime: Runtime[Run]) -> dict:
     r.head = (f"QUESTION:\n{s.task.question}\n" + (f"{absent}\n" if absent else "")
               + (f"\n{s.earlier}\n" if s.earlier else "") + (f"\n{conv}\n" if conv else "")
               + f"\nTHE MAP\n{s.map}\n\n" + RD.scope_text(s)
-              + (f"DIRECTION\n{s.library.index(s.topics)}\n\n" if s.library is not None else ""))
+              + (f"DIRECTION\n{say(s.library.index(s.topics), PR._words(s))}\n\n" if s.library is not None else ""))
     look = ""
     curves = [c for c in direction.overview(s.topics) if c in s.f.inv.curves][:8]
     # the measurements the model's reading names (catalog vocabulary)

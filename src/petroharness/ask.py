@@ -172,12 +172,6 @@ def _words(a: dict, key: str) -> Words:
     return LAYERS if a.get(key) == "layer" else ZONES
 
 
-def _own_lithology() -> str:
-    """The runs of the lithology reading as the user's well calls them (the layer_words switch at its own-well
-    setting; PETROHARNESS_SET overrides)."""
-    from petroharness import options
-    with options.own_well():
-        return "lithology layers" if options.get().layer_words else "lithology zones"
 
 
 def _lithology_text(litho: dict, W: Words = ZONES) -> str:
@@ -284,7 +278,7 @@ def interval_options(ap: argparse.ArgumentParser) -> None:
     where.add_argument("--formation", help="the formation's name (in the tops file; or a label for --top/--base)")
     where.add_argument("--tops", type=Path, help="a tops table (CSV): formation,top[,base][,depth_unit][,well]")
     ap.add_argument("--zones", type=Path, help="your zones (CSV, TSV or Excel): zone,top,bottom[,depth_unit][,well]; "
-                                               f"they frame the answer in place of the {_own_lithology()}")
+                                               f"they frame the answer in place of the {LAYERS.kind}")
     ap.add_argument("--zones-sheet", help="the Excel sheet of the zones (default: the first)")
     where.add_argument("--top", type=float, help="the interval's top depth (with --tops: the top of the row meant, "
                        "for a formation the tops file lists twice)")

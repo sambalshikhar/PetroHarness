@@ -104,7 +104,7 @@ by a rule on the shape of the data that holds for any curve, and the tool output
 | G4 | No rule is keyed to question wording | `test_no_question_patterns`, `test_the_zone_table_follows_no_question_wording`, `test_no_question_form_or_scope_rules` |
 | G5 | No evaluation text or words in what the model reads | `test_no_benchmark_words`, `test_no_benchmark_overlap`, `tests/test_lint.py` |
 | G6 | Where several bases or conventions are valid, the tools show them and the model chooses | `test_no_preference_phrases`, `test_the_one_guideline_reaches_the_settle_step`, `tests/agent/test_summary.py` |
-| G7 | The zones in force are the unit of analysis: yours when given, else lithology zones (lithology layers, L1.., under `layer_words`) | `tests/test_zones.py`, `tests/test_formation_zone_layout.py`, `tests/agent/test_section_zones.py` |
+| G7 | The zones in force are the unit of analysis: yours when given (Z1..), else the lithology layers, L1.. (runs of one lithology reading, not geological zones) | `tests/test_zones.py`, `tests/test_formation_zone_layout.py`, `tests/agent/test_section_zones.py` |
 | G8 | The model decides; code never decides for it or corrects its decisions | `test_no_overrides`, `test_the_checks_are_the_approved_fact_checks`, `tests/agent/test_b6_claims.py` |
 
 <details>

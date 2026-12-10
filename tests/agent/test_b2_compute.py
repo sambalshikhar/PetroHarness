@@ -203,7 +203,7 @@ def test_p2_messages_name_what_to_do():
                              ("adjacent_jumps", {"curve": "GR", "threshold": 0}, "positive change"),
                              ("spike_flags", {"curves": ["GR"], "k": 0}, "standard deviations"),
                              ("threshold_exceedance", {"curve": "GR", "threshold": 1, "op": "=>"}, "op must be one of"),
-                             ("lithology_stats", {"curves": ["GR"], "zones": ["Z999"]}, "no zone Z999")]:
+                             ("lithology_stats", {"curves": ["GR"], "zones": ["L999"]}, "no layer L999")]:
         if name == "zone_contrast" and "BVW" not in f.inv.curves:
             continue
         with pytest.raises(ToolError) as e:
@@ -285,7 +285,7 @@ def test_p3_formation_summary_ranks_each_statistic_and_pools_the_samples():
             assert close(rows[(c, "mean")][4], float(np.nanmean(x))), (t.well, c, rows[(c, "mean")])
             zm = {z.zone_id: np.nanmean(np.asarray(f.view.zone_values(z, c), dtype=float)) for z in f.view.zones
                   if np.isfinite(np.asarray(f.view.zone_values(z, c), dtype=float)).any()}
-            first = re.match(r"(Z\d+) ", rows[(c, "mean")][2])
+            first = re.match(r"(L\d+) ", rows[(c, "mean")][2])
             assert first and zm[first.group(1)] >= max(zm.values()) - 1e-9 * max(1, abs(max(zm.values()))), (t.well, c)
             n += 1
         assert "best" not in text.lower() and "weakest" not in text.lower()
@@ -401,10 +401,10 @@ def test_p3_zones_narrow_the_computation_not_only_its_rows():
             lith = call(f, "lithology_stats", {"curves": ["GR"], "zones": [z.zone_id]})
         except ToolError:
             continue
-        assert "these zones pooled" in one.text and "these zones pooled" not in full.text, t.well
+        assert "these layers pooled" in one.text and "these layers pooled" not in full.text, t.well
         whole = lambda r: [ln for ln in r.text.split("\n") if "whole interval" in ln]
         assert whole(one) and whole(one) == whole(full), t.well
-        listed = [ln.split("| zones: ", 1)[1].split(" | ")[0] for ln in lith.text.split("\n") if "| zones: " in ln]
+        listed = [ln.split("| layers: ", 1)[1].split(" | ")[0] for ln in lith.text.split("\n") if "| layers: " in ln]
         assert listed and all(x in (z.zone_id, "-") for x in listed), (t.well, listed)
         assert f.view.all_zones is None and len(f.view.zones) >= 3          # the formation's own view is unchanged
         n += 1

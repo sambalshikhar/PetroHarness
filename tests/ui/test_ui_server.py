@@ -220,11 +220,7 @@ def test_config(ui):
     about = cfg["tool_about"]
     assert set(about) == set(cfg["verbs"]) and all(v and len(v) <= 90 and not v.endswith((":", ".", ";")) for v in about.values())
     assert about["runs"] == "Where a condition holds, zone by zone"
-    # what the runs of the lithology reading are called on the user's well, before a well is read (layer_words)
-    from petroharness import options
-    assert cfg["unit_words"] == ("layer" if options.defaults(True).layer_words else "zone")
-    with options.use(layer_words=False):
-        assert c.json("/api/config")[1]["unit_words"] == "zone"
+    assert cfg["unit_words"] == "layer"                  # the runs of the lithology reading, before a well is read
 
 
 def test_upload_a_las_and_read_its_header(ui):
@@ -869,7 +865,7 @@ def test_the_page_says_which_zones_they_are():
     words = _js_function(page, "zoneWords")
     for said in ('lithology: `lithology ${unit}`', 'shale: `shale-volume ${unit}`', 'user: "your zone"', '"one of your zones"', "`your ${n} zones`"):
         assert said in words, said
-    # under layer_words (the zone rule's words "layer") the lithology runs are lithology layers, L1..
+    # with no zones file (the zone rule's words "layer") the lithology runs are lithology layers, L1..
     assert 'unitP(w) === "L" && kind !== "user" && kind !== "plain" ? "layer" : "zone"' in words
     assert '.words === "layer" ? "L" : "Z"' in _js_function(page, "unitP")
     # the page's fixed texts name the lithology runs as the well (or, before one is read, the server) says

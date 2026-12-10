@@ -202,7 +202,7 @@ def test_a_curve_held_at_one_value_is_said_for_any_curve():
     vals, counts = np.unique(x, return_counts=True)
     v, share = float(vals[counts.argmax()]), 100 * counts.max() / x.size
     assert share > 50 and x.min() < v < x.max()
-    said = f"one value, {num(v)}, in {share:.1f}% of the zoned samples (a held or padded reading)"
+    said = f"one value, {num(v)}, in {share:.1f}% of the layered samples (a held or padded reading)"
     assert said in E.limits(f, "TEMP") and said in E.provenance(f, ["TEMP"])
     assert f"TEMP {said}" in schemas.call(f, "estimate", {"parameter": "temperature"}).text
     assert not any("one value," in x for x in E.limits(f, "GR"))

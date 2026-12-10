@@ -16,8 +16,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT), str(ROOT / "tests" / "agent"), str(Path(__file__).resolve().parent)]
-from petroharness.agent import components as C  # noqa: E402
 from petroharness import options  # noqa: E402
+from _support import said  # noqa: E402
 from test_conversation import Q2, Model, first_steps, formation, later_steps  # noqa: E402,F401
 
 SIMPLE = "What is the average effective porosity?"
@@ -73,7 +73,7 @@ def test_every_question_reads_its_route_unless_the_run_asks_for_the_investigatio
     assert inspect.signature(A.ask).parameters["direct"].default is True              # the command a user runs
     assert inspect.signature(Conversation.start).parameters["direct"].default is True  # chat and the web UI
     assert inspect.signature(Conversation.on_tasks).parameters["direct"].default is True  # prepared tasks: the same
-    assert '"depth": "<direct or investigate>"' in C.text("C5", "read_depth") and "depth" not in C.text("C5", "read")
+    assert '"depth": "<direct or investigate>"' in said.text("C5", "read_depth") and "depth" not in said.text("C5", "read")
 
 
 def test_a_light_call_uses_the_cards_light_setting_and_drops_reasoning_left_in_the_reply():
@@ -114,13 +114,13 @@ def test_a_direct_question_takes_look_steps_no_settle_and_the_short_writer_at_no
     assert stages == ["read", "step_1", "step_2", "writer"]                       # no settle, no points, no repair
     read, step1, step2, writer = llm.sent
     assert read["schema"]["required"] == ["topics", "named", "depth"] and read["light"] is False
-    assert read["messages"][-1]["content"].startswith(C.text("C5", "read_depth"))
+    assert read["messages"][-1]["content"].startswith(said.text("C5", "read_depth"))
     assert not any(x["light"] for x in llm.sent) and True not in llm.lights     # every call thinks as the card says
-    assert step1["messages"][-1]["content"].endswith(C.text("C5", "direct_step")) and "FIRST LOOK (" in step1["messages"][-1]["content"]
+    assert step1["messages"][-1]["content"].endswith(said.text("C5", "direct_step")) and "FIRST LOOK (" in step1["messages"][-1]["content"]
     assert "NEW (from step 1):" in step2["messages"][-1]["content"] and "stats VCL" in step2["messages"][-1]["content"]
-    assert writer["messages"][0]["content"] == C.prompt("C9", "reply_brief") + "\n" + C.text("C9", "brief_direct")
+    assert writer["messages"][0]["content"] == said.prompt("C9", "reply_brief") + "\n" + said.text("C9", "brief_direct")
     user = writer["messages"][-1]["content"]
-    assert "THE ZONE TABLE" not in user and f"Point 1: {SIMPLE}" in user and "[E2] " in user
+    assert "THE LAYER TABLE" not in user and f"Point 1: {SIMPLE}" in user and "[E2] " in user
     tr = turn.trace
     assert tr["read"]["depth"] == "direct" and [s["direct"] for s in tr["steps"]] == [True, True]
     assert tr["steps"][0]["actions"] == ['stats {"curves": ["VCL"]}'] and tr["steps"][1]["done"] is True
@@ -145,10 +145,10 @@ def test_the_look_step_can_send_the_question_to_an_investigation_at_normal_think
     assert stages[:3] == ["read", "step_1", "step_1"] and "settle" in stages and stages[-1] == "writer"
     look, first = llm.sent[1], llm.sent[2]
     assert look["light"] is False and first["light"] is False and True not in llm.lights
-    assert look["messages"][-1]["content"].endswith(C.text("C5", "direct_step"))
-    assert not first["messages"][-1]["content"].endswith(C.text("C5", "direct_step"))   # the investigation's own step 1
+    assert look["messages"][-1]["content"].endswith(said.text("C5", "direct_step"))
+    assert not first["messages"][-1]["content"].endswith(said.text("C5", "direct_step"))   # the investigation's own step 1
     writer = llm.sent[-1]["messages"]
-    assert writer[0]["content"].startswith(C.prompt("C9", "write")) and llm.sent[-1]["light"] is False
+    assert writer[0]["content"].startswith(said.prompt("C9", "write")) and llm.sent[-1]["light"] is False
     assert turn.trace["depth"] == {"read": "direct", "investigated_from_step": 1, "why": "the model asked for it"}
     assert turn.trace["steps"][0]["to_investigation"] and turn.trace["claims"]
 
@@ -175,11 +175,11 @@ def test_a_later_direct_question_reads_an_earlier_result_it_fetched_and_keeps_th
     later = llm.sent[n1:]
     assert [x["stage"] for x in later] == ["read", "step_1", "step_2", "writer"] and two.status == "ok"
     step1 = later[1]["messages"][-1]["content"]
-    assert E.block(c.turns[:1]) in step1 and step1.endswith(C.text("C5", "direct_step"))
-    assert C.text("C5", "step1_later") not in step1                 # the look step is not the investigation's step 1
+    assert E.block(c.turns[:1]) in step1 and step1.endswith(said.text("C5", "direct_step"))
+    assert said.text("C5", "step1_later") not in step1                 # the look step is not the investigation's step 1
     writer = later[-1]["messages"]
-    assert writer[0]["content"] == (C.prompt("C9", "reply_brief") + "\n" + C.text("C9", "brief_later") + "\n"
-                                    + C.text("C9", "brief_direct"))
+    assert writer[0]["content"] == (said.prompt("C9", "reply_brief") + "\n" + said.text("C9", "brief_later") + "\n"
+                                    + said.text("C9", "brief_direct"))
     # the writer reads what the look steps were shown: the first look (the same call as question 1's: E1) and E2
     assert "[E1] " in writer[-1]["content"] and "[E2] " in writer[-1]["content"] and c.live.fetched == ["E1", "E2"]
     assert two.trace["session"]["turn"] == 2 and two.trace["read"]["depth"] == "direct"
@@ -291,7 +291,7 @@ class HandsOver(Direct):
 
     def chat(self, stage, messages, usage, max_tokens, json_schema=None, temperature=None, retry=False):
         out = super().chat(stage, messages, usage, max_tokens, json_schema, temperature, retry)
-        brief = messages[0]["content"].startswith(C.prompt("C9", "reply_brief"))
+        brief = messages[0]["content"].startswith(said.prompt("C9", "reply_brief"))
         if stage == "writer" and brief and not self.handed:
             self.handed = True
             return self.word
@@ -310,8 +310,8 @@ def test_the_short_answers_writer_can_hand_the_question_to_an_investigation(form
     assert stages[:4] == ["read", "step_1", "writer", "step_1"] and "settle" in stages and stages[-1] == "writer"
     assert "INVESTIGATE" in llm.sent[2]["messages"][0]["content"]                 # the short brief says how to hand over
     final = llm.sent[-1]["messages"][0]["content"]
-    assert final.startswith(C.prompt("C9", "write")) and C.text("C9", "brief_direct") not in final
-    assert not llm.sent[3]["messages"][-1]["content"].endswith(C.text("C5", "direct_step"))   # the investigation's step 1
+    assert final.startswith(said.prompt("C9", "write")) and said.text("C9", "brief_direct") not in final
+    assert not llm.sent[3]["messages"][-1]["content"].endswith(said.text("C5", "direct_step"))   # the investigation's step 1
     assert turn.trace["depth"]["investigated_from"] == "the writer" and turn.trace["claims"]
     assert turn.answer.strip() and "INVESTIGATE" not in turn.answer.upper()
     from petroharness.agent.graph import route
@@ -342,7 +342,7 @@ def test_a_later_direct_question_its_writer_hands_over_runs_the_later_investigat
     stages = [x["stage"] for x in later]
     assert two.status == "ok", two.trace.get("error")
     assert stages[:4] == ["read", "step_1", "writer", "step_1"] and "settle" in stages and stages[-1] == "writer"
-    assert C.text("C9", "brief_direct") in later[2]["messages"][0]["content"]          # the short brief, handed over
-    assert C.text("C9", "brief_direct") not in later[-1]["messages"][0]["content"]     # the investigation's own writer
+    assert said.text("C9", "brief_direct") in later[2]["messages"][0]["content"]          # the short brief, handed over
+    assert said.text("C9", "brief_direct") not in later[-1]["messages"][0]["content"]     # the investigation's own writer
     assert two.trace["depth"]["investigated_from"] == "the writer" and two.trace["claims"] and c.live.fetched == []
     assert c.turns[1]["claims"] and "read_from" not in c.turns[1]                      # it has claims: they cite

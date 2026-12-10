@@ -179,7 +179,7 @@ def test_a_route_not_used_here_is_flagged_by_k5():
 # --- signed compare -------------------------------------------------------------------------------------------------------
 
 def _pooled(text: str) -> str:
-    return next(ln for ln in text.splitlines() if ln.strip().startswith("zones pooled:"))
+    return next(ln for ln in text.splitlines() if ln.strip().startswith("layers pooled:"))
 
 
 @pytest.mark.data
@@ -236,20 +236,20 @@ def test_spikes_per_zone_tiers_match_numpy(scale):
         if "RDEP" not in cs:
             continue
         text = spike_flags(f, cs, scale=scale if scale == "log10" else None).text
-        assert "each zone's own mean and std" in text and "2 and 3 std" in text
+        assert "each layer's own mean and std" in text and "2 and 3 std" in text
         blocks = _spike_blocks(text)
         for c in cs:
             block = blocks[c]
             x = np.asarray(f.view.values(c), dtype=float)
             y = np.where(x > 0, np.log10(np.where(x > 0, x, 1.0)), np.nan) if scale == "log10" else x
-            m = re.search(rf"zones pooled, {c}: beyond: (\d+) samples at 2 std, (\d+) samples at 3 std", block)
+            m = re.search(rf"layers pooled, {c}: beyond: (\d+) samples at 2 std, (\d+) samples at 3 std", block)
             assert m and int(m.group(1)) == _zone_counts(f, y, 2) and int(m.group(2)) == _zone_counts(f, y, 3), (t.well, c, block[:300])
-            if re.search(r"none beyond 2 std in \d+ zones", block) and "not shown here" not in text:   # unflagged
+            if re.search(r"none beyond 2 std in \d+ layers", block) and "not shown here" not in text:   # unflagged
                 #   zones show their baseline (unless the size limit cut lines)
-                assert "each unflagged zone's mean +/- std" in block, (t.well, c, block[:300])
+                assert "each unflagged layer's mean +/- std" in block, (t.well, c, block[:300])
             for lo in re.findall(r"at \d std (\S+) to", block):             # never a negative bound for these curves
                 assert lo == "none" or float(lo) >= 0 or np.nanmin(x) < 0, (t.well, c, lo)
-            for val, dep, zid in re.findall(r"largest: ([\d.]+) at ([\d.]+) \w+ \((Z\d+|between zones)", block):
+            for val, dep, zid in re.findall(r"largest: ([\d.]+) at ([\d.]+) \w+ \((L\d+|between layers)", block):
                 assert zid == zone_at(f, float(dep)), (t.well, c, dep, zid)
         done += 1
         if done >= 8:
@@ -263,7 +263,7 @@ def test_spikes_one_k_and_a_rolling_window():
     t, f = next((t, f) for t, f in F() if "GR" in f.inv.curves)
     one = spike_flags(f, ["GR"], k=3).text
     assert "at 2 std" not in one and _zone_counts(f, np.asarray(f.view.values("GR"), dtype=float), 3) == \
-        int(re.search(r"zones pooled, GR: beyond: (\d+) samples at 3 std", one).group(1))
+        int(re.search(r"layers pooled, GR: beyond: (\d+) samples at 3 std", one).group(1))
     win = spike_flags(f, ["GR"], window=11).text
     assert "rolling median and MAD of 11 samples" in win and "robust std" in win or "median +/- robust std" in win
     with pytest.raises(ToolError):
@@ -282,7 +282,7 @@ def test_zone_at_reads_the_zones_samples():
             assert zone_at(f, float(d[idx[0]])) == z.zone_id and zone_at(f, float(d[idx[-1]])) == z.zone_id, (t.well, z.zone_id)
         outside = np.setdiff1d(np.arange(d.size), np.concatenate([np.asarray(z.indices) for z in f.view.zones]))
         if outside.size:
-            assert zone_at(f, float(d[outside[0]])) == "between zones"
+            assert zone_at(f, float(d[outside[0]])) == "between layers"
 
 
 @pytest.mark.data
@@ -352,9 +352,9 @@ def test_zone_mean_classes_beside_the_sample_shares():
             fam, _, name = s.key.partition(".")
             topic = next((k for k, specs in topics.items() if any(a == fam and name in b for a, b in specs)), None)
             text = section(f, s.key).text
-            line = next((ln for ln in text.splitlines() if ln.startswith("    zones pooled: ")), None)
+            line = next((ln for ln in text.splitlines() if ln.startswith("    layers pooled: ")), None)
             if fam not in ZONE_MEAN_FAMILIES or topic is None:
-                assert line is None or "by zone mean" not in line, (t.well, s.key)
+                assert line is None or "by layer mean" not in line, (t.well, s.key)
                 continue
             labels = zone_classes_raw(f.view, topic)["classes"].get(name)
             if not labels or line is None:
@@ -364,7 +364,7 @@ def test_zone_mean_classes_beside_the_sample_shares():
             assert abs(sum(shares) - 100) <= 0.1 * len(shares), (t.well, s.key, line)
             for lab in set(labels.values()):
                 assert lab in by_mean, (t.well, s.key, lab)
-            assert "of the zone samples" in line
+            assert "of the layer samples" in line
             done += 1
     assert done or pytest.skip("no zone-mean classes here")
 
@@ -376,10 +376,10 @@ def test_zone_mean_classes_beside_the_sample_shares():
 def test_the_writer_is_shown_its_table(real, on):
     from petroharness.agent.writer import prompt, unsupported
     system, user, table, shape = prompt(real, "default")
-    assert table and ("THE ZONE TABLE" in user) is on and (table in user) is on
+    assert table and ("THE LAYER TABLE" in user) is on and (table in user) is on
     n = re.search(r"\| (\d+\.\d{3,})", table)
     if n and on:                                             # a table value quoted alone is shown
-        assert n.group(1) not in unsupported(f"The zone value is {n.group(1)}.", real, table)
+        assert n.group(1) not in unsupported(f"The layer value is {n.group(1)}.", real, table)
 
 
 @pytest.mark.parametrize("text,hits", [
@@ -502,14 +502,14 @@ def test_conditions_read_on_zone_means():
         want = [z.zone_id for z in f.view.zones if np.isfinite(ma[z.zone_id]) and np.isfinite(mb[z.zone_id]) and ma[z.zone_id] > mb[z.zone_id]]
         text = runs(f, cond).text
         st = stats(f, ["GR"] if "GR" in f.inv.curves else [a], where=cond).text
-        line = next(ln for ln in text.splitlines() if "zones whose means meet it" in ln)
-        got = re.search(rf"meet it \(on {', '.join(sorted({a, b}))}; each zone by its mean values\): ([^(]+) \((\d+) of "
+        line = next(ln for ln in text.splitlines() if "layers whose means meet it" in ln)
+        got = re.search(rf"meet it \(on {', '.join(sorted({a, b}))}; each layer by its mean values\): ([^(]+) \((\d+) of "
                         r"(\d+)", line)
         names = [] if got.group(1).strip() == "none" else [
-            f"Z{i}" for x in got.group(1).split(",") for a, b in [re.fullmatch(r"\s*Z(\d+)(?:-Z(\d+))?\s*", x).groups()]
+            f"L{i}" for x in got.group(1).split(",") for a, b in [re.fullmatch(r"\s*L(\d+)(?:-L(\d+))?\s*", x).groups()]
             for i in range(int(a), int(b or a) + 1)]
         assert names == want and int(got.group(2)) == len(want), (t.well, line, want)
-        assert "zones whose means meet it" in st
+        assert "layers whose means meet it" in st
         done += 1
         if done >= 10:
             break
@@ -533,8 +533,8 @@ def test_compare_by_zone_mean_counts():
         ma, mb = _zone_means(f, "RMED"), _zone_means(f, "RDEP")
         both = [z.zone_id for z in f.view.zones if np.isfinite(ma[z.zone_id]) and np.isfinite(mb[z.zone_id])]
         above = [z for z in both if ma[z] > mb[z]]
-        line = next(ln for ln in compare(f, "RMED", "RDEP").text.splitlines() if "by zone mean" in ln)
-        assert f"above RDEP in {len(above)} of {len(both)} zones" in line, (t.well, line)
+        line = next(ln for ln in compare(f, "RMED", "RDEP").text.splitlines() if "by layer mean" in ln)
+        assert f"above RDEP in {len(above)} of {len(both)} layers" in line, (t.well, line)
         return
     pytest.skip("no RMED/RDEP")
 
@@ -549,9 +549,9 @@ def test_stats_give_each_zone_then_the_zones_pooled_then_the_whole_interval():
             continue
         lines = stats(f, ["GR"]).text.splitlines()
         z = next(i for i, ln in enumerate(lines) if ln.startswith(f"  {f.view.zones[0].zone_id} "))
-        i = next(i for i, ln in enumerate(lines) if ln.startswith("  zones pooled, GR:"))
+        i = next(i for i, ln in enumerate(lines) if ln.startswith("  layers pooled, GR:"))
         j = next(i for i, ln in enumerate(lines) if ln.startswith("  whole interval"))
-        assert z < i < j and lines[j].startswith(f"  whole interval ({k} samples outside any zone), GR:"), (t.well, lines[:4])
+        assert z < i < j and lines[j].startswith(f"  whole interval ({k} samples outside any layer), GR:"), (t.well, lines[:4])
         return
     pytest.skip("no unzoned samples")
 

@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT), str(Path(__file__).resolve().parent)]
 from petroharness.agent import components as C, direction, prompts as PR, replies as RP, state as ST  # noqa: E402
 from petroharness.config import DEFAULT_SKILLS, RESOURCES, SKILLS_ENV, HarnessConfig  # noqa: E402
+from _support import said  # noqa: E402
 from _support.model import DONE, ScriptedModel  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -123,7 +124,7 @@ def model(step1) -> ScriptedModel:
     """READ porosity and clay, step 1 from its reply, then done; the writer (and its repairs) a short answer."""
     return ScriptedModel({"read*": {"topics": ["porosity", "shale_clay"], "named": ["PHIE"]}, "step_1": step1,
                           "step_*": DONE, "settle*": DONE},
-                         default="## Porosity\nThe porosity is read zone by zone.\n\n{{ZONE_TABLE}}")
+                         default="## Porosity\nThe porosity is read layer by layer.\n\n{{ZONE_TABLE}}")
 
 
 def _run(monkeypatch, nxt):
@@ -139,7 +140,7 @@ def _run(monkeypatch, nxt):
         pytest.skip("no formation with PHIE and VCL in this dataset")
     s = Session(t, f, render(f.inv), Ledger(f))
     monkeypatch.setattr(Session, "build", classmethod(lambda cls, task, cfg: s))
-    llm = model({"asks": "How porous is the formation?", "points": ["How does porosity vary by zone?"],
+    llm = model({"asks": "How porous is the formation?", "points": ["How does porosity vary by layer?"],
                 "intent": "characterize", "focus": "porosity",
                 "edits": [{"op": "add", "point": 1, "text": "Porosity is likely moderate", "grade": "hypothesis"}],
                 "next": nxt, "done": False})
@@ -155,12 +156,12 @@ def test_a_second_library_plugged_by_the_environment_is_listed_and_read_in_a_run
     mini, tr = direction.load(MINI), out["trace"]
     assert s.library is mini and tr["skills"] == {"library": "mini", "version": mini.version}
     step1 = llm.prompt("step_1")
-    assert f"\n\nDIRECTION\n{mini.index(['porosity', 'shale_clay'])}\n\n" in step1 and "net_reservoir_pay" not in step1
+    assert f"\n\nDIRECTION\n{said.say(mini.index(['porosity', 'shale_clay']))}\n\n" in step1 and "net_reservoir_pay" not in step1
     want = mini.sections("pore_space", s.f)                             # opened first, then its workflow stats
     assert tr["guides"] == ["pore_space"] and tr["steps"][0]["guide_sections"][:len(want)] == want
     step2 = llm.prompt("step_2")
-    assert f"GUIDE {mini.guide('pore_space', s.f)}" in step2
-    line = mini.facets["pore_space"]["consider"][0]                     # a guide line in GUIDES is C6's
+    assert f"GUIDE {said.say(mini.guide('pore_space', s.f))}" in step2
+    line = said.say(mini.facets["pore_space"]["consider"][0])                     # a guide line in GUIDES is C6's
     at = step2.index(line)
     user = next(c for c in tr["calls"] if c["stage"] == "step_2")["messages"][1]["segments"]
     assert [seg[0] for seg in user if seg[2] <= at < seg[3]] == ["C6"]

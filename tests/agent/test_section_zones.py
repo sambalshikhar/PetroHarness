@@ -42,7 +42,7 @@ def parsed(text):
     block = text.split("  class views (", 1)[1]
     out = {}
     for ln in block.splitlines()[1:]:
-        m = re.match(r"^    (Z\d+) .*?: (?:by its mean \S+; )?samples (.*)$", ln)
+        m = re.match(r"^    (L\d+) .*?: (?:by its mean \S+; )?samples (.*)$", ln)
         if not m:
             continue
         out[m.group(1)] = {} if m.group(2).startswith("none (") else \
@@ -65,7 +65,7 @@ def test_zone_shares_match_the_store_runs():
                 if {k: round(v, 1) for k, v in shares.items()} != w:
                     bad.append((t.well, s.key, zid, shares, w))
             if not re.search(r"left out to keep this short|more lines left out|not shown in this view", on) and set(got) != set(want):
-                bad.append((t.well, s.key, "zones missing", set(want) - set(got)))
+                bad.append((t.well, s.key, "layers missing", set(want) - set(got)))
             done += 1
     assert done and not bad, bad[:6]
 
@@ -78,7 +78,7 @@ def test_a_zone_without_any_class_says_so_with_the_background():
             if not bg or not any(not c.background for c in s.classes):
                 continue
             text = section(f, s.key).text
-            lines = [ln for ln in text.split("  class views (", 1)[-1].splitlines() if ln.startswith("    Z")]
+            lines = [ln for ln in text.split("  class views (", 1)[-1].splitlines() if ln.startswith(("    Z", "    L"))]
             empty = [ln for ln in lines if "samples none (" in ln]
             if empty:
                 assert all(f"none ({', '.join(bg)} only)" in ln for ln in empty)

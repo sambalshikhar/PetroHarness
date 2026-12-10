@@ -11,7 +11,7 @@ from typing import Optional
 import numpy as np
 
 from petroharness.record.card import curve_origin
-from petroharness.well.words import of as words_of
+from petroharness.well.words import of as words_of, say
 from petroharness.well.view import FormationView
 from petroharness.well import summary as S
 
@@ -650,7 +650,7 @@ def _basis(view: FormationView, store, key: str) -> Optional[str]:
         return None
     c, plain = spec["curve"], spec["plain"]
     if c in store.derived:
-        return plain["derived"]
+        return say(plain["derived"], words_of(view))
     x = view.values(c) if view.available(c) else None
     fed = lambda z: all(view.available(i) and np.isfinite(view.zone_values(z, i)).any() for i in spec.get("inputs", []))
     if x is None or not np.isfinite(x).any():

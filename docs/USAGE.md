@@ -80,7 +80,7 @@ petroharness ask --las 30_6-5.las --tops formations_30_6-5.csv --formation "BREN
   --zones zones.csv --question "Compare the porosity of the Ness and the Etive"
 ```
 
-Your zones then frame the answer (Z1, Z2 under your names, with no minimum thickness). The lithology zones are kept as
+Your zones then frame the answer (Z1, Z2 under your names, with no minimum thickness). The lithology layers are kept as
 L1, L2, ...: a tool reports by them when its call gives `"by": "lithology"`, and a tool's zones can name one of them by
 its L id or its lithology. A zones file with overlapping zones, or with tops only, is refused with what to fix
 (`--zones-sheet` names the sheet of a workbook).

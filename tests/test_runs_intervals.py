@@ -49,8 +49,8 @@ def _thick(f, n):
 
 def test_the_synthetic_focus_has_the_zones_typed_here(synth):
     assert [(z.zone_id, z.lithology, z.top, z.base) for z in synth.view.zones] == [
-        ("Z1", "SAND", 1000.0, 1009.5), ("Z2", "SAND", 1012.0, 1016.5), ("Z3", "CROSSBEDDED SAND", 1017.0, 1031.5),
-        ("Z4", "SILT", 1033.5, 1050.0)]
+        ("L1", "SAND", 1000.0, 1009.5), ("L2", "SAND", 1012.0, 1016.5), ("L3", "CROSSBEDDED SAND", 1017.0, 1031.5),
+        ("L4", "SILT", 1033.5, 1050.0)]
 
 
 def _parts(line: str):
@@ -65,9 +65,9 @@ def test_runs_opens_with_every_interval_uncut_by_zones(synth):
     lines = t.splitlines()
     head = re.match(r"^Intervals where GR < 70 \(4 intervals, ([\d.]+) m, ", lines[0])
     assert head and float(head.group(1)) == pytest.approx(_thick(synth, 62), abs=1e-3)
-    assert lines[1] == "  every interval, top to base (top-base, thickness, zones), 4 of 4:"
-    want = [("1000-1009.5 m", 20, "Z1"), ("at 1010.5 m (one sample)", 1, "outside any zone"),
-            ("1012-1031.5 m", 40, "Z2, Z3"), ("at 1040 m (one sample)", 1, "Z4")]
+    assert lines[1] == "  every interval, top to base (top-base, thickness, layers), 4 of 4:"
+    want = [("1000-1009.5 m", 20, "L1"), ("at 1010.5 m (one sample)", 1, "outside any layer"),
+            ("1012-1031.5 m", 40, "L2, L3"), ("at 1040 m (one sample)", 1, "L4")]
     for line, (span, n, zones) in zip(lines[2:6], want):
         got = _parts(line)
         assert got[0] == span and got[2] == zones and got[1] == pytest.approx(_thick(synth, n), abs=1e-3), line
@@ -76,9 +76,9 @@ def test_runs_opens_with_every_interval_uncut_by_zones(synth):
 def test_then_each_zones_thickness_in_the_zones_convention(synth):
     from petroharness.agent import schemas
     t = schemas.call(synth, "runs", {"condition": "GR < 70"}).text
-    by = next(l for l in t.splitlines() if l.startswith("  by zone:"))
+    by = next(l for l in t.splitlines() if l.startswith("  by layer:"))
     zs = {z.zone_id: z for z in synth.view.zones}
-    for zid, n in (("Z1", 20), ("Z2", 10), ("Z3", 30), ("Z4", 1)):
+    for zid, n in (("L1", 20), ("L2", 10), ("L3", 30), ("L4", 1)):
         z = zs[zid]
         got = float(re.search(rf"\b{zid} ([\d.]+) m", by).group(1))
         assert got == pytest.approx(z.thickness * n / z.n_samples, abs=1e-3), (zid, by)
@@ -89,18 +89,18 @@ def test_a_limit_lists_the_thickest_and_keeps_the_others(synth):
     from petroharness.agent import schemas
     t = schemas.call(synth, "runs", {"condition": "GR < 70", "limit": 2}).text
     lines = t.splitlines()
-    assert lines[1].startswith("  thickest intervals, top to base (top-base, thickness, zones; the other intervals: ")
+    assert lines[1].startswith("  thickest intervals, top to base (top-base, thickness, layers; the other intervals: ")
     assert lines[1].endswith("), 2 of 4:")
     assert lines[2].startswith("    1000-1009.5 m,") and lines[3].startswith("    1012-1031.5 m,")
 
 
 def test_zones_asked_keep_the_intervals_inside_them(synth):
     from petroharness.agent import schemas
-    t = schemas.call(synth, "runs", {"condition": "GR < 70", "zones": ["Z3"]}).text
+    t = schemas.call(synth, "runs", {"condition": "GR < 70", "zones": ["L3"]}).text
     lines = t.splitlines()
-    assert lines[0].startswith("Intervals where GR < 70 in Z3 (1 interval, ")
+    assert lines[0].startswith("Intervals where GR < 70 in L3 (1 interval, ")
     first = next(ln for ln in lines if ln.startswith("    "))          # the zone's interval (the whole interval's
-    assert first == "    1017-1031.5 m, " + first.split(", ")[1] + ", Z3"   # line, under the head, says the rest)
+    assert first == "    1017-1031.5 m, " + first.split(", ")[1] + ", L3"   # line, under the head, says the rest)
 
 
 def test_no_interval_says_so_with_where_it_looked(synth):
@@ -156,7 +156,7 @@ def test_an_interval_across_zones_names_each_it_touches(brent):
              (re.match(r"^    ([\d.]+)-([\d.]+) m, ", l) for l in t.splitlines()) if m]
     line = next(m.string for m, top, base in spans if abs(top - a) < 1e-3 and abs(base - b) < 1e-3)
     zones = line.split(" m, ")[-1].split(", ")
-    assert "Z6" in zones and "Z7" in zones, line
+    assert "L6" in zones and "L7" in zones, line
 
 
 def test_every_interval_is_listed_unless_a_limit_is_given():
@@ -169,7 +169,7 @@ def test_every_interval_is_listed_unless_a_limit_is_given():
     f = formation_of(CASES["tuhua"])
     t = schemas.call(f, "runs", {"condition": "GR < 60"}).text
     n = int(__import__("re").search(r"\((\d+) intervals,", t).group(1))
-    assert n > 20 and f"every interval, top to base (top-base, thickness, zones), {n} of {n}:" in t
+    assert n > 20 and f"every interval, top to base (top-base, thickness, layers), {n} of {n}:" in t
     assert f"thickest intervals, top to base" in schemas.call(f, "runs", {"condition": "GR < 60", "limit": 5}).text
     g = formation_of(replace(CASES["tuhua"], data=(("reach", "focus"),)))
     assert ", 20 of " in schemas.call(g, "runs", {"condition": "GR < 60"}).text

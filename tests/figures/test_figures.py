@@ -61,7 +61,7 @@ def test_each_result_gives_its_plots_then_the_standard_displays_of_the_same_curv
     assert [(c.id, c.kind, c.source) for c in results] == [
         ("F1", "histogram", "E1"), ("F2", "histogram", "E1"), ("F3", "log_viewer", "E1"), ("F4", "crossplot", "E2"),
         ("F5", "crossplot", "E3"), ("F6", "log_viewer", "E4")]      # E5's log display of PHIE is in F3 already
-    assert results[0].title.startswith("Histogram of PHIE") and "all zones" in results[0].title
+    assert results[0].title.startswith("Histogram of PHIE") and "all layers" in results[0].title
     assert results[3].spec["line"] == "fit" and results[4].spec["line"] == "one"   # PHIE and VCL are on one scale
     f = session.f
     other = next(c for c in ("PERM", "RDEP", "GR", "RHOB") if c in f.inv.curves and f.inv.curves[c].unit != f.inv.curves["PHIE"].unit)

@@ -12,16 +12,16 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT), str(ROOT / "tests" / "agent")]
-from petroharness.agent import components as C  # noqa: E402
 from petroharness.session import Conversation  # noqa: E402
 from petroharness.session import earlier as E  # noqa: E402
+from _support import said  # noqa: E402
 from _support.model import ScriptedModel  # noqa: E402
 
 Q1 = "Where is porosity highest in the formation?"
 Q2 = "And how does the clay volume vary?"
-Q3 = "Which zone would you look at first?"
-CLAIM1 = "Porosity is uniform: no zone stands out"
-CLAIM2 = "Clay volume is low in every zone"
+Q3 = "Which layer would you look at first?"
+CLAIM1 = "Porosity is uniform: no layer stands out"
+CLAIM2 = "Clay volume is low in every layer"
 
 
 class Model(ScriptedModel):
@@ -29,7 +29,7 @@ class Model(ScriptedModel):
 
     def __init__(self, steps):
         super().__init__({"read*": {"topics": ["porosity"], "named": ["porosity"]}, "step_*": list(steps),
-                          "settle*": {"edits": [], "done": True}}, default="The zones are alike: no zone stands out.\n")
+                          "settle*": {"edits": [], "done": True}}, default="The layers are alike: no layer stands out.\n")
 
     @property
     def steps(self) -> list:
@@ -46,7 +46,7 @@ def first_steps():
              "edits": [{"op": "add", "point": 1, "text": CLAIM1, "grade": "hypothesis"}],
              "next": [{"stats": {"curves": ["PHIE"]}}], "done": False},
             {"edits": [{"op": "revise", "id": "C1", "text": CLAIM1, "ev": ["E2"], "grade": "moderate",
-                        "means": "the zones share one porosity level"}], "next": [], "done": True}]
+                        "means": "the layers share one porosity level"}], "next": [], "done": True}]
 
 
 def later_steps(cite=("E2", "E3")):
@@ -54,7 +54,7 @@ def later_steps(cite=("E2", "E3")):
              "edits": [{"op": "add", "point": 1, "text": CLAIM2, "grade": "hypothesis"}],
              "next": [{"stats": {"curves": ["VCL"]}}], "done": False},
             {"edits": [{"op": "revise", "id": "C1", "text": CLAIM2, "ev": list(cite), "grade": "moderate",
-                        "means": "the zones are clean"}], "next": [], "done": True}]
+                        "means": "the layers are clean"}], "next": [], "done": True}]
 
 
 @pytest.fixture
@@ -66,7 +66,7 @@ def formation(monkeypatch):
     from petroharness.agent.map import render
     got = next(((t, f) for t, f in F() if {"PHIE", "VCL"} <= set(f.inv.curves) and len(f.view.zones) >= 2), None)
     if got is None:
-        pytest.skip("no formation with PHIE, VCL and two zones")
+        pytest.skip("no formation with PHIE, VCL and two layers")
     t, f = got
     monkeypatch.setattr(Session, "build", classmethod(lambda cls, task, cfg: Session(task, f, render(f.inv), Ledger(f))))
     return t.model_copy(update={"question": Q1})
@@ -116,17 +116,17 @@ def test_a_later_question_sees_the_earlier_one_and_the_ids_go_on(formation, tmp_
     assert second.trace["session"] == {"turn": 2, "ledger_start": 2, "earlier_chars": c.turns[1]["earlier_chars"],
                                        "reply": "full"}
     assert c.turns[1]["earlier_chars"] == len(E.block(c.turns[:1])) > 0
-    head = C.text("C3", "earlier_head")
+    head = said.text("C3", "earlier_head")
     block = E.block(c.turns[:1])
     assert block.startswith(head) and f"Question 1: {Q1}" in block and f"- {CLAIM1} (moderate; E2)" in block
     for stage in ("read", "step_1", "step_2", "settle", "writer"):
         user = next(x for x in later if x["stage"] == stage)["messages"][-1]["content"]
         assert block in user, stage                            # every call of the later question shows the earlier one
     step1 = next(x for x in later if x["stage"] == "step_1")["messages"][-1]["content"]
-    assert step1.endswith(C.text("C5", "step1_later"))          # READ read the route, so step 1 is not asked for
-    assert C.text("C5", "step1_reply") not in step1              # the answer's length (that is --investigate's way)
+    assert step1.endswith(said.text("C5", "step1_later"))          # READ read the route, so step 1 is not asked for
+    assert said.text("C5", "step1_reply") not in step1              # the answer's length (that is --investigate's way)
     step2 = next(x for x in later if x["stage"] == "step_2")["messages"][-1]["content"]
-    assert C.text("C5", "step1_later") not in step2
+    assert said.text("C5", "step1_later") not in step2
     opened = step2[step2.index("OPENED (fetch exact lines"):]
     assert "E3 stats VCL" in opened and "[E3] " in opened       # its own result is listed and shown
     assert "E2 stats PHIE" not in opened and "[E2] " not in opened   # an earlier result no claim of it cites yet is not
@@ -134,7 +134,7 @@ def test_a_later_question_sees_the_earlier_one_and_the_ids_go_on(formation, tmp_
     results = settle[settle.index("ALL RESULTS:"):]
     assert "[E2] " in results and "[E3] " in results and "[E1] " not in results   # cited at step 2: settle reads it
     writer = next(x for x in later if x["stage"] == "writer")["messages"]
-    assert writer[0]["content"].endswith(C.text("C9", "later_rule").strip())
+    assert writer[0]["content"].endswith(said.text("C9", "later_rule").strip())
     for e in c.live.ledger.items[1:]:                          # its own result, and the earlier one its claim cites
         assert f"[{e.id}] {e.text}" in writer[-1]["content"]
 
@@ -151,19 +151,19 @@ def test_a_later_question_is_answered_briefly_when_the_model_says_so_and_never_t
     n1 = len(llm.sent)
     two = c.ask_task(formation.model_copy(update={"task_id": "second", "question": Q2}))
     step1 = next(x for x in llm.sent[n1:] if x["stage"] == "step_1")["messages"][-1]["content"]
-    assert step1.endswith(C.text("C5", "step1_later") + C.text("C5", "step1_reply"))
+    assert step1.endswith(said.text("C5", "step1_later") + said.text("C5", "step1_reply"))
     w1 = next(x for x in llm.sent[:n1] if x["stage"] == "writer")["messages"]
     w2 = next(x for x in llm.sent[n1:] if x["stage"] == "writer")["messages"]
-    assert w1[0]["content"].startswith(C.prompt("C9", "write")) and "session" not in one.trace   # the first: the full form
-    assert w2[0]["content"] == C.prompt("C9", "reply_brief") + "\n" + C.text("C9", "brief_later")
+    assert w1[0]["content"].startswith(said.prompt("C9", "write")) and "session" not in one.trace   # the first: the full form
+    assert w2[0]["content"] == said.prompt("C9", "reply_brief") + "\n" + said.text("C9", "brief_later")
     assert two.trace["session"]["reply"] == "brief"
-    assert "THE ZONE TABLE" not in w2[-1]["content"] and "THE QUESTION'S POINTS" in w2[-1]["content"]
+    assert "THE LAYER TABLE" not in w2[-1]["content"] and "THE QUESTION'S POINTS" in w2[-1]["content"]
     assert E.block(c.turns[:1]) in w2[-1]["content"] and f"[E3] " in w2[-1]["content"]   # the earlier question, its result
     # with no word on the length (or any other word), a later question keeps the full form with the later rule
     c2, llm2, m1, second = two_questions(formation, tmp_path / "t")
     w = next(x for x in llm2.sent[m1:] if x["stage"] == "writer")["messages"]
-    assert w[0]["content"].startswith(C.prompt("C9", "write")) and second.trace["session"]["reply"] == "full"
-    assert C.text("C5", "step1_reply").rstrip().endswith('"full" where it needs an analysis in parts.')
+    assert w[0]["content"].startswith(said.prompt("C9", "write")) and second.trace["session"]["reply"] == "full"
+    assert said.text("C5", "step1_reply").rstrip().endswith('"full" where it needs an analysis in parts.')
 
 
 @pytest.mark.data
@@ -183,7 +183,7 @@ def test_the_log_holds_the_conversation_and_resuming_gives_the_same_next_questio
     for e in c.log.events("result"):                           # each result's text is kept under its hash
         item = c.live.ledger.by_id(e["id"])
         assert c.log.read(e["sha256"]) == item.text and e["tool"] == item.tool and e["args"] == item.args
-    assert c.log.read(c.turns[0]["answer_sha256"]).startswith("The zones are alike")
+    assert c.log.read(c.turns[0]["answer_sha256"]).startswith("The layers are alike")
     for n in ("01", "02"):
         assert (c.folder / "turns" / n / "answer.md").exists() and (c.folder / "turns" / n / "trace.json").exists()
     shutil.copytree(c.folder, tmp_path / "copy")
@@ -203,7 +203,7 @@ def test_the_earlier_block_keeps_the_newest_whole_and_counts_the_oldest():
     turns = [{"turn": k, "question": f"Question text {k}?", "status": "ok", "opening": "It is so. " * 20,
               "claims": [{"text": "a finding " * 12, "grade": "high", "ev": ["E1", "E2"]}] * 3} for k in range(1, 30)]
     text = E.block(turns, budget=3000)
-    assert len(text) <= 3000 and text.startswith(C.text("C3", "earlier_head"))
+    assert len(text) <= 3000 and text.startswith(said.text("C3", "earlier_head"))
     assert "Question 29: Question text 29?" in text and "(high; E1, E2)" in text
     assert "earlier questions not shown here" in text and "Question 1: " not in text
     assert text.index("Question 28:") < text.index("Question 29:")                   # oldest first

@@ -20,7 +20,7 @@ the least busy endpoint that serves the model, and keeps the model it was asked 
 API (JSON):
     GET  /api/config                endpoints and their health, workers, queue, defaults, topic areas, context profiles,
                                     each tool's group; unit_words: what the runs of the lithology reading are called on
-                                    the user's well ("layer" under the layer_words switch, else "zone")
+                                    the user's well ("layer")
     GET  /api/settings              the interpretation settings, grouped, with their defaults and help
     POST /api/preview               the inputs, before any question -> the interval, its zones, how they were read and
                                     the value each setting took on this well
@@ -74,7 +74,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from petroharness import options
+from petroharness.well.words import LAYERS
 from petroharness.ui import adapter as A
 from petroharness.ui.store import Store, brief
 
@@ -538,9 +538,7 @@ class App:
         with self._lock:
             running = sum(j.status == "running" for j in self.jobs.values())
             waiting = len(self.waiting)
-        with options.own_well():                 # what the runs of the lithology reading are called on the user's well
-            units = "layer" if options.get().layer_words else "zone"
-        return {"version": __version__, "unit_words": units, "model": self.endpoints.model or "(stand-in model)", "label": self.label,
+        return {"version": __version__, "unit_words": LAYERS.one, "model": self.endpoints.model or "(stand-in model)", "label": self.label,
                 "route": self.route, "connecting": bool(self.setup and self.setup.get("state") == "running"),
                 "endpoints": self.endpoints.health() if self.model_factory is None else [],
                 "workers": self.workers, "running": running, "queued": waiting, "runs": str(self.store.root),

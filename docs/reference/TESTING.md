@@ -388,13 +388,12 @@ They take both routes a question can take:
 
 | Question | Route | Status | Steps | Model calls | Figures chosen |
 |---|---|---|---|---|---|
-| 1 | investigation | ok | 8 | 18 | none |
-| 2 | investigation | ok | 7 | 12 | none |
-| 3 | direct (a short answer) | ok | 2 look steps | 6 | none |
+| 1 | investigation | ok | 4 | 9 | 3 |
+| 2 | investigation | ok | 7 | 14 | 3 |
+| 3 | direct (a short answer) | ok | 1 look step | 4 | 2 |
 
-The model calls are the recorded ones on each tape; the last two are the call that chooses the figures and its retry
-after an empty reply, and both came back empty in this recording, so no figure was chosen. Every request the code
-builds must equal the recorded one byte for byte, and everything else a user gets must come out the same:
+The model calls are the recorded ones on each tape; the last is the call that chooses the figures. Every request the
+code builds must equal the recorded one byte for byte, and everything else a user gets must come out the same:
 
 ```mermaid
 flowchart TD
@@ -408,8 +407,9 @@ flowchart TD
 
 An answer the replay must reproduce word for word (question 3, `turns/03.answer.md`):
 
-> The saturation used the RW from the rw step: **0.0700 ohm.m @ 230 deg F corrected along the temperature profile**,
-> giving **0.07099–0.07295 ohm.m** across the Brent Group interval 2841.0193–2957.9102 m. […]
+> The saturation used formation water resistivity **RW** from the `rw` step, pooled across the 20 Brent Group layers in
+> well 30_6-5 over **2841.0193–2957.9102 m**: **0.07099–0.07295 ohm.m**, mean **0.0719 ohm.m** over 567 layered
+> samples. […]
 
 The set is recorded with Petrophys `3.0.0@files-6ddae85c6081`, installed from PyPI, as CI installs it. Running it and
 re-recording it by replay:
@@ -580,8 +580,8 @@ component's version, a hash of its files, is stamped into every trace and the se
 mini set was recorded with (`tests/gate/mini/brent/set.json`, `setup.components`):
 
 ```json
-{"C1": "07d1417c992e", "C2": "bb1ca8bc0801", "C3": "14f2a1fffda6", "C4": "5a4682c59896", "C5": "c9939b3d051e",
- "C6": "677b211bf74b", "C7": "43976ca46554", "C8": "3cf7a22bb2f7", "C9": "449bc9cf4e69", "C10": "933d94291935"}
+{"C1": "07d1417c992e", "C2": "bb1ca8bc0801", "C3": "fedc051f2687", "C4": "cfd532190f93", "C5": "bea7a1588e9c",
+ "C6": "677b211bf74b", "C7": "2c4814e4a242", "C8": "bf8a0b883bc2", "C9": "359431d4955f", "C10": "933d94291935"}
 ```
 
 A stamp is not behaviour: a comment edited in a frame file changes the version and the setup hash, while every gate

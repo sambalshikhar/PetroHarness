@@ -20,10 +20,10 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT), str(Path(__file__).resolve().parent)]
-from petroharness.agent import components as C  # noqa: E402
 from petroharness.agent import engine as E  # noqa: E402
 from petroharness.agent.ledger import Item, Ledger, get_lines, grouping  # noqa: E402
 from petroharness.llm import Usage  # noqa: E402
+from _support import said  # noqa: E402
 from _support.model import in_turn  # noqa: E402
 
 
@@ -44,7 +44,7 @@ def _run(steps: list, max_steps: int, monkeypatch, budget: int = None, guide_cha
         monkeypatch.setattr(type(s.library), "guide", lambda lib, name, f=None: (real(lib, name, f) + "\n" + "x" * guide_chars)
                             if name in lib.facets else real(lib, name, f))
     first = {"points": ["Where is net pay?"], "intent": "locate", "focus": "where",
-             "edits": [{"op": "add", "point": 1, "text": "Pay likely in the upper zones", "grade": "hypothesis"}], "done": False}
+             "edits": [{"op": "add", "point": 1, "text": "Pay likely in the upper layers", "grade": "hypothesis"}], "done": False}
     llm, trace = in_turn([{**first, **steps[0]}] + steps[1:]), {}
     investigate(llm, s, Usage(), 4000, trace, max_steps=max_steps)
     users = {c["stage"]: c["messages"][-1]["content"] for c in llm.sent}
@@ -85,11 +85,11 @@ def test_two_long_guides_and_five_results_withhold_no_result_that_fits(monkeypat
     assert all(f"[{i}] " in new for i in opened) and "GUIDE " not in new and "not shown this step" not in new
     assert rec["new_chars"] <= budget
     for g in guides:                                                              # whole, once, in their own block
-        assert f"GUIDE {s.library.guide(g, s.f)}" in block
+        assert f"GUIDE {said.say(s.library.guide(g, s.f))}" in block
     short = _guides(users["step_3"])                                              # short after
     assert "x" * 100 not in short
     for g in guides:
-        assert C.fill("C6", "guide_short", name=g, calls="; ".join(s.library.calls(g, s.f))) in short
+        assert said.fill("C6", "guide_short", name=g, calls="; ".join(s.library.calls(g, s.f))) in short
 
 
 def _one_at_a_time() -> int:
@@ -112,14 +112,14 @@ def test_a_withheld_result_comes_first_at_the_next_step(monkeypatch):
     assert trace["steps"][0]["withheld"] == [phie.id]
     new2 = _new(users["step_2"])
     assert f"[{sw.id}] " in new2 and f"[{phie.id}] {phie.text}" not in new2
-    assert C.text("C8", "withheld") + f"[{phie.id}] {phie.call_text()}" in new2
+    assert said.text("C8", "withheld") + f"[{phie.id}] {phie.call_text()}" in new2
     assert trace["steps"][1]["carried"] == [phie.id] and f"[{phie.id}] {phie.text}" in _new(users["step_3"])
 
 
 @pytest.mark.data
 def test_before_the_last_step_the_note_says_settle_shows_them(monkeypatch):
     s, users, trace = _run([{"next": FIVE[1:3]}], 2, monkeypatch, budget=_one_at_a_time())
-    assert C.text("C8", "withheld_last") in _new(users["step_2"])
+    assert said.text("C8", "withheld_last") in _new(users["step_2"])
 
 
 @pytest.mark.data
@@ -129,13 +129,13 @@ def test_a_repeated_call_and_get_alone_show_the_result_whole(monkeypatch):
     item = s.ledger.items[1]
     new = _new(users["step_3"])
     assert len(s.ledger.items) == 3 and f"[{item.id}] (opened before: {item.call_text()}) {item.text}" in new
-    assert C.fill("C8", "shown_above", id=item.id) in new                          # once in one NEW
-    assert s.run(("get", item.id, ""))[1] is item and s.run(("get", item.id, "Z1"))[1] is None
+    assert said.fill("C8", "shown_above", id=item.id) in new                          # once in one NEW
+    assert s.run(("get", item.id, ""))[1] is item and s.run(("get", item.id, "L1"))[1] is None
 
 
 def test_the_guides_block_owns_its_header():
-    assert C.text("C5", "section_owners")["GUIDES (a guide"] == "C6"
-    assert C.text("C6", "guides_head").startswith("GUIDES (a guide")
+    assert said.text("C5", "section_owners")["GUIDES (a guide"] == "C6"
+    assert said.text("C6", "guides_head").startswith("GUIDES (a guide")
 
 
 # --- get and find ----------------------------------------------------------------------------------------------------
@@ -365,7 +365,7 @@ def test_on_each_dataset_every_section_is_reachable_and_flags_and_twins_read_rig
             gone, why = E.uncomputed(f, c)
             if why and gone.all():
                 text = _stats(f, c)
-                rows = [ln for ln in text.splitlines() if re.match(rf"  Z\d+ .*, {c}(?: \([^)]*\))?: ", ln)]   # its status tag
+                rows = [ln for ln in text.splitlines() if re.match(rf"  [ZL]\d+ .*, {c}(?: \([^)]*\))?: ", ln)]   # its status tag
                 assert rows and all("not computed (" in ln for ln in rows), (t.well, c, text[:400])
                 flags_seen += 1
         for base, twin in calibrated_twins(f.inv).items():

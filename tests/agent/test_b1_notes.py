@@ -91,7 +91,7 @@ def test_n2_bad_hole_shares_match_numpy():
         line = " ".join(_note(inv, "Bad hole"))
         assert line, t.well
         checked += 1
-        said = {z: float(s) for z, s in re.findall(r"\b(Z\d+) ([\d.]+)%", line)}
+        said = {z: float(s) for z, s in re.findall(r"\b(L\d+) ([\d.]+)%", line)}
         big = sorted([z for z, s in ref.items() if s >= BAD_HOLE_SHOWN], key=lambda z: -ref[z])
         for z in big[:8]:
             if z not in said or abs(said[z] - ref[z]) > 0.05 + 1e-9:
@@ -100,7 +100,7 @@ def test_n2_bad_hole_shares_match_numpy():
             if ref.get(z, 0) < BAD_HOLE_SHOWN:
                 bad.append((t.well, t.formation, "named below the threshold", z))
         if not big and "under" not in line:
-            bad.append((t.well, t.formation, "no zone above the threshold, not said", line[:80]))
+            bad.append((t.well, t.formation, "no layer above the threshold, not said", line[:80]))
     print(f"\nN2 bad hole: {checked} formations checked")
     assert not bad, bad[:10]
 

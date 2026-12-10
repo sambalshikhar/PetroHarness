@@ -153,7 +153,7 @@ def rank_corr(a, b) -> float:
 NUM = r"-?\d+(?:\.\d+)?"
 
 
-_ZONE_MEAN_DROP = ("  by zone mean:",)
+_ZONE_MEAN_DROP = ("  by zone mean:", "  by layer mean:")
 
 
 def plain(text: str) -> str:
@@ -162,19 +162,19 @@ def plain(text: str) -> str:
     coefficient, the display-size note and the zone-mean verdict lines."""
     text = re.sub(r"; positive values spanning [\d.]+ orders of magnitude: the geometric mean is added and the "
                   r"percentiles are read on log10 values", "", text)
-    text = re.sub(rf"( at {NUM} \S+) \((?:Z\d+|between zones)\)", r"\1", text)
+    text = re.sub(rf"( at {NUM} \S+) \((?:[ZL]\d+|between (?:zones|layers))\)", r"\1", text)
     text = re.sub(r" \((?:negligible|(?:weak|moderate|fairly strong|strong) (?:positive|negative))\)", "", text)
     text = text.replace("not shown in this view (its size limit; the data are there):", "left out to keep this short:")
     # each value line names its curve after its basis ("  Z1 SILT ... m, PHIE: ", "  zones pooled, PERM on
     # PHIE: "), each ranking and depth order the curve, each third its zone: read as the block's lines
     text = _LABEL.sub(r"\1: ", text)
-    text = re.sub(r"\b(highest|lowest) zone by each statistic of \S+:", r"\1 zone by each statistic:", text)
-    text = re.sub(r"each zone's \S+ value with its mid-depth", "each zone's value with its mid-depth", text)
-    text = re.sub(r"(?m)^    Z\d+ (upper|middle|lower) third", r"    \1 third", text)
+    text = re.sub(r"\b(highest|lowest) (zone|layer) by each statistic of \S+:", r"\1 \2 by each statistic:", text)
+    text = re.sub(r"each (zone|layer)'s \S+ value with its mid-depth", r"each \1's value with its mid-depth", text)
+    text = re.sub(r"(?m)^    [ZL]\d+ (upper|middle|lower) third", r"    \1 third", text)
     # the direction in words (test_tool_lines.py checks these; a coefficient's label is read past by fields)
     text = re.sub(r" \((?:higher upward|higher downward|no order with depth)\)", "", text)
     text = re.sub(r"; \S+ (?:higher upward|higher downward|no order with depth)$", "", text, flags=re.M)
-    text = re.sub(r" over \d+ zones; positive: higher deeper, negative: higher upward\)", "; positive: higher deeper)", text)
+    text = re.sub(r" over \d+ (?:zones|layers); positive: higher deeper, negative: higher upward\)", "; positive: higher deeper)", text)
     return "\n".join(ln for ln in text.split("\n") if not ln.startswith(_ZONE_MEAN_DROP))
 
 
@@ -183,8 +183,9 @@ _COEF = re.compile(r" \((?:Spearman|Pearson)[^()]*(?:\([^()]*\)[^()]*)*\)")
 
 _LABEL = re.compile(r"(?m)^(  [^:\n]*?), (?:log10\()?[A-Z][A-Za-z0-9_]*\)?(?: \([a-z][a-z ,]*\))?"
                     r"(?: on (?:log10\()?[A-Z][A-Za-z0-9_]*\)?)?: ")
-_SHORT = re.compile(r"^  Z\d+, ")                 # a zone's shorter row, shown when the full rows do not fit
-_TAILS = ("  zones pooled, ", "  these zones pooled, ", "  whole interval (", "  every sample where ", "  outside any zone (")
+_SHORT = re.compile(r"^  [ZL]\d+, ")                 # a zone's shorter row, shown when the full rows do not fit
+_TAILS = ("  zones pooled, ", "  these zones pooled, ", "  whole interval (", "  every sample where ", "  outside any zone (",
+          "  layers pooled, ", "  these layers pooled, ", "  outside any layer (")
 
 
 def plain_tool(fn):
@@ -254,16 +255,16 @@ def fields(line: str) -> dict:
 
 def zone_lines(text: str) -> dict:
     """Zone id -> its line, for lines '  Zk ...'."""
-    return {m.group(1): ln for ln in text.splitlines() for m in [re.match(r"^  (Z\d+) ", ln)] if m}
+    return {m.group(1): ln for ln in text.splitlines() for m in [re.match(r"^  ([ZL]\d+) ", ln)] if m}
 
 
 def left_out(text: str) -> list:
-    m = re.search(r"\((\d+) zones left out to keep this short: ([^;]+);", text)
+    m = re.search(r"\((\d+) (?:zones|layers) left out to keep this short: ([^;]+);", text)
     if not m:
         return []
     which = m.group(2)
-    r = re.fullmatch(r"Z(\d+) to Z(\d+)", which)
-    return [f"Z{i}" for i in range(int(r.group(1)), int(r.group(2)) + 1)] if r else [w.strip() for w in which.split(",")]
+    r = re.fullmatch(r"([ZL])(\d+) to [ZL](\d+)", which)
+    return [f"{r.group(1)}{i}" for i in range(int(r.group(2)), int(r.group(3)) + 1)] if r else [w.strip() for w in which.split(",")]
 
 
 def runs_output(text: str) -> dict:
@@ -279,21 +280,21 @@ def runs_output(text: str) -> dict:
         if ln.startswith("Intervals where "):
             m = re.search(rf"\((\d+) intervals?, ({NUM}) \S+, ({NUM})% of the gross\)", ln)
             out["count"], out["total"], out["share"] = int(m.group(1)), float(m.group(2)), float(m.group(3))
-        m = re.match(rf"^  whole interval \(\d+ samples outside any zone\): (\d+) intervals?, ({NUM}) \S+, ({NUM})% of the "
-                     rf"gross; the zones asked leave out ({NUM}) \S+ outside them$", ln)
+        m = re.match(rf"^  whole interval \(\d+ samples outside any (?:zone|layer)\): (\d+) intervals?, ({NUM}) \S+, ({NUM})% of the "
+                     rf"gross; the (?:zones|layers) asked leave out ({NUM}) \S+ outside them$", ln)
         if m:
             out["whole"] = (int(m.group(1)), float(m.group(2)), float(m.group(3)), float(m.group(4)))
         m = re.match(rf"^    (?:at ({NUM}) \S+ \(one sample\)|({NUM})-({NUM}) \S+), ({NUM}) \S+, (.+)$", ln)
         if m:
             top, base = (m.group(1), m.group(1)) if m.group(1) else (m.group(2), m.group(3))
-            out["listed"].append((float(top), float(base), float(m.group(4)), re.findall(r"Z\d+", m.group(5)),
-                                  m.group(5).endswith("outside any zone")))
+            out["listed"].append((float(top), float(base), float(m.group(4)), re.findall(r"[ZL]\d+", m.group(5)),
+                                  m.group(5).endswith(("outside any zone", "outside any layer"))))
         m = re.match(r"^  (?:thickest intervals|every interval), top to base \(.*\), (\d+) of (\d+):$", ln)
         if m:
             out["of"] = (int(m.group(1)), int(m.group(2)))
-        if ln.startswith("  by zone: "):
-            for part in ln[len("  by zone: "):].split("; "):
-                m = re.match(rf"^(Z\d+) ({NUM}) \S+ \(({NUM})% of the zone\)$", part)
+        if ln.startswith(("  by zone: ", "  by layer: ")):
+            for part in ln.split(": ", 1)[1].split("; "):
+                m = re.match(rf"^([ZL]\d+) ({NUM}) \S+ \(({NUM})% of the (?:zone|layer)\)$", part)
                 if m:
                     out["zones"][m.group(1)] = (float(m.group(2)), float(m.group(3)))
                 elif part.startswith("none in "):
@@ -314,7 +315,7 @@ def agrees(shown: float, want: float) -> bool:
 
 # --- the zone table (every zone in one table when per-curve zone rows would not fit) ---------------------------------
 
-TABLE_HEAD = "Each zone, a column per curve (n = samples with a value of the first curve"
+TABLE_HEAD = tuple(f"Each {u}, a column per curve (n = samples with a value of the first curve" for u in ("zone", "layer"))
 
 
 def zone_table(text: str):
@@ -328,7 +329,7 @@ def zone_table(text: str):
     curves = [c.strip() for c in lines[i + 1].split("|")[2:]]
     rows = {}
     for ln in lines[i + 2:]:
-        m = re.match(r"^  (Z\d+)\b[^|]*\| (\d+) \| (.*)$", ln)
+        m = re.match(r"^  ([ZL]\d+)\b[^|]*\| (\d+) \| (.*)$", ln)
         if m:
             rows[m.group(1)] = (int(m.group(2)), [c.strip() for c in m.group(3).split(" | ")])
     return {"stats": [s.split("@")[0] for s in spec], "at": any("@" in s for s in spec), "curves": curves, "rows": rows}
@@ -341,10 +342,10 @@ def without_table(text: str) -> str:
     if i is None:
         return text
     rows, k = {i, i + 1}, i + 2
-    while k < len(lines) and re.match(r"^  Z\d+\b[^|]*\| ", lines[k]):
+    while k < len(lines) and re.match(r"^  [ZL]\d+\b[^|]*\| ", lines[k]):
         rows.add(k)
         k += 1
-    return "\n".join(ln for j, ln in enumerate(lines) if j not in rows or (ln.startswith("  (") and "zones" in ln))
+    return "\n".join(ln for j, ln in enumerate(lines) if j not in rows or (ln.startswith("  (") and ("zones" in ln or "layers" in ln)))
 
 
 def check_zone_table(text: str, zones: dict, want_zones: list, curves: dict, depth, flags=(), full: dict = None,

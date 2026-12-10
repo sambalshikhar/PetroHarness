@@ -35,7 +35,7 @@ from petroharness.agent.engine import Formation, ToolError  # noqa: E402
 from petroharness.agent.inventory import criteria  # noqa: E402
 from petroharness.agent.ledger import Ledger  # noqa: E402
 from petroharness.agent.schemas import call, fit  # noqa: E402
-from petroharness.well import summary as S  # noqa: E402
+from petroharness.well import summary as S, words  # noqa: E402
 
 PER_DATASET = 10                 # formations read per dataset (the first ones of its question file, each once)
 
@@ -108,7 +108,7 @@ def _cells(line: str) -> list:
     body = re.sub(r" \.\.\. \(every run: condition [^)]*\)$", "", body)
     out = []
     for part in body.split("; "):
-        m = re.match(r"^(Z\d+)(?: \([^)]*\))? (.*)$", part)          # each zone with its rock
+        m = re.match(r"^([ZL]\d+)(?: \([^)]*\))? (.*)$", part)          # each zone with its rock
         if not m:
             break
         for cell in m.group(2).split(", "):
@@ -138,7 +138,7 @@ def test_a_class_is_its_runs_top_to_base_with_its_criterion_and_its_size_last(co
                     assert ln.startswith(f"  {c.name}: criterion {c.definition}; "), (t.well, ln[:200])
                 if c.thickness is not None and c.share_pct is not None:  # its size last, on the line after it
                     assert lines[lines.index(ln) + 1] == (f"    {c.name} in all: {num(c.thickness)} {f.inv.depth_unit}, "
-                                                         f"{c.share_pct}% of the zoned thickness"), (t.well, ln[-120:])
+                                                         f"{c.share_pct}% of the {words.of(f.view).zoned} thickness"), (t.well, ln[-120:])
                 runs = T._store_runs(f, s.key, c.name)
                 if not runs:
                     continue
@@ -245,9 +245,9 @@ def test_real_class_lines_read_by_the_run_reader():
                 ln = _class_line(text, c.name)
                 cut = "thickest " in ln.split("; runs: ", 1)[1][:20]
                 for z in f.view.zones[:4]:
-                    got = reader(ln, {z.zone_id}, zone_at)
+                    got = reader(ln, {z.zone_id}, zone_at, words.of(f.view).prefix)
                     mine = [r for r in runs if r[0] == z.zone_id]
-                    assert "do not name their zone" not in got, got[-200:]
+                    assert "do not name their layer" not in got, got[-200:]
                     if not cut:
                         assert ("none in" in got) == (not mine), (name, got[-200:])
                         for _, a, b in mine:
@@ -279,7 +279,7 @@ def _outside_formation():
     for name, t, f in every():
         if S.outside(f.view) > 0 and len(f.view.zones) >= 2 and "GR" in f.inv.curves:
             return t, f
-    pytest.skip("no formation with samples outside its zones")
+    pytest.skip("no formation with samples outside its layers")
 
 
 @pytest.mark.data
@@ -291,18 +291,18 @@ def test_the_whole_interval_only_where_it_differs_then_what_the_outside_samples_
     text = T.stats(f, ["GR"]).text
     lines = text.splitlines()
     k = S.outside(f.view)
-    w = next(i for i, ln in enumerate(lines) if ln.startswith(f"  whole interval ({k} samples outside any zone), GR"))
+    w = next(i for i, ln in enumerate(lines) if ln.startswith(f"  whole interval ({k} samples outside any layer), GR"))
     o = lines[w + 1]
-    assert o.startswith(f"  outside any zone ({k} samples; not a zone), GR: "), o
-    assert "mean " in o and "median" not in o and "(between zones)" not in o          # what they hold, briefly
+    assert o.startswith(f"  outside any layer ({k} samples; not a layer), GR: "), o
+    assert "mean " in o and "median" not in o and "(between layers)" not in o          # what they hold, briefly
     both = T.overlap(f, "GR > 0", "GR >= 0").text                                   # the label in full, once a result
-    assert f"outside any zone ({k} samples, " in both and "zone minimum" in both and "not a zone" in both
-    assert "outside any zone" in T.runs(f, "GR > 0").text         # runs: an interval says where it leaves the zones
+    assert f"outside any layer ({k} samples, " in both and "layer minimum" in both and "not a layer" in both
+    assert "outside any layer" in T.runs(f, "GR > 0").text         # runs: an interval says where it leaves the zones
     x = np.asarray(f.view.values("GR"), dtype=float)[S.outside_mask(f.view)]
     assert f"n {int(np.isfinite(x).sum())} of {k}" in o
     zone = f.view.zones[0].zone_id
     inside = T.stats(f, ["GR"], where=zone).text                       # the samples of one zone: none outside
-    assert "whole interval" not in inside and "outside any zone" not in inside, inside
+    assert "whole interval" not in inside and "outside any layer" not in inside, inside
 
 
 @pytest.mark.data
@@ -319,15 +319,15 @@ def test_a_class_found_only_outside_the_zones_is_never_a_unit():
         text = call(f, "lithology_stats", {"curves": ["GR"] if "GR" in f.inv.curves else [next(iter(f.inv.curves))]}).text
         rows = [ln.split(" | ")[0].strip() for ln in text.splitlines()[1:] if " | " in ln]
         assert not set(only) & set(rows), (t.well, only, rows)
-        fact = next(ln for ln in text.splitlines() if ln.startswith("- outside any zone ("))
+        fact = next(ln for ln in text.splitlines() if ln.startswith("- outside any layer ("))
         for lith in only:
-            assert f"{lith} " in fact and "no zone of this rock type" in fact, fact
+            assert f"{lith} " in fact and "no layer of this rock type" in fact, fact
         log = f.view.lithology_curve
         if log and log in f.inv.curves and E.kind(f, log).kind == "classes":
             whole = next(ln for ln in T.stats(f, [log]).text.splitlines() if ln.startswith("  whole interval ("))
-            assert "only outside the zones" in whole, whole
+            assert "only outside the layers" in whole, whole
         return
-    pytest.skip("no rock type found only outside the zones")
+    pytest.skip("no rock type found only outside the layers")
 
 
 @pytest.mark.data
@@ -340,7 +340,7 @@ def test_every_value_line_says_n_of_n(config):
             continue
         a, b = have[:2]
         for text in (T.compare(f, a, b).text, T.crossplot(f, a, b).text):
-            rows = [ln for ln in text.splitlines() if re.match(r"^  (Z\d+ |zones pooled|whole interval|outside any zone)", ln)]
+            rows = [ln for ln in text.splitlines() if re.match(r"^  ([ZL]\d+ |(?:zones|layers) pooled|whole interval|outside any (?:zone|layer))", ln)]
             assert rows and all(re.search(r"\bn \d+ of \d+\b", ln) for ln in rows), text[:600]
 
 
@@ -358,12 +358,12 @@ def test_direction_with_depth_is_said_in_words():
         if not line:
             continue
         head, cells = line.split("): ", 1)
-        k = int(re.search(r" over (\d+) zones", head).group(1))
+        k = int(re.search(r" over (\d+) layers", head).group(1))
         cells = re.findall(r"(\w+) (-?[\d.]+) \(([^()]*)\)", cells)
         assert cells, line
         told = 0
         for s, v, words in cells:
-            few = re.fullmatch(r"(\d+) zones: too few to tell an order from chance; at least 5 are needed", words)
+            few = re.fullmatch(r"(\d+) layers: too few to tell an order from chance; at least 5 are needed", words)
             if few:                                                 # this statistic's zones: fewer than five
                 assert 3 <= int(few.group(1)) <= min(k, S.ORDER_MIN_ZONES - 1), line
             else:
@@ -373,7 +373,7 @@ def test_direction_with_depth_is_said_in_words():
         if k < S.ORDER_MIN_ZONES:                                   # too few zones: no direction, no legend
             assert not told and "higher" not in line and "positive:" not in head, line
         else:
-            assert head.endswith(f" over {k} zones; positive: higher deeper, negative: higher upward"), line
+            assert head.endswith(f" over {k} layers; positive: higher deeper, negative: higher upward"), line
             assert re.search(r"\((higher (upward|downward)|no order with depth)\)", line), line
         rows = [ln for ln in T.crossplot(f, "GR", "DEPTH").text.splitlines() if ", GR on DEPTH: n " in ln and "slope" in ln]
         for ln in rows:
@@ -382,7 +382,7 @@ def test_direction_with_depth_is_said_in_words():
                                "; GR no order with depth"), ln
         seen.add(k < S.ORDER_MIN_ZONES)                             # every such formation: both kinds where the data has them
     if not seen:
-        pytest.skip("no formation of three zones with GR")
+        pytest.skip("no formation of three layers with GR")
 
 
 def _status_formation():
@@ -402,7 +402,7 @@ def test_status_tags_come_from_the_record_and_the_catalog():
     twin = E.calibrated_twin(f, c)
     text = T.stats(f, [c]).text
     assert f"uncalibrated: the core-calibrated {twin} is in this interval" in text.splitlines()[0]
-    rows = [ln for ln in text.splitlines()[1:] if ln.startswith("  Z")]
+    rows = [ln for ln in text.splitlines()[1:] if ln.startswith(("  Z", "  L"))]
     assert rows and all(re.search(rf", {c} \([^)]*\buncalibrated\b[^)]*\): ", ln) for ln in rows), rows[:2]
     measured = next((x for x, cv in f.inv.curves.items() if cv.source == "input" and cv.measured_log), None)
     if measured:
@@ -505,7 +505,7 @@ def test_overlap_on_synthetic_conditions_matches_numpy():
     A, B = a > 0.5, b > 0.5
     sets = {"A": A, "B": B, "A and B": A & B, "A without B": A & ~B, "B without A": B & ~A}
     zs = sorted(f.view.zones, key=lambda z: z.top)
-    rows = [ln for ln in text.splitlines() if re.match(r"^  Z\d+ ", ln)]
+    rows = [ln for ln in text.splitlines() if re.match(r"^  L\d+ ", ln)]
     assert [ln.split()[0] for ln in rows] == [z.zone_id for z in zs]
     for z, ln in zip(zs, rows):
         idx = np.asarray(z.indices)
@@ -516,10 +516,10 @@ def test_overlap_on_synthetic_conditions_matches_numpy():
             assert abs(float(got.group(2)) - 100 * k / z.n_samples) <= 0.051, (name, ln)
     last = rows[-1]
     assert " A 0 (0.0%)" in last or ": A 0 (0.0%)" in last
-    zline = next(ln for ln in text.splitlines() if ln.startswith("  zones: "))
+    zline = next(ln for ln in text.splitlines() if ln.startswith("  layers: "))
     both = [z.zone_id for z in zs if (A & B)[np.asarray(z.indices)].any()]
     assert f"A and B in {len(both)} of {len(zs)}" in zline
-    assert next(ln for ln in text.splitlines() if ln.startswith("  outside any zone ("))
+    assert next(ln for ln in text.splitlines() if ln.startswith("  outside any layer ("))
     for name in ("A and B", "A without B", "B without A"):
         line = next(ln for ln in text.splitlines() if ln.startswith(f"  {name}, ") or ln.startswith(f"  {name}: "))
         want = [(z.zone_id, i, j) for z in zs for i, j in _runs_np(sets[name], z)]
@@ -555,10 +555,10 @@ def test_compare_and_crossplot_lead_with_the_zone_level_and_label_each_coefficie
         a, b = have[:2]
         for text in (T.compare(f, a, b).text, T.crossplot(f, a, b).text):
             lines = text.splitlines()
-            lead = next((i for i, ln in enumerate(lines) if ln.startswith("  zone level (")), None)
-            first = next(i for i, ln in enumerate(lines) if re.match(r"^  Z\d+ ", ln))
+            lead = next((i for i, ln in enumerate(lines) if ln.startswith("  layer level (")), None)
+            first = next(i for i, ln in enumerate(lines) if re.match(r"^  L\d+ ", ln))
             assert lead is not None and lead < first, text[:500]
-        rows = [ln for ln in T.compare(f, a, b).text.splitlines() if "rank correlation" in ln and re.match(r"^  Z\d+ ", ln)]
+        rows = [ln for ln in T.compare(f, a, b).text.splitlines() if "rank correlation" in ln and re.match(r"^  L\d+ ", ln)]
         z = f.view.zones[0]
         xa, xb = (np.asarray(f.view.values(c), dtype=float)[np.asarray(z.indices)] for c in (a, b))
         ok = np.isfinite(xa) & np.isfinite(xb)
@@ -567,13 +567,13 @@ def test_compare_and_crossplot_lead_with_the_zone_level_and_label_each_coefficie
             m = re.search(rf"\(Spearman, on ranks; n (\d+); {a} (-?[\d.]+)(?:-| to )(-?[\d.]+), {b} ", ln)
             assert m and int(m.group(1)) == int(ok.sum()), ln
             assert num(float(xa[ok].min())) == m.group(2) and num(float(xa[ok].max())) == m.group(3), ln
-        fits = [r for r in T.crossplot(f, a, b, log_y=False).text.splitlines() if "correlation" in r and r.startswith("  Z")]
+        fits = [r for r in T.crossplot(f, a, b, log_y=False).text.splitlines() if "correlation" in r and r.startswith(("  Z", "  L"))]
         assert all(f"(Pearson on {a} and {b}; n " in r for r in fits), fits[:1]
         seen += 1
         if seen >= 3:
             break
     if not seen:
-        pytest.skip("no formation of two zones with two value curves")
+        pytest.skip("no formation of two layers with two value curves")
 
 
 @pytest.mark.data
@@ -601,7 +601,7 @@ def test_runs_lists_every_interval_or_says_the_cut_and_its_get():
     on = E.select(f, cond).mask.astype(int)
     found = int(on[0]) + int(np.sum(np.diff(on) == 1))           # stretches of consecutive samples, zone edges aside
     full = T.runs(f, cond, limit=1000).text
-    assert f"every interval, top to base (top-base, thickness, zones), {found} of {found}:" in full
+    assert f"every interval, top to base (top-base, thickness, layers), {found} of {found}:" in full
     if found < 2:
         pytest.skip("one interval here: no list to cut")
     led = Ledger(f)

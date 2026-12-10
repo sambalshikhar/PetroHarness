@@ -135,7 +135,7 @@ def test_simandoux_saturation_then_its_statistics(topeka):
     assert "mhi: Needs RMF" in r.text                                 # the library's own reason, said back
     s = schemas.call(f, "stats", {"curves": ["SW_SIMANDOUX"]})
     inside = sum(len(z.indices) for z in f.view.zones)              # the samples of the zones pooled
-    assert "on request" in s.text and f"zones pooled, SW_SIMANDOUX: n {inside} of {inside}" in s.text
+    assert "on request" in s.text and f"layers pooled, SW_SIMANDOUX: n {inside} of {inside}" in s.text
     assert r.numbers and all(np.isfinite(r.numbers))
 
 

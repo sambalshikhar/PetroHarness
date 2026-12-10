@@ -305,11 +305,11 @@ def test_stats_of_a_unit_outside_the_focus_reads_its_samples_with_rows_of_its_ow
     r = schemas.call(synth, "stats", {"curves": ["PHIE"], "zones": ["lower fm"]})
     want = _phie(synth, 1050.0, 1100.0)
     assert r.text.splitlines()[0] == ("Selection: LOWER FM. 1050-1100 m, 101 samples; rows R1-R2 are its lithology "
-                                      "zones (ids of this result only)")
+                                      "layers (ids of this result only)")
     pooled = _line(r.text, "rows pooled")
     assert f"n {want.size} of " in pooled and f"mean {fmt(float(want.mean()))}" in pooled
     assert "R1 SILT 1050-1053 m" in r.text and "R2 LIMESTONE 1053.5-1100 m" in r.text
-    assert not re.search(r"\bZ\d+\b", r.text)
+    assert not re.search(r"\b[ZL]\d+\b", r.text)
 
 
 def test_two_units_are_two_rows_each_counted_on_its_own_samples(synth):
@@ -340,11 +340,11 @@ def test_nested_units_and_a_unit_outside_the_well_are_refused_at_the_call(synth)
     r = schemas.call(synth, "stats", {"curves": ["PHIE"], "zones": ["UPPER FM.", "MID MBR."]})   # one stretch (D2)
     u = schemas.call(synth, "stats", {"curves": ["PHIE"], "zones": ["UPPER FM."]})
     head = r.text.splitlines()[0]                                             # the same samples as UPPER FM. alone,
-    assert head.startswith("Zones as asked:") and re.search(r"MID MBR\. [^;]* is part of UPPER FM\.", head), head   # the merge said
+    assert head.startswith("Layers as asked:") and re.search(r"MID MBR\. [^;]* is part of UPPER FM\.", head), head   # the merge said
     assert r.text.splitlines()[1:] == u.text.splitlines()
     with pytest.raises(ToolError, match="no sample of the well"):
         schemas.call(synth, "stats", {"curves": ["PHIE"], "zones": ["FAR FM."]})
-    with pytest.raises(ToolError, match="no zone or unit OTHER FM."):
+    with pytest.raises(ToolError, match="no layer or unit OTHER FM."):
         schemas.call(synth, "stats", {"curves": ["PHIE"], "zones": ["OTHER FM."]})
 
 
@@ -360,7 +360,7 @@ def test_under_reach_focus_a_unit_is_refused_as_today(tmp_path):
     from petroharness.agent.engine import ToolError
     f = _synthetic_well(tmp_path, reach="focus")
     assert f.view.reach == "focus" and f.view.units == []
-    with pytest.raises(ToolError, match=r"^no zone LOWER FM\.; zones: "):
+    with pytest.raises(ToolError, match=r"^no layer LOWER FM\.; layers: "):
         schemas.call(f, "stats", {"curves": ["PHIE"], "zones": ["LOWER FM."]})
 
 
@@ -423,8 +423,8 @@ def test_every_tool_computes_on_the_selection_or_refuses_with_the_focus_reason(b
                 bad.append(m.group(0))
     assert not bad, (tool, what, bad[:5], r.text[:600])
     if what.startswith("Dunlin"):
-        assert not re.search(r"\bZ\d+\b", r.text), (tool, re.findall(r".{40}\bZ\d+\b.{20}", r.text)[:3])
-    lines = re.findall(r"^\s*(?:whole interval \(|zones pooled\b|these zones pooled\b|zones whose means meet it).*$",
+        assert not re.search(r"\b[ZL]\d+\b", r.text), (tool, re.findall(r".{40}\b[ZL]\d+\b.{20}", r.text)[:3])
+    lines = re.findall(r"^\s*(?:whole interval \(|(?:these )?(?:zones|layers) pooled\b|(?:zones|layers) whose means meet it).*$",
                        r.text, re.M)
     assert not lines, (tool, what, lines[:2])            # a selection's value lines name it and its rows
 

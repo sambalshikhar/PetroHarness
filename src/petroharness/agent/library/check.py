@@ -192,7 +192,7 @@ def bad_hole(f: Formation, curves, zones, threshold) -> Result:
             continue
         written = _write(f, name, flag, f"{what} (Petrophys)", "bad hole parts (on request)")
         out.add(f"  {name}: {row.pct(100.0 * float(flag.mean()))} of the interval ({what}); {_runs_text(row, f, flag)}; "
-                f"by zone: {_zone_shares(row, f, flag, zones)}; written: {written}", row)
+                f"by {words_of(f.view).one}: {_zone_shares(row, f, flag, zones)}; written: {written}", row)
     if "BAD_HOLE" in f.inv.curves:
         rec = np.asarray(f.view.values("BAD_HOLE"), dtype=float)
         row = out.child()

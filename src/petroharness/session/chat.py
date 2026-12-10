@@ -13,8 +13,8 @@ question on:
     /set m=1.8 rw=0.04         a setting's new value (several at once); name=default takes it back to its default
     /scope <unit>, 2900-3000   the stretches the next questions are about (a unit, a depth range, your zones, the
                                whole well) until changed; /scope alone: the interval
-    /frame lithology           the next questions report by the lithology zones; /frame zones: by the zones in force
-    /zones zones.csv           your zones from the next question (CSV, TSV or Excel); /zones none: the lithology zones
+    /frame lithology           the next questions report by the lithology layers; /frame zones: by the zones in force
+    /zones zones.csv           your zones from the next question (CSV, TSV or Excel); /zones none: the lithology layers
     /settings                  the settings in force and the changes made
 The conversation is kept in --session (default ./petroharness-sessions/<LAS name>-<time>): resume it later with --resume.
 """
@@ -110,7 +110,7 @@ def command(c: Conversation, line: str) -> str:
             got = c.set_frame(rest.strip() or None)
         except ValueError as exc:
             return f"not changed: {exc}"
-        return f"from question {len(c.turns) + 1}: " + ("by the lithology zones" if got else "by the zones in force")
+        return f"from question {len(c.turns) + 1}: " + ("by the lithology layers" if got else "by the zones in force")
     if word == "/zones":
         try:
             said = c.adopt_zones(rest.strip() if rest.strip() and rest.strip().lower() != "none" else None)

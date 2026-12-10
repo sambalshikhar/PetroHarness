@@ -63,14 +63,14 @@ def formation():
     hit = [(t, f) for t, f in F() if len(f.view.zones) >= 3 and S.outside(f.view) > 0
            and all(c in f.inv.curves for c in need)]
     if not hit:
-        pytest.skip("no formation with three zones, samples between them and PHIE, PERM, GR, VCL, DTC")
+        pytest.skip("no formation with three layers, samples between them and PHIE, PERM, GR, VCL, DTC")
     return max(hit, key=lambda x: len(x[1].view.zones))
 
 
-ZONE = re.compile(r"\bZ\d+\b")
-POOLED = re.compile(r"(?:^|, )(?:these )?zones pooled[:|, ]")
-WHOLE = re.compile(r"(?:^|, )(?:whole interval \(\d+ samples outside any zone\)|every sample where .+ \(\d+ samples, \d+ of "
-                   r"them outside any zone\))")                  # under a where: the samples it covers (summary)
+ZONE = re.compile(r"\b[ZL]\d+\b")
+POOLED = re.compile(r"(?:^|, )(?:these )?layers pooled[:|, ]")
+WHOLE = re.compile(r"(?:^|, )(?:whole interval \(\d+ samples outside any layer\)|every sample where .+ \(\d+ samples, \d+ of "
+                   r"them outside any layer\))")                  # under a where: the samples it covers (summary)
 
 SUMMARISING = [("stats", {"curves": ["PHIE"]}), ("stats", {"curves": ["PHIE", "PERM", "GR", "VCL"]}),
                ("stats", {"curves": ["PHIE"], "where": "VCL < 0.3"}), ("profile", {"curve": "PERM"}),
@@ -101,9 +101,9 @@ def test_every_summarising_tool_shows_each_zone_the_zones_pooled_and_the_whole_i
     if "where" in args:                                         # the where's samples, and those outside the zones
         from petroharness.agent import engine as E
         m = E.select(f, args["where"]).mask
-        assert f"({int(m.sum())} samples, {S.kept_outside(f.view, m)} of them outside any zone)" in text
+        assert f"({int(m.sum())} samples, {S.kept_outside(f.view, m)} of them outside any layer)" in text
     else:
-        assert f"whole interval ({k} samples outside any zone)" in text
+        assert f"whole interval ({k} samples outside any layer)" in text
 
 
 ON_THE_BASIS = ("stats", "profile", "compare", "crossplot")       # the tools the data's basis setting applies to
@@ -118,7 +118,7 @@ def test_runs_lists_the_intervals_anywhere_then_each_zone_on_either_basis(monkey
     text = call(f, "runs", {"condition": "VCL < 0.3"}).text
     lines = text.splitlines()
     assert re.match(r"^Intervals where VCL < 0\.3 \(\d+ intervals?, [\d.]+ \S+, [\d.]+% of the gross\)", lines[0]), lines[0]
-    by = next(i for i, ln in enumerate(lines) if ln.startswith("  by zone: "))
+    by = next(i for i, ln in enumerate(lines) if ln.startswith("  by layer: "))
     rows = [i for i, ln in enumerate(lines) if re.match(r"^    (?:at )?[\d.]+", ln)]
     assert rows and 0 < rows[0] and rows[-1] < by                          # the intervals, then the zones
     assert set(ZONE.findall(lines[by])) == {z.zone_id for z in f.view.zones}        # every zone, with or without any
@@ -143,7 +143,7 @@ def test_on_the_zones_basis_the_tools_leave_the_whole_interval_out_and_the_recor
         return
     zone, pooled, whole = _bases(text)
     assert None not in (zone, pooled) and zone < pooled and whole is None, (tool, text[:1500])
-    assert not [ln for ln in text.splitlines() if ln.lstrip().startswith(("whole interval", "outside any zone"))]
+    assert not [ln for ln in text.splitlines() if ln.lstrip().startswith(("whole interval", "outside any layer"))]
     assert "whole interval" not in text.splitlines()[-1]        # nor named among what a cut text left out
 
 
@@ -153,12 +153,12 @@ def test_the_formation_summary_ranks_each_statistic_then_pools_then_the_whole_in
     text = call(f, "formation_summary", {"curves": ["PHIE", "PERM"]}).text
     rows = [ln for ln in text.splitlines() if ln.startswith(("  PHIE | ", "  PERM | "))]      # labelled cells
     for ln in rows:
-        assert ln.index("each zone, high to low: ") < ln.index("| zones pooled: ") < ln.index("| whole interval ("), ln
+        assert ln.index("each layer, high to low: ") < ln.index("| layers pooled: ") < ln.index("| whole interval ("), ln
     stats = [ln.split(" | ")[1].split(": ", 1)[1] for ln in rows if ln.startswith("  PHIE | ")]
     assert stats == S.names(None, f.view.values("PHIE"))
     assert "best" not in text.lower() and "weakest" not in text.lower()
     mean = next(ln for ln in rows if ln.startswith("  PHIE | statistic: mean | ")).split(" | ")[2]
-    vals = [float(v) for v in re.findall(r"Z\d+ (-?[\d.]+(?:e-?\d+)?)", mean)]
+    vals = [float(v) for v in re.findall(r"L\d+ (-?[\d.]+(?:e-?\d+)?)", mean)]
     assert vals == sorted(vals, reverse=True)                                       # high to low
 
 
@@ -174,12 +174,12 @@ def test_with_no_statistic_named_the_default_set_by_the_shape_of_the_data():
         want = S.names(None, f.view.values(c))
         for tool, args in (("stats", {"curves": [c]}), ("profile", {"curve": c})):
             text = call(f, tool, args).text
-            line = next(ln for ln in text.splitlines() if re.match(rf"  zones pooled, {c}(?: \([^)]*\))?:", ln))
+            line = next(ln for ln in text.splitlines() if re.match(rf"  layers pooled, {c}(?: \([^)]*\))?:", ln))
             assert _names(line) == want, (tool, c, line)
         lith = call(f, "lithology_stats", {"curves": [c]}).text.splitlines()[1]          # a row, its cells labelled
         assert [h.split(" ")[0] for h in lith.split(" | ")[6:]] == want, lith
     asked = call(f, "stats", {"curves": ["PERM"], "statistics": ["median"]}).text
-    line = next(ln for ln in asked.splitlines() if re.match(r"  zones pooled, PERM(?: \([^)]*\))?:", ln))
+    line = next(ln for ln in asked.splitlines() if re.match(r"  layers pooled, PERM(?: \([^)]*\))?:", ln))
     assert _names(line) == ["n", "median"]
 
 
@@ -232,8 +232,8 @@ def test_where_mean_and_median_pick_different_zones_both_rankings_show_and_none_
         x[np.asarray(z.indices)] = 3.0
     g = Formation(f.inv, _Synthetic(f.view, {"GR": x}), f.store)
     text = call(g, "profile", {"curve": "GR", "statistics": ["mean", "median"]}).text
-    hi = next(ln for ln in text.splitlines() if ln.startswith("  highest zone by each statistic of GR:"))
-    lo = next(ln for ln in text.splitlines() if ln.startswith("  lowest zone by each statistic of GR:"))
+    hi = next(ln for ln in text.splitlines() if ln.startswith("  highest layer by each statistic of GR:"))
+    lo = next(ln for ln in text.splitlines() if ln.startswith("  lowest layer by each statistic of GR:"))
     assert f"mean {zs[0].zone_id} (" in hi and f"median {zs[1].zone_id} (" in hi, hi
     assert f"median {zs[0].zone_id} (" in lo, lo
     assert "best" not in text.lower() and "strongest" not in text.lower()
@@ -265,21 +265,21 @@ def test_classes_both_ways_each_zone_then_the_zones_pooled_then_the_whole_interv
     text = call(f, "section", {"key": key}).text
     i = text.index("  class views (")
     views = text[i:].splitlines()[1:]
-    zone_rows = [ln for ln in views if re.match(r"\s+Z\d+ ", ln)]
+    zone_rows = [ln for ln in views if re.match(r"\s+L\d+ ", ln)]
     assert len(zone_rows) == len(f.view.zones) and all("samples " in ln for ln in zone_rows)
     assert any("by its mean " in ln for ln in zone_rows)
-    pooled = next(k for k, ln in enumerate(views) if ln.strip().startswith("zones pooled:"))
+    pooled = next(k for k, ln in enumerate(views) if ln.strip().startswith("layers pooled:"))
     # the whole interval only where a class is set outside the zones; else what the samples outside hold
     whole = next(k for k, ln in enumerate(views) if WHOLE.search(ln.strip()) or ln.strip().startswith(
-        f"outside any zone ({S.outside(f.view)} samples"))
+        f"outside any layer ({S.outside(f.view)} samples"))
     assert views.index(zone_rows[-1]) < pooled < whole
-    assert "by zone mean " in views[pooled] and "of the zone samples" in views[pooled]
-    assert "the zone-level reading" not in text
+    assert "by layer mean " in views[pooled] and "of the layer samples" in views[pooled]
+    assert "the layer-level reading" not in text
     topic = "porosity_quality"
     zc = call(f, "zone_classes", {"topic": topic}).text
     head = zc.splitlines()[1]
-    assert "(zone mean)" in head and "(samples)" in head
-    assert re.search(r"\n- \S+, zones pooled: ", zc) and re.search(r"\n- \S+, (whole interval|outside any zone) \(\d+ samples", zc)
+    assert "(layer mean)" in head and "(samples)" in head
+    assert re.search(r"\n- \S+, layers pooled: ", zc) and re.search(r"\n- \S+, (whole interval|outside any layer) \(\d+ samples", zc)
 
 
 @pytest.mark.data

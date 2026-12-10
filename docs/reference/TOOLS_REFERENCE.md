@@ -8,7 +8,8 @@ block adds that well's real output: COSTA HW-3, a carbonate logged in feet with 
 shallow resistivity (Data: Costa Gomes, Geiger and Arnold (2022), COSTA model, Heriot-Watt University, CC BY.), and
 GeoLink 16/7-1, a halite section with no neutron or PEF log (Data: GeoLink, NLOD 2.0.). The HW-3 examples run at
 the default settings unless they say otherwise: Petrophys's lithology domain is then clastic, and its mineral solver
-labels the well's lithology zones sandstone and dolomite. The guide-level overview is [Tools](../TOOLS.md); how the
+labels the well's lithology layers sandstone and dolomite. Both wells' units are lithology layers (L ids); where
+your own zones frame the interval, the same lines say zone, with Z ids. The guide-level overview is [Tools](../TOOLS.md); how the
 tools reach Petrophys is in [Petrophys integration](PETROPHYS_INTEGRATION.md).
 
 ## 1. At a glance
@@ -292,8 +293,8 @@ to the tool (`schemas.fit`); the ledger builds the call's key (`normalize`) and 
 | `{"compare": ["PHIE", "PHIE_CC"]}` | `("tool", "compare", {"a": "PHIE", "b": "PHIE_CC"})` |
 | `{"crossplot": ["RHOB", "NPHI"]}` | `("tool", "crossplot", {"y": "RHOB", "x": "NPHI"})` |
 | `{"tool": "stats", "args": {"curves": ["GR"]}}` | `("tool", "stats", {"curves": ["GR"]})`; `action` and `type` work as `tool` |
-| `{"get": "E5", "find": "Z3"}` | `("get", "E5", "Z3")`; `query`, `terms`, `zone` or `where` work as `find` |
-| `{"find": "Z3"}` | `("find", "Z3")` |
+| `{"get": "E5", "find": "L3"}` | `("get", "E5", "L3")`; `query`, `terms`, `zone` or `where` work as `find` |
+| `{"find": "L3"}` | `("find", "L3")` |
 | `{"calc": "78.8 + 58.4"}` | `("calc", "78.8 + 58.4")` |
 | `{"guide": "porosity"}` | `("guide", "porosity")`; `None` when no skill library is plugged |
 | Anything else | `None`: said back as not run |
@@ -337,14 +338,14 @@ tool).
 | Shape sent | Becomes | Defined in |
 |---|---|---|
 | `find`, `reason`, `note`, `notes`, `purpose`, `why`, `comment`, `intent` | Dropped (words about the call) | `_ASIDES` |
-| `zones`: `true`, `"all"`, `"pooled"`, `"each zone"` and similar | Dropped: every zone | `_ALL`, `_zone_list` |
-| `zones`: `2`, `"Z1-Z3"`, `"Z1 LIMESTONE"` | `["Z2"]`, `["Z1", "Z2", "Z3"]`, `["Z1"]` (ranges up to 200 zones) | `_zone_list` |
+| `zones`: `true`, `"all"`, `"pooled"`, `"each layer"` and similar | Dropped: every zone | `_ALL`, `_zone_list` |
+| `zones`: `2`, `"L1-L3"`, `"L1 LIMESTONE"` | `["L2"]`, `["L1", "L2", "L3"]`, `["L1"]` (ranges up to 200 zones) | `_zone_list` |
 | `statistics` as one string, `"standard deviation"` | A list; several-word names read as one | `_plain_args`, `_STAT_PHRASE` |
 | `statistics` names | The summary layer's names (`summary.statistic_name`), without repeats | `_stat` |
 | `statistics` `n` or `count` for `lithology_stats` | Dropped (its table always shows n) | `_NO_COUNT` |
 | `baseline`, `scale`, `rule` as `"default"`, `"none"`, `""` | Dropped: the default | `_plain_args` |
 | `op` in words (`gt`, `"less than"`, `"at least"`) | Its sign | `_OP_WORDS` |
-| `where` with no comparison and only scope words (`"all zones pooled"`) | Dropped; zone ids in it move to `zones` | `_NO_CONDITION`, `_SCOPE_WORDS` |
+| `where` with no comparison and only scope words (`"all layers pooled"`) | Dropped; zone ids in it move to `zones` | `_NO_CONDITION`, `_SCOPE_WORDS` |
 | `curve` where the tool takes `curves` | `curves: [curve]` | `fit` |
 | `curves` of one where the tool takes `curve` | `curve` | `fit` |
 | `curves` of several where the tool takes one `curve` | `ToolError`: call it once per curve | `fit` |
@@ -356,11 +357,11 @@ tool).
 **Example**
 
 ```python
-schemas.fit("stats", schemas.arguments({"curves": "PHIE, SW", "zones": "Z1-Z3",
+schemas.fit("stats", schemas.arguments({"curves": "PHIE, SW", "zones": "L1-L3",
                                         "statistics": "mean median standard deviation"}))
-# {'curves': ['PHIE', 'SW'], 'zones': ['Z1', 'Z2', 'Z3'], 'statistics': ['mean', 'median', 'std']}
+# {'curves': ['PHIE', 'SW'], 'zones': ['L1', 'L2', 'L3'], 'statistics': ['mean', 'median', 'std']}
 schemas.fit("runs", {"where": "NET_PAY", "limit": 0})            # {'condition': 'NET_PAY'}
-schemas.fit("stats", {"curves": ["PHIE"], "where": "Z2 zones pooled"})   # {'curves': ['PHIE'], 'zones': ['Z2']}
+schemas.fit("stats", {"curves": ["PHIE"], "where": "L2 layers pooled"})   # {'curves': ['PHIE'], 'zones': ['L2']}
 ```
 
 </details>
@@ -383,7 +384,7 @@ schemas.fit("stats", {"curves": ["PHIE"], "where": "Z2 zones pooled"})   # {'cur
 call:   {"stats": {"curves": ["GR"], "foo": 1}}
 result: [E1] (ignored foo: stats takes curves, zones, statistics, where)
         GR [API] = Gamma Ray (model output of the normalization step)
-          Z1 SAND 2841.3242-2845.7439 m, GR: n 30 of 30, mean 47.6636, median 44.766, p10 38.9846, p90 55.2779, ...
+          L1 SAND 2841.3242-2845.7439 m, GR: n 30 of 30, mean 47.6636, median 44.766, p10 38.9846, p90 55.2779, ...
           ...
 ```
 
@@ -445,8 +446,8 @@ name not in `TOOLSET` raises `ToolError`; every rejected call is appended to `Le
 
 ## 6. Selecting curves, zones and samples
 
-Tools name curves as the map lists them, zones by id or lithology (`Z7`, `SAND`, `ALL`), and samples by a condition
-(`SW < 0.6 and PHIE > 0.1`, `Z2-Z4`, `NET_PAY`, an analyzer class). Every value block starts with the curve's label,
+Tools name curves as the map lists them, zones by id or lithology (`L7`, `SAND`, `ALL`), and samples by a condition
+(`SW < 0.6 and PHIE > 0.1`, `L2-L4`, `NET_PAY`, an analyzer class). Every value block starts with the curve's label,
 which says what the curve is and the cautions the record knows.
 
 <details>
@@ -488,7 +489,7 @@ interval for: ..." or "No curve named ... (did you mean ...?)"). Curves written 
 |---|---|
 | Nothing | Every zone |
 | `ALL`, `*`, `ALL ZONES`, `POOLED`, `ZONES POOLED` | Every zone |
-| `Z3` | That zone |
+| `L3` | That zone |
 | A lithology (`SILT`, `CROSSBEDDED SAND`; a final `S` is ignored) | Every zone of that lithology |
 | A prefix with `*` (`SIL*`) | Every zone whose lithology starts with it |
 | Anything else | `ToolError`: `no zone <X>; zones: ...; or a lithology: ...; or ALL` |
@@ -497,13 +498,13 @@ interval for: ..." or "No curve named ... (did you mean ...?)"). Curves written 
 
 ```text
 {"stats": {"curves": ["PHIE"], "zones": ["CROSSBEDDED SAND"], "statistics": ["mean"]}}
-  Z4 CROSSBEDDED SAND 2865.8606-2869.366 m, PHIE (uncalibrated): n 24 of 24, mean 0.1889
-  Z5 CROSSBEDDED SAND 2870.2803-2875.157 m, PHIE (uncalibrated): n 33 of 33, mean 0.2156
-  these zones pooled, PHIE (uncalibrated): n 57 of 57, mean 0.2044
+  L4 CROSSBEDDED SAND 2865.8606-2869.366 m, PHIE (uncalibrated): n 24 of 24, mean 0.1889
+  L5 CROSSBEDDED SAND 2870.2803-2875.157 m, PHIE (uncalibrated): n 33 of 33, mean 0.2156
+  these layers pooled, PHIE (uncalibrated): n 57 of 57, mean 0.2044
   ...
 
-{"stats": {"curves": ["GR"], "zones": ["Z25"]}}
--> no zone Z25; zones: Z1, Z2, Z3, ..., Z20; or a lithology: COAL, CROSSBEDDED SAND, SAND, SILT; or ALL
+{"stats": {"curves": ["GR"], "zones": ["L25"]}}
+-> no layer L25; layers: L1, L2, L3, ..., L20; or a lithology: COAL, CROSSBEDDED SAND, SAND, SILT; or ALL
 ```
 
 </details>
@@ -522,7 +523,7 @@ interval for: ..." or "No curve named ... (did you mean ...?)"). Curves written 
 | Absolute value | `abs(DRHO) > 0.05` | `abs(X)` is read as the absolute value of X |
 | Depth | `DEPTH >= 2880` | `DEPTH` is the sample depth in the reporting unit |
 | A depth window | `2877-2891`, `depth 2877 to 2891 m` | Samples between the two depths |
-| A zone or range of zones | `Z2`, `Z2-Z4` | The zones' samples |
+| A zone or range of zones | `L2`, `L2-L4` | The zones' samples |
 | A flag curve's name | `NET_PAY`, `WASHOUT` | Samples where the flag is above 0.5: the flags listed in `rules/curves.yaml` (`flags`), and the flags a verb wrote in this question (`WASHOUT`, `GAS_FLAG`, `HELD_<CURVE>`, `NET_PAY_<LABEL>`; `FormationView.is_flag`) |
 | An analyzer class | `porosity.total_porosity_quality_distribution:GOOD_POROSITY`, or `GOOD_POROSITY` when one section has it | The zone samples inside the class's runs (the analyzer store) |
 | A curve's name alone, or `X finite`, `X valid`, `X present` | `FZI` | Samples where the curve has a value |
@@ -534,7 +535,7 @@ interval for: ..." or "No curve named ... (did you mean ...?)"). Curves written 
 [E1] Intervals where EXCELLENT_POROSITY (porosity.total_porosity_quality_distribution) (11 intervals, 20.0906 m, 17.2% of the gross)
 
 {"runs": {"condition": "Z8 and VCL < 0.3", "max_thickness": 0.5, "limit": 3}}
-[E2] Intervals where Z8 and VCL < 0.3, intervals at most 0.5 m thick (3 intervals, 0.761 m, 0.7% of the gross)
+[E2] Intervals where L8 and VCL < 0.3, intervals at most 0.5 m thick (3 intervals, 0.761 m, 0.7% of the gross)
 ```
 
 **Notes**
@@ -570,7 +571,7 @@ some samples says so on that line (`engine.uncomputed_said`).
 [E5] Samples where NET_PAY > 0.5
 PHIE [v/v] = effective porosity, v/v (model output of the porosity step; uncalibrated: the core-calibrated PHIE_CC is in this interval)
   ...
-  zones pooled, PHIE (uncalibrated): n 170 of 567, mean 0.2149, median 0.2248, ...
+  layers pooled, PHIE (uncalibrated): n 170 of 567, mean 0.2149, median 0.2248, ...
 ```
 
 **Notes**
@@ -628,10 +629,10 @@ Every tool that summarises a curve takes its bases, statistics, rankings, thresh
 convention, and the model chooses and says why. Each curve is summarised on four bases, as in this `stats` result:
 
 ```text
-  Z7 SAND 2877.5955-2890.8542 m, SW: n 88 of 88, mean 0.2265, median 0.2141, ..., min 0.0954 at 2879.8816 m (Z7), max 0.5294 at 2890.8542 m (Z7)
-  zones pooled, SW: n 567 of 567, mean 0.6929, median 0.7415, ...
-  whole interval (201 samples outside any zone), SW: n 768 of 768, mean 0.7182, ...
-  outside any zone (201 samples; not a zone), SW: n 201 of 201, mean 0.7893, min 0.3423 at 2861.8982 m, max 1 at 2845.8962 m
+  L7 SAND 2877.5955-2890.8542 m, SW: n 88 of 88, mean 0.2265, median 0.2141, ..., min 0.0954 at 2879.8816 m (L7), max 0.5294 at 2890.8542 m (L7)
+  layers pooled, SW: n 567 of 567, mean 0.6929, median 0.7415, ...
+  whole interval (201 samples outside any layer), SW: n 768 of 768, mean 0.7182, ...
+  outside any layer (201 samples; not a layer), SW: n 201 of 201, mean 0.7893, min 0.3423 at 2861.8982 m, max 1 at 2845.8962 m
 ```
 
 <details>
@@ -642,10 +643,10 @@ when the data config sets `data.basis: zones`.
 
 | Kind | Label | Samples | Shown when |
 |---|---|---|---|
-| `zone` | the zone, written by the caller (`Z7 SAND 2877.5955-2890.8542 m`) | the zone's samples | always |
-| `pooled` | `zones pooled`, or `these zones pooled` for a subset | every sample of the zones asked | always |
-| `whole` | `whole interval (N samples outside any zone)` | every sample of the interval | only where a sample outside the zones has a value (`summary.differs`) |
-| outside | `outside any zone (N samples; not a zone)` | the samples between zones | after the whole interval, with `n`, `mean`, `min`, `max` (`OUTSIDE_STATISTICS`) |
+| `zone` | the zone, written by the caller (`L7 SAND 2877.5955-2890.8542 m`) | the zone's samples | always |
+| `pooled` | `layers pooled`, or `these layers pooled` for a subset | every sample of the zones asked | always |
+| `whole` | `whole interval (N samples outside any layer)` | every sample of the interval | only where a sample outside the zones has a value (`summary.differs`) |
+| outside | `outside any layer (N samples; not a layer)` | the samples between zones | after the whole interval, with `n`, `mean`, `min`, `max` (`OUTSIDE_STATISTICS`) |
 
 **Notes**
 
@@ -699,9 +700,9 @@ log-shaped; the uncalibrated PERM, which holds values at 0, is not.
 call:   {"stats": {"curves": ["PERM_CC"], "statistics": ["mean", "geo_mean", "p50"]}}
 result: [E1] PERM_CC [mD] = core-calibrated permeability, mD (model output of the permeability step); positive values
         spanning 6.3 orders of magnitude: the geometric mean is added and the percentiles are read on log10 values
-          Z1 SAND 2841.3242-2845.7439 m, PERM_CC: n 20 of 30, mean 135.9845, geo_mean 61.1339, median 94.1611
+          L1 SAND 2841.3242-2845.7439 m, PERM_CC: n 20 of 30, mean 135.9845, geo_mean 61.1339, median 94.1611
           ...
-          zones pooled, PERM_CC: n 363 of 567, mean 342.4819, geo_mean 84.1287, median 106.6387
+          layers pooled, PERM_CC: n 363 of 567, mean 342.4819, geo_mean 84.1287, median 106.6387
           ...
 ```
 
@@ -727,9 +728,9 @@ The lithology log of 30/6-5, read as classes with the labels of its code table:
 
 ```text
 [E8] LITHOLOGY_GEOLINK [_] = lithology code (class, supplied in the input); class codes (12 integer values over the well: 1 (SAND), 2 (SAND), 3 (CROSSBEDDED SAND), 5 (SILT), ...): each basis gives the share of each class (codes are labels, not quantities)
-  Z1 SAND 2841.3242-2845.7439 m, LITHOLOGY_GEOLINK: n 30 of 30, class 2 (SAND) 100.0% (30 samples, 4.4197 m)
+  L1 SAND 2841.3242-2845.7439 m, LITHOLOGY_GEOLINK: n 30 of 30, class 2 (SAND) 100.0% (30 samples, 4.4197 m)
   ...
-  whole interval (201 samples outside any zone), LITHOLOGY_GEOLINK: n 768 of 768, ..., class 7 (SHALE) 3.3% (25 samples, 3.805 m; only outside the zones), ...
+  whole interval (201 samples outside any layer), LITHOLOGY_GEOLINK: n 768 of 768, ..., class 7 (SHALE) 3.3% (25 samples, 3.805 m; only outside the layers), ...
 ```
 
 A flag gives its share set:
@@ -760,9 +761,9 @@ The lithology log's codes carry the labels of the code table the zones are read 
 **Example**
 
 ```text
-  highest zone by each statistic of VCL: mean Z3 (0.8407); median Z18 (0.8846); p10 Z17 (0.787); p90 Z18 (0.9378); min Z17 (0.7758); max Z18 (1)
-  lowest zone by each statistic of VCL: mean Z7 (0.02675); median Z7 (0); p10 Z5, Z7 (0); p90 Z7 (0.07013); min Z1, Z5, Z7 (0); max Z14 (0.2046)
-  with depth (rank correlation of each zone's VCL value with its mid-depth over 20 zones; ...): mean 0.1158 (higher downward); ...
+  highest layer by each statistic of VCL: mean L3 (0.8407); median L18 (0.8846); p10 L17 (0.787); p90 L18 (0.9378); min L17 (0.7758); max L18 (1)
+  lowest layer by each statistic of VCL: mean L7 (0.02675); median L7 (0); p10 L5, L7 (0); p90 L7 (0.07013); min L1, L5, L7 (0); max L14 (0.2046)
+  with depth (rank correlation of each layer's VCL value with its mid-depth over 20 layers; ...): mean 0.1158 (higher downward); ...
 ```
 
 </details>
@@ -780,7 +781,7 @@ The lithology log's codes carry the labels of the code table the zones are read 
 ```text
 - threshold VCL > 0.4 (your threshold)
 - read from base to top; a step counts when GR changes by at least 7.215 (the workflow's: petrophys stacking_pattern's default, ...)
-    Z5 CROSSBEDDED SAND 2870.2803-2875.157 m: by its mean EXCELLENT_POROSITY; samples EXCELLENT_POROSITY 72.7%, ...
+    L5 CROSSBEDDED SAND 2870.2803-2875.157 m: by its mean EXCELLENT_POROSITY; samples EXCELLENT_POROSITY 72.7%, ...
 ```
 
 </details>
@@ -811,9 +812,9 @@ mean, and the last line names what is held:
 
 ```text
 [E10] Each zone, every curve (its mean; a flag: the share set; class codes: each class's share):
-  Z1: GR mean 47.6636; RHOB mean 2.3883; NPHI mean 0.22; DTC mean 86.0892; RDEP mean 5.2172; RMED mean 5.2874; ...
+  L1: GR mean 47.6636; RHOB mean 2.3883; NPHI mean 0.22; DTC mean 86.0892; RDEP mean 5.2172; RMED mean 5.2874; ...
   ...
-(not shown here, to keep within the size limit: zones Z10-Z20; the full rows of zones Z1-Z20 of GR, RHOB, NPHI, ...; they are in this result: get E10 with find "Z1" ...
+(not shown here, to keep within the size limit: layers L10-L20; the full rows of layers L1-L20 of GR, RHOB, NPHI, ...; they are in this result: get E10 with find "L1" ...
 ```
 
 **Notes**
@@ -895,10 +896,10 @@ The digest of the `stats` item E1 under OPENED:
 
 ```text
 [E1] PHIE [v/v] = effective porosity, v/v (model output of the porosity step; uncalibrated: the core-calibrated PHIE_CC is in this interval)
-  zones pooled, PHIE (uncalibrated): n 567 of 567, mean 0.133, median 0.1559, ...
+  layers pooled, PHIE (uncalibrated): n 567 of 567, mean 0.133, median 0.1559, ...
 SW [v/v] = water saturation in the uninvaded zone, v/v (model output of the saturation step)
-  zones pooled, SW: n 567 of 567, mean 0.6929, median 0.7415, ...
-  (44 more lines: get E1 with find: a zone (Z1-Z20), a curve, class, parameter or depth)
+  layers pooled, SW: n 567 of 567, mean 0.6929, median 0.7415, ...
+  (44 more lines: get E1 with find: a layer (L1-L20), a curve, class, parameter or depth)
 ```
 
 **Notes**
@@ -942,9 +943,9 @@ What the interpreted interval holds, read without recomputing it.
 
 ```text
 [E1] PHIE [v/v] = effective porosity, v/v (model output of the porosity step; uncalibrated: the core-calibrated PHIE_CC is in this interval)
-  Z7 SAND 2877.5955-2890.8542 m, PHIE (uncalibrated): n 88 of 88, mean 0.2256, median 0.2317, p10 0.2073, p90 0.244, min 0.1539 at 2890.397 m (Z7), max 0.253 at 2888.8731 m (Z7)
+  L7 SAND 2877.5955-2890.8542 m, PHIE (uncalibrated): n 88 of 88, mean 0.2256, median 0.2317, p10 0.2073, p90 0.244, min 0.1539 at 2890.397 m (L7), max 0.253 at 2888.8731 m (L7)
   ...
-  zones pooled, PHIE (uncalibrated): n 567 of 567, mean 0.133, median 0.1559, p10 0, p90 0.2337, ...
+  layers pooled, PHIE (uncalibrated): n 567 of 567, mean 0.133, median 0.1559, p10 0, p90 0.2337, ...
 SW [v/v] = water saturation in the uninvaded zone, v/v (model output of the saturation step)
   ...
 ```
@@ -958,7 +959,7 @@ SW [v/v] = water saturation in the uninvaded zone, v/v (model output of the satu
 ```text
 [E4] No data in this interval for: NPHI
 RDEP [ohm.m] = Resistivity - Deep (model output of the normalization step); positive values spanning 3.6 orders of magnitude: the geometric mean is added and the percentiles are read on log10 values
-  Z4 HALITE 2154.6799-2568.446 m, RDEP: n 2716 of 2716, mean 3481.5028, median 3689.899, geo_mean 3280.8289, ...
+  L4 HALITE 2154.6799-2568.446 m, RDEP: n 2716 of 2716, mean 3481.5028, median 3689.899, geo_mean 3280.8289, ...
   ...
 ```
 
@@ -968,7 +969,7 @@ RDEP [ohm.m] = Resistivity - Deep (model output of the normalization step); posi
   (a zone's thickness times its sample share, `engine.thickness`) are the harness's.
 - A flag shows its share set ([What the values are](#what-the-values-are)); where it is not computed at some samples
   (an input has no value there), it says so instead of counting them as 0.
-- With `where` and more than one zone, a comparison-only condition adds `zones whose means meet it`: each zone read by
+- With `where` and more than one zone, a comparison-only condition adds `layers whose means meet it`: each zone read by
   its mean values (`tools.zone_mean_verdict`).
 - When every zone's full row does not fit, `tools._render` shows shorter rows (fewer statistics, no depths), then one
   row per zone with each curve's mean; the full rows stay in the item for `get` ([Result and Out](#result-and-out)).
@@ -993,12 +994,12 @@ RDEP [ohm.m] = Resistivity - Deep (model output of the normalization step); posi
 ```
 
 ```text
-[E2] VCL [v/v] = shale (clay) volume fraction, v/v (model output of the vclay step), zone by zone from the top
-  Z1 SAND 2841.3242-2845.7439 m, VCL: n 30 of 30, mean 0.2316, median 0.2417, p10 0.009937, p90 0.3701, ...
+[E2] VCL [v/v] = shale (clay) volume fraction, v/v (model output of the vclay step), layer by layer from the top
+  L1 SAND 2841.3242-2845.7439 m, VCL: n 30 of 30, mean 0.2316, median 0.2417, p10 0.009937, p90 0.3701, ...
   ...
-  highest zone by each statistic of VCL: mean Z3 (0.8407); median Z18 (0.8846); ...
-  lowest zone by each statistic of VCL: mean Z7 (0.02675); median Z7 (0); ...
-  with depth (rank correlation of each zone's VCL value with its mid-depth over 20 zones; positive: higher deeper, negative: higher upward): mean 0.1158 (higher downward); ...
+  highest layer by each statistic of VCL: mean L3 (0.8407); median L18 (0.8846); ...
+  lowest layer by each statistic of VCL: mean L7 (0.02675); median L7 (0); ...
+  with depth (rank correlation of each layer's VCL value with its mid-depth over 20 layers; positive: higher deeper, negative: higher upward): mean 0.1158 (higher downward); ...
 ```
 
 **Notes**
@@ -1030,11 +1031,11 @@ RDEP [ohm.m] = Resistivity - Deep (model output of the normalization step); posi
 ```text
 [E1] Intervals where SW < 0.6 and PHIE > 0.1 (17 intervals, 28.9183 m, 24.7% of the gross)
   thickest intervals, top to base (top-base, thickness, zones; the other intervals: get E1 with find "other intervals"), 5 of 17:
-    2842.5435-2843.4578 m, 1.0654 m, Z1
-    2861.7458-2862.3555 m, 0.761 m, Z3 and outside any zone
+    2842.5435-2843.4578 m, 1.0654 m, L1
+    2861.7458-2862.3555 m, 0.761 m, L3 and outside any layer
     ...
-    2876.6811-2890.8542 m, 14.307 m, Z6, Z7
-  by zone: Z1 1.0313 m (23.3% of the zone); ...; Z7 13.2587 m (100.0% of the zone); ...; none in Z10, Z11, Z12, Z13, Z14, Z15, Z16, Z17, Z18, Z19, Z20
+    2876.6811-2890.8542 m, 14.307 m, L6, L7
+  by layer: L1 1.0313 m (23.3% of the layer); ...; L7 13.2587 m (100.0% of the layer); ...; none in L10, L11, L12, L13, L14, L15, L16, L17, L18, L19, L20
   zones whose means meet it (on PHIE, SW; each zone by its mean values): Z4-Z5, Z7 (3 of 20 zones, 26.0% of their thickness)
 ```
 
@@ -1113,16 +1114,16 @@ The lines it writes, as `tools.values_at` builds them (placeholders in angle bra
   method: Each sample takes the first finite porosity of PHIE_CC, PHIT, PHID, PHIS, then PHIN/NPHI (PHIE is not in this order); ...
   classes (4): GOOD_POROSITY, POOR_POROSITY, EXCELLENT_POROSITY, FAIR_POROSITY; background class (a sample meeting no other class): none; ...
   ...
-  EXCELLENT_POROSITY: criterion > 0.2 (PHI, v/v); 12 runs, top to base; runs: Z1 (SAND) 2842.69580-2843.30542; ...
+  EXCELLENT_POROSITY: criterion > 0.2 (PHI, v/v); 12 runs, top to base; runs: L1 (SAND) 2842.69580-2843.30542; ...
     EXCELLENT_POROSITY in all: 19.7 m, 23.6% of the zoned thickness
   ...
-  class views (each zone's class from its mean values, and the share of its samples in each class; ...):
+  class views (each layer's class from its mean values, and the share of its samples in each class; ...):
     ...
 ```
 
 **Notes**
 
-- Computation: Petrophys's analyzers, run on each lithology zone (`record/analyzers.zone_results`); the zone-mean class
+- Computation: Petrophys's analyzers, run on each lithology layer (`record/analyzers.zone_results`); the zone-mean class
   is the analyzer run on zone means (`analyzers.zone_classes_raw`) for the families in `ZONE_MEAN_FAMILIES` (porosity,
   permeability, saturation, lithology, hydrocarbon).
 - A class with at most `FULL_RUNS` = 12 runs is listed in full; a longer one is cut to its thickest within
@@ -1211,12 +1212,12 @@ The lines it writes, as `tools.values_at` builds them (placeholders in angle bra
 ```
 
 ```text
-[E6] Formation summary: each statistic with the zones ranked high to low (n in zone order), the zones pooled and the whole interval
+[E6] Formation summary: each statistic with the layers ranked high to low (n in layer order), the layers pooled and the whole interval
   ...
-  PHIE | statistic: mean | each zone, high to low: Z7 0.2256, Z5 0.2156, Z19 0.2017, ..., Z17 0 | zones pooled: 0.133 | whole interval (201 samples outside any zone): 0.128
+  PHIE | statistic: mean | each layer, high to low: L7 0.2256, L5 0.2156, L19 0.2017, ..., L17 0 | layers pooled: 0.133 | whole interval (201 samples outside any layer): 0.128
   ...
 - Lithology by thickness: SAND 42.37 m (51% of zoned, 36% of gross); SILT 29.72 m (36% of zoned, 25% of gross); ...
-- zones with bad hole above 50% of their samples (the policy's confidence limit): Z2 (89%), Z3 (65%)
+- layers with bad hole above 50% of their samples (the policy's confidence limit): L2 (89%), L3 (65%)
 ```
 
 **Notes**
@@ -1228,7 +1229,7 @@ The lines it writes, as `tools.values_at` builds them (placeholders in angle bra
 - With `zones`, `compute._run` runs the catalog computation on the zones asked (`FormationView.of_zones`): each
   per-zone row, the pooled lines (`these zones pooled`) and the zoned thickness cover those zones, while the whole
   interval, its samples and the count outside any zone stay the formation's. `compute._result` then leaves out a row
-  whose zone cell (`Z3`) names a zone not asked. `data_record` computes every zone and only filters its rows.
+  whose zone cell (`L3`) names a zone not asked. `data_record` computes every zone and only filters its rows.
 
 </details>
 
@@ -1268,11 +1269,11 @@ Curves and conditions against each other, and the zones grouped.
 [E7] PHID against PHIN (difference PHID - PHIN)
   PHID [v/v] = density porosity, v/v (model output of the porosity step)
   PHIN [v/v] = neutron porosity corrected to the matrix, v/v (model output of the porosity step)
-  zone level (each zone's mean of PHID and of PHIN where both have values, 20 zones): rank correlation of the zone means 0.1218 over 20 zones (PHID higher where PHIN is higher)
-  by zone mean: PHID above PHIN in 1 of 20 zones (Z7); below in 19; ...
-  Z1 SAND 2841.3242-2845.7439 m: n 30 of 30, mean PHID 0.1586, mean PHIN 0.24, difference mean -0.08147, ...
+  layer level (each layer's mean of PHID and of PHIN where both have values, 20 layers): rank correlation of the layer means 0.1218 over 20 layers (PHID higher where PHIN is higher)
+  by layer mean: PHID above PHIN in 1 of 20 layers (L7); below in 19; ...
+  L1 SAND 2841.3242-2845.7439 m: n 30 of 30, mean PHID 0.1586, mean PHIN 0.24, difference mean -0.08147, ...
   ...
-  zones pooled: n 567 of 567, mean PHID 0.1603, mean PHIN 0.2564, difference mean -0.09612, ...
+  layers pooled: n 567 of 567, mean PHID 0.1603, mean PHIN 0.2564, difference mean -0.09612, ...
 ```
 
 **GeoLink 16/7-1**, 2100–2600 m (GeoLink data, NLOD 2.0). With no neutron there is no PHIN, and the call is refused with the curves that have data:
@@ -1319,9 +1320,9 @@ compare not run: 'PHIN' has no data in this interval; did you mean PHIT, PHIE, P
   PERM [mD] = permeability, mD (...) (fitted as log10)
   PHIE [v/v] = effective porosity, v/v (...)
   log10 leaves out 62 of 636 samples of PERM with a value (at or below 0)
-  zone level (...): rank correlation of the zone means 0.9876 over 18 zones (log10(PERM) higher where PHIE is higher); the line through the zone means: slope 27.5232, intercept -3.5629, R2 0.9142 (n 18 zones)
+  layer level (...): rank correlation of the layer means 0.9876 over 18 layers (log10(PERM) higher where PHIE is higher); the line through the layer means: slope 27.5232, intercept -3.5629, R2 0.9142 (n 18 layers)
   ...
-  zones pooled, log10(PERM) on PHIE: n 423 of 567, slope 22.1365, intercept -2.6319, R2 0.9021, correlation 0.9498 (...)
+  layers pooled, log10(PERM) on PHIE: n 423 of 567, slope 22.1365, intercept -2.6319, R2 0.9021, correlation 0.9498 (...)
 ```
 
 **Notes**
@@ -1353,11 +1354,11 @@ compare not run: 'PHIN' has no data in this interval; did you mean PHIT, PHIE, P
 
 ```text
 [E9] Overlap of A = NET_PAY > 0.5 and B = VCL < 0.3: each zone from the top, the thickness of each (in m) and its share of the zone
-  Z1 SAND 2841.3242-2845.7439 m: A 1.9152 (43.3%), B 2.9465 (66.7%), A and B 1.9152 (43.3%), A without B 0 (0.0%), B without A 1.0313 (23.3%)
+  L1 SAND 2841.3242-2845.7439 m: A 1.9152 (43.3%), B 2.9465 (66.7%), A and B 1.9152 (43.3%), A without B 0 (0.0%), B without A 1.0313 (23.3%)
   ...
-  zones pooled: A 25.2532 (30.3%), B 53.7769 (64.5%), A and B 25.2532 (30.3%), A without B 0 (0.0%), B without A 28.5236 (34.2%)
+  layers pooled: A 25.2532 (30.3%), B 53.7769 (64.5%), A and B 25.2532 (30.3%), A without B 0 (0.0%), B without A 28.5236 (34.2%)
   ...
-  A and B, 9 runs, top to base: Z1 (SAND) 2842.54346-2844.37231; ...
+  A and B, 9 runs, top to base: L1 (SAND) 2842.54346-2844.37231; ...
   A without B: no run
   ...
 ```
@@ -1391,7 +1392,7 @@ compare not run: 'PHIN' has no data in this interval; did you mean PHIT, PHIE, P
   ...
   zones pooled | zones: - | zoned thickness (m): 83.36 | share of zoned (%): 100 | ... | n PHIE: 567 | mean PHIE: 0.133 | ...
   ...
-- outside any zone (...): SILT 75 samples (11.42 m), ..., SHALE 25 samples (3.805 m; no zone of this rock type), ...
+- outside any layer (...): SILT 75 samples (11.42 m), ..., SHALE 25 samples (3.805 m; no layer of this rock type), ...
 ```
 
 **COSTA HW-3**, Kharaib-2, 7805–8020 ft (COSTA data, CC BY). With no lithology log, the rock types are those Petrophys's
@@ -1445,7 +1446,7 @@ limestone and dolomite:
 [E11] Zone contrast: zones with higher vs lower PERM
   higher PERM | zones: Z1, Z4, Z5, Z6, Z7, Z13, Z14, Z15, Z19 | thickness (m): 50.75 | PERM: 95.45 | VCL: 0.1326 | PHIE: 0.1829 | lithology: SAND 79%, CROSSBEDDED SAND 17%, SILT 4%
   lower PERM | zones: Z3, Z8, Z9, Z10, Z11, Z12, Z16, Z18, Z20 | thickness (m): 26.67 | PERM: 3.341 | VCL: 0.5719 | PHIE: 0.056 | lithology: SILT 81%, COAL 11%, SAND 8%
-- zones ranked by zone-mean PERM; the higher and lower halves (the middle zone of an odd count left out); ...
+- layers ranked by layer-mean PERM; the higher and lower halves (the middle layer of an odd count left out); ...
 ...
 - partly related by construction (the formula ties them; that qualifies, it does not deny, a control): PERM is computed partly from PHIE; PERM also has inputs besides PHIE
 ```
@@ -1476,8 +1477,8 @@ limestone and dolomite:
 ```
 
 ```text
-[E12] Curve order of RMED, RDEP (asked: increasing), by zone, then sample by sample
-  Z1 | lithology: SAND | depth (m): 2841.3–2845.7 | mean RMED: 5.287 | mean RDEP: 5.217 | % samples increasing: 70 | fluid (zone SW): water 0.7765 | matches expected RMED vs RDEP: no | zone-mean order: decreasing
+[E12] Curve order of RMED, RDEP (asked: increasing), by layer, then sample by sample
+  L1 | lithology: SAND | depth (m): 2841.3–2845.7 | mean RMED: 5.287 | mean RDEP: 5.217 | % samples increasing: 70 | fluid (layer SW): water 0.7765 | matches expected RMED vs RDEP: no | layer-mean order: decreasing
   ...
 - expected profile: Rmf 0.0284 and Rw 0.07195 ohm.m (interval medians at formation temperature; ...): ...
 - both directions, sample by sample: RMED > RDEP in 61.4%, RMED < RDEP in 38.6%, neither (the curves cross) in 0.0%; ...
@@ -1508,11 +1509,11 @@ limestone and dolomite:
 
 ```text
 [E13] Vertical sequence of zone-mean GR, base to top
-  Z20 | lithology: SILT | depth (m): 2955.2–2957.9 | mean GR: 61.31 | change from zone below: n/a | step:
-  Z19 | lithology: SAND | depth (m): 2951.7–2955.0 | mean GR: 40.76 | change from zone below: -20.55 | step: cleaner
+  L20 | lithology: SILT | depth (m): 2955.2–2957.9 | mean GR: 61.31 | change from layer below: n/a | step:
+  L19 | lithology: SAND | depth (m): 2951.7–2955.0 | mean GR: 40.76 | change from layer below: -20.55 | step: cleaner
   ...
 - read from base to top; a step counts when GR changes by at least 7.215 (the workflow's: ...)
-- packages: Z20→Z19 abrupt decrease upward, GR 61.31→40.76; ...; Z17→Z15 cleaning-up (coarsening-upward), GR 99.2→36.05; ...
+- packages: L20→L19 abrupt decrease upward, GR 61.31→40.76; ...; L17→L15 cleaning-up (coarsening-upward), GR 99.2→36.05; ...
 ```
 
 **Notes**
@@ -1560,7 +1561,7 @@ Data quality, from Petrophys's checks to generic screens.
 
 ```text
 [E14] Bad hole by its parts (Petrophys WashoutDetection: washout CALI - BS > 1.5 in, large hole CALI > 17.5 in, low density RHOB < 2.1 g/cc, PEF outside 0.5-7; WellboreQC: caliper rugosity, the rolling std of dCALI/dDepth above 0.5 in/m)
-  WASHOUT: 8.5% of the interval (washout: CALI - BS above the limit); 9 runs, 9.9058 m in all: 2849.0967-2850.6206 m, ...; by zone: Z2 88.9%; Z3 65.0%; written: WASHOUT
+  WASHOUT: 8.5% of the interval (washout: CALI - BS above the limit); 9 runs, 9.9058 m in all: 2849.0967-2850.6206 m, ...; by layer: L2 88.9%; L3 65.0%; written: WASHOUT
   LARGE_HOLE: none here (large hole: CALI above the large-hole limit)
   ...
   the record's BAD_HOLE (all parts together): 8.5% of the interval
@@ -1607,12 +1608,12 @@ check not run: bad_hole needs a caliper (CALI); this well has none (the record's
 ```
 
 ```text
-[E15] Spike screen: samples beyond mean +/- 2 and 3 std of each zone's own mean and std (each zone its own baseline) (...); ...
+[E15] Spike screen: samples beyond mean +/- 2 and 3 std of each layer's own mean and std (each layer its own baseline) (...); ...
 RHOB [g/cm3] = Bulk Density (measurement)
-  Z1 SAND 2841.3242-2845.7439 m, RHOB: n 30, mean 2.3883, std 0.09286; bounds at 2 std 2.2026 to 2.5741; at 3 std 2.1098 to 2.6669 g/cm3; beyond: 1 at 2 std, 0 at 3 std; ...
+  L1 SAND 2841.3242-2845.7439 m, RHOB: n 30, mean 2.3883, std 0.09286; bounds at 2 std 2.2026 to 2.5741; at 3 std 2.1098 to 2.6669 g/cm3; beyond: 1 at 2 std, 0 at 3 std; ...
   ...
-  zones pooled, RHOB: beyond: 24 samples at 2 std, 2 samples at 3 std; none beyond 2 std in 8 zones: Z2, Z6, Z8, Z9, Z10, Z11, Z13, Z20
-  whole interval (201 samples outside any zone), RHOB: the samples outside the zones have no zone baseline and are not screened
+  layers pooled, RHOB: beyond: 24 samples at 2 std, 2 samples at 3 std; none beyond 2 std in 8 layers: L2, L6, L8, L9, L10, L11, L13, L20
+  whole interval (201 samples outside any layer), RHOB: the samples outside the layers have no layer baseline and are not screened
   ...
 ```
 
@@ -1623,7 +1624,7 @@ RHOB [g/cm3] = Bulk Density (measurement)
 ```
 
 ```text
-  Z1 LIMESTONE 2100.1208-2129.2292 m, RDEP: n 192, mean 5.0845, std 7.9539; bounds at 2 std none (below 0) to 20.9923; at 3 std none (below 0) to 28.9462 ohm.m; ...
+  L1 LIMESTONE 2100.1208-2129.2292 m, RDEP: n 192, mean 5.0845, std 7.9539; bounds at 2 std none (below 0) to 20.9923; at 3 std none (below 0) to 28.9462 ohm.m; ...
   ...
 ```
 
@@ -1653,12 +1654,12 @@ RHOB [g/cm3] = Bulk Density (measurement)
 ```
 
 ```text
-[E16] Adjacent-sample changes of DTC larger than 15 us/ft: each zone, the zones pooled, the whole interval
-  Z1 | lithology: SAND | depth (m): 2841.3–2845.7 | changes beyond threshold: 0 | largest |change|: 4.14
+[E16] Adjacent-sample changes of DTC larger than 15 us/ft: each layer, the layers pooled, the whole interval
+  L1 | lithology: SAND | depth (m): 2841.3–2845.7 | changes beyond threshold: 0 | largest |change|: 4.14
   ...
 - threshold 15 us/ft (your threshold)
-- zones pooled: largest adjacent change 10.74 us/ft at 2952.3–2952.4 m; 0 changes exceed 15 us/ft
-- whole interval (201 samples outside any zone): largest adjacent change -13.75 us/ft at 2862.2–2862.4 m; 0 changes exceed 15 us/ft
+- layers pooled: largest adjacent change 10.74 us/ft at 2952.3–2952.4 m; 0 changes exceed 15 us/ft
+- whole interval (201 samples outside any layer): largest adjacent change -13.75 us/ft at 2862.2–2862.4 m; 0 changes exceed 15 us/ft
 ```
 
 **Notes**
@@ -1687,12 +1688,12 @@ RHOB [g/cm3] = Bulk Density (measurement)
 ```
 
 ```text
-[E17] Threshold exceedance VCL > 0.4: each zone (% of its samples, and its mean), the zones pooled, the whole interval
-  Z2 | lithology: SILT | depth (m): 2856.1–2858.7 | % samples: 100 | mean VCL: 0.6742 | mean beyond: yes
+[E17] Threshold exceedance VCL > 0.4: each layer (% of its samples, and its mean), the layers pooled, the whole interval
+  L2 | lithology: SILT | depth (m): 2856.1–2858.7 | % samples: 100 | mean VCL: 0.6742 | mean beyond: yes
   ...
 - threshold VCL > 0.4 (your threshold)
-- zones pooled: 30.0% of 567 samples; 13 contiguous runs; max VCL = 1
-- whole interval (201 samples outside any zone): 34.6% of 768 samples; 19 contiguous runs; max VCL = 1
+- layers pooled: 30.0% of 567 samples; 13 contiguous runs; max VCL = 1
+- whole interval (201 samples outside any layer): 34.6% of 768 samples; 19 contiguous runs; max VCL = 1
 ```
 
 **Notes**
@@ -1718,10 +1719,10 @@ RHOB [g/cm3] = Bulk Density (measurement)
 
 ```text
 [E18] Data-completeness record per lithology zone (the workflow's group record)
-  Z1 | lithology: SAND | depth (m): 2841.3–2845.7 | samples: 30 | lithology labels valid: 30/30 (100.0%); NaN 0, sentinel 0 | measured logs with a value: CALI 100%; BS 100%; ... | gaps in measured logs: none | derived curves with no value: VP_VS_RATIO (no DTS), ...
+  L1 | lithology: SAND | depth (m): 2841.3–2845.7 | samples: 30 | lithology labels valid: 30/30 (100.0%); NaN 0, sentinel 0 | measured logs with a value: CALI 100%; BS 100%; ... | gaps in measured logs: none | derived curves with no value: VP_VS_RATIO (no DTS), ...
   ...
 - primary logs not in the input: RXO, DTS; computed by the workflow, with values here: TEMP, RMF, RW
-(not shown here, to keep within the size limit: rows Z19-Z20; they are in this result: get E18 with find "Z19-Z20")
+(not shown here, to keep within the size limit: rows L19-L20; they are in this result: get E18 with find "L19-L20")
 ```
 
 **Notes**
@@ -1796,8 +1797,8 @@ Water saturation of the Brent Group recomputed with Simandoux, every other input
 
 ```text
 [E20] saturation recomputed by Petrophys with model simandoux; inputs: model simandoux (asked), m 2 (record), n 2 (record), rcl 2.906 (record); then bvw, mhi, net_pay (they read its outputs)
-  SW: mean 0.7127 -> 0.6841 (-0.02854) zones pooled; 327 samples changed
-    each zone (mean, baseline -> changed): Z1 0.7545 -> 0.7335; Z2 0.5867 -> 0.7482; ...
+  SW: mean 0.7127 -> 0.6841 (-0.02854) layers pooled; 327 samples changed
+    each layer (mean, baseline -> changed): L1 0.7545 -> 0.7335; L2 0.5867 -> 0.7482; ...
     the baseline differs from the record's SW (31.8% of samples within 1%): the record was made with settings the library step does not take; read the change as its effect (baseline -> changed), not as a new value of the record's SW
   ...
   written: SW_SIMANDOUX, SXO_SIMANDOUX, BVW_SIMANDOUX, MHI_SIMANDOUX, NET_ROCK_SIMANDOUX, NET_RES_SIMANDOUX, NET_PAY_SIMANDOUX (curves of this question: ...)
@@ -1854,23 +1855,23 @@ With the property alone (`{"calculate": {"property": "saturation"}}`), the resul
 ```
 
 ```text
-[E21] saturation: model tried at archie, simandoux, indonesia (the record's: auto); SW (mean), zones pooled and each zone; every other input is the record's
-  baseline (record's parameters): 0.7127 pooled; Z1 0.7545; ...
+[E21] saturation: model tried at archie, simandoux, indonesia (the record's: auto); SW (mean), layers pooled and each layer; every other input is the record's
+  baseline (record's parameters): 0.7127 pooled; L1 0.7545; ...
     the baseline differs from the record's SW at 524 of 768 samples (31.8% within 1%): the record was made with settings the library step does not take; read the change as its effect (baseline -> changed), not as a new value of the record's SW
-  model archie: 0.789 pooled; Z1 0.8138; ...
-  model simandoux: 0.6841 pooled; Z1 0.7335; ...
-  model indonesia: 0.6904 pooled; Z1 0.6764; ...
+  model archie: 0.789 pooled; L1 0.8138; ...
+  model simandoux: 0.6841 pooled; L1 0.7335; ...
+  model indonesia: 0.6904 pooled; L1 0.6764; ...
 ```
 
 The cementation exponent the same way:
 
 ```text
-[E41] saturation: m tried at 1.8, 2.0, 2.2 (the record's: 2.0); SW (mean), zones pooled and each zone; every other input is the record's
-  baseline (record's parameters): 0.7127 pooled; Z1 0.7545; ...
+[E41] saturation: m tried at 1.8, 2.0, 2.2 (the record's: 2.0); SW (mean), layers pooled and each layer; every other input is the record's
+  baseline (record's parameters): 0.7127 pooled; L1 0.7545; ...
     the baseline differs from the record's SW at 524 of 768 samples (31.8% within 1%): the record was made with settings the library step does not take; read the change as its effect (baseline -> changed), not as a new value of the record's SW
-  m 1.8: 0.6721 pooled; Z1 0.652; ...
+  m 1.8: 0.6721 pooled; L1 0.652; ...
   ...
-  m 2.2: 0.7449 pooled; Z1 0.8468; ...
+  m 2.2: 0.7449 pooled; L1 0.8468; ...
 ```
 
 **Notes**
@@ -1918,7 +1919,7 @@ Formation-water resistivity from the clean, porous samples of the Brent Group:
 ```
 
 ```text
-[E3] apparent matrix by Petrophys (...): RHOmaa (median, g/cc) whole interval (49 samples outside any zone) 2.6074 (n 431); zones pooled 2.5996 (n 382); Z1 2.5558 (n 17); ...; Z4 2.8388 (n 26); ...; Z8 2.5267 (n 102). Written: RHOMAA.
+[E3] apparent matrix by Petrophys (...): RHOmaa (median, g/cc) whole interval (49 samples outside any layer) 2.6074 (n 431); layers pooled 2.5996 (n 382); L1 2.5558 (n 17); ...; L4 2.8388 (n 26); ...; L8 2.5267 (n 102). Written: RHOMAA.
   no PEF here: Umaa (the RHOmaa-Umaa lithology plot) needs it
   ...
 ```
@@ -1968,7 +1969,7 @@ Every verb also takes `search` and `run`, which reach every public Petrophys fun
 
 ```text
 [E23] Petrophys petrophys.interpretation.clay_volume.thomas_stieber.thomas_stieber: Decompose total porosity and shale volume into laminar, dispersed and structural shale. Inputs: phit PHIT (asked); vsh VCL (asked); phi_sand 0.25 (asked); phi_shale 0.1 (asked)
-  v_laminar: written as TS_V_LAMINAR; mean 0.2346 zones pooled; Z1 0.1959; ...
+  v_laminar: written as TS_V_LAMINAR; mean 0.2346 layers pooled; L1 0.1959; ...
   ...
   curves of this question: TS_V_LAMINAR, TS_V_DISPERSE, TS_V_STRUCTUR, TS_SAND_POROS, TS_NET_TO_GRO, TS_REGIME (every lookup reads them)
 ```
@@ -2012,7 +2013,7 @@ Classes of the rock, its fluids and its flow.
 ```text
 [E24] flow units by Petrophys calculate_flow_units (FZI from PERM and PHIE, k-means on log FZI): 3 units over 423 samples, k 3 asked
   ...
-  unit 3: mean FZI 2.3678 (geometric), 281 samples; share of each zone's samples: Z7 97.7%; Z19 95.7%; Z5 93.5%; ... (6 other zones lower)
+  unit 3: mean FZI 2.3678 (geometric), 281 samples; share of each layer's samples: L7 97.7%; L19 95.7%; L5 93.5%; ... (6 other layers lower)
   FZI boundaries between units: 0.41, 1.5386
   written: FLOW_UNIT (classes 1-3; a class curve of this question)
 ```
@@ -2047,10 +2048,10 @@ classify not run: needs NPHI; it has no data here
 ```
 
 ```text
-[E25] Classes both ways: each zone's class from its mean values and the share of its samples in each class; then the zones pooled and the whole interval
-  Z1 | lithology: SAND | depth (m): 2841.3–2845.7 | total_porosity_quality_distribution (zone mean): GOOD_POROSITY | ... | porosity_quality_assessment_characteristics (zone mean): GOOD_RESERVOIR | ...
+[E25] Classes both ways: each layer's class from its mean values and the share of its samples in each class; then the layers pooled and the whole interval
+  L1 | lithology: SAND | depth (m): 2841.3–2845.7 | total_porosity_quality_distribution (layer mean): GOOD_POROSITY | ... | porosity_quality_assessment_characteristics (layer mean): GOOD_RESERVOIR | ...
   ...
-- classes grade one property; net rock (the workflow's: its NET_ROCK flag, else the policy's VCL cutoff 0.3): Z2, Z3, Z6, Z8, Z10, Z11, Z12, Z17, Z18, Z20 fail the net-rock cutoff: a high class there is limited by clay (a limit on the class, not a verdict on the rock)
+- classes grade one property; net rock (the workflow's: its NET_ROCK flag, else the policy's VCL cutoff 0.3): L2, L3, L6, L8, L10, L11, L12, L17, L18, L20 fail the net-rock cutoff: a high class there is limited by clay (a limit on the class, not a verdict on the rock)
 ...
 ```
 
@@ -2080,8 +2081,8 @@ classify not run: needs NPHI; it has no data here
 [E26] The workflow's flow roles by permeability (PERM_CC): 'strongest', flow capacity, possible baffles
   Z1 | thickness (m): 4.42 | mean PERM_CC (mD): 136 | k*h (mD*m): 601 | role (the workflow's): flow interval (water-bearing)
   ...
-- roles as the workflow assigns them (Petrophys flow_roles on each zone's mean PERM_CC, with the policy's thresholds: good 10 mD, poor 1 mD, baffle 2 decades below the 'strongest' zone, seal fraction 0.5); ...
-- the workflow's 'strongest' role: Z19 SAND 2951.7–2955.0 m, PERM_CC 1628 mD, VCL 0.1928, SW 1; water-bearing
+- roles as the workflow assigns them (Petrophys flow_roles on each layer's mean PERM_CC, with the policy's thresholds: good 10 mD, poor 1 mD, baffle 2 decades below the 'strongest' layer, seal fraction 0.5); ...
+- the workflow's 'strongest' role: L19 SAND 2951.7–2955.0 m, PERM_CC 1628 mD, VCL 0.1928, SW 1; water-bearing
 ...
 ```
 
@@ -2121,7 +2122,7 @@ Net rock, reservoir and pay.
 
 ```text
 [E27] pay by Petrophys summarize_pay, cutoffs VCL < 0.3 (record), PHIE > 0.08 (library standard), SW < 0.5 (asked): flags recomputed from VCL, PHIE and SW with this one cutoff set and no exclusions (the record's NET_PAY leaves bad hole and non-reservoir lithology out; pay_summary gives the record's own flags); thicknesses in m, averages over the pay
-  zones pooled: gross 86.7162, net rock 55.6261, net reservoir 54.2546, net pay 21.4883 (141 of 567 samples); net-to-gross reservoir 0.6257, pay 0.2478, pay PHIE 0.2243, pay SW 0.2474; HCPT 3.6274 m
+  layers pooled: gross 86.7162, net rock 55.6261, net reservoir 54.2546, net pay 21.4883 (141 of 567 samples); net-to-gross reservoir 0.6257, pay 0.2478, pay PHIE 0.2243, pay SW 0.2474; HCPT 3.6274 m
   ...
   written: NET_RES_SW0_5, NET_PAY_SW0_5 (flags of this question: runs, stats and conditions read them)
 ```
@@ -2194,7 +2195,7 @@ its own core.
 
 ```text
 [E37] PHIE against core PHIC (Petrophys calibrate_porosity: R2 of the core-log correlation, bias = mean(log - core), RMSE, and the fitted line log = slope * core + intercept; a slope near 1 with a small bias is a calibrated log). core_vs_log gives the values side by side.
-  zones pooled: n 199 plugs, R2 0.6239, bias -0.04662 (log - core), RMSE 0.06751; line: log = 0.9872 * core + -0.04439
+  layers pooled: n 199 plugs, R2 0.6239, bias -0.04662 (log - core), RMSE 0.06751; line: log = 0.9872 * core + -0.04439
   ...
 ```
 
@@ -2241,21 +2242,21 @@ its own core.
 ```
 
 ```text
-[E30] Core vs log comparison: each zone with core samples, the zones pooled and the whole interval
-  PHIC | where: Z1 | curve: PHIC | n: 7 | mean: 0.1417 | median: 0.142 | geo_mean: - | p10: 0.1098 | p90: 0.1804 | min: 0.093 | max: 0.193
-  PHIC | where: Z1 | curve: PHIE at core depths | n: 7 | mean: 0.146 | median: 0.1532 | geo_mean: - | p10: 0.1052 | p90: 0.1789 | min: 0.1021 | max: 0.1833
+[E30] Core vs log comparison: each layer with core samples, the layers pooled and the whole interval
+  PHIC | where: L1 | curve: PHIC | n: 7 | mean: 0.1417 | median: 0.142 | geo_mean: - | p10: 0.1098 | p90: 0.1804 | min: 0.093 | max: 0.193
+  PHIC | where: L1 | curve: PHIE at core depths | n: 7 | mean: 0.146 | median: 0.1532 | geo_mean: - | p10: 0.1052 | p90: 0.1789 | min: 0.1021 | max: 0.1833
   ...
 - KH_CORE: core statistics and the logs at the core depths; positive values spanning 5.5 orders of magnitude: the geometric mean is added and the percentiles are read on log10 values
 - PHIE_CC/PERM_CC available (same-well core calibration)
-(not shown here, to keep within the size limit: rows PHIC to SWC (84); they are in this result: get E30 with find "Z1" (a zone at a time: Z1, Z5-Z16, Z18))
+(not shown here, to keep within the size limit: rows PHIC to SWC (84); they are in this result: get E30 with find "L1" (a layer at a time: L1, L5-L16, L18))
 ```
 
 **COSTA HW-3**, Kharaib-2, 7805–8020 ft (COSTA data, CC BY). The LAS has no plugs but supplies core-corrected curves, and they are the reference:
 
 ```text
-[E5] Core vs log comparison: each zone with core samples, the zones pooled and the whole interval
+[E5] Core vs log comparison: each layer with core samples, the layers pooled and the whole interval
 - PHIC: no core plug samples in the interval; PHIE_CC, the core-corrected curve the LAS supplies, is the core reference
-- PHIE against PHIE_CC by zone, then the zones pooled and the whole interval (PHIE_CC mean vs PHIE mean): Z1 SANDSTONE n=8 0.03 vs 0.2091, difference mean 0.1791 sd 0.02725, beyond 0.03 in 100%; ...; zones pooled n=306 0.242 vs 0.1756, difference mean -0.06638 sd 0.1191, beyond 0.03 in 91%; whole interval (49 samples outside any zone) n=351 0.2443 vs 0.1677, difference mean -0.0766 sd 0.1227, beyond 0.03 in 92%
+- PHIE against PHIE_CC by layer, then the layers pooled and the whole interval (PHIE_CC mean vs PHIE mean): L1 SANDSTONE n=8 0.03 vs 0.2091, difference mean 0.1791 sd 0.02725, beyond 0.03 in 100%; ...; layers pooled n=306 0.242 vs 0.1756, difference mean -0.06638 sd 0.1191, beyond 0.03 in 91%; whole interval (49 samples outside any layer) n=351 0.2443 vs 0.1677, difference mean -0.0766 sd 0.1227, beyond 0.03 in 92%
 ...
 ```
 
@@ -2286,23 +2287,23 @@ and `calc` and `guide` do not count toward the 6 actions of a step.
 | Name | Type | Default | Meaning | Defined in |
 |---|---|---|---|---|
 | `get` | string | required | An item id, `E<digits>` | `Ledger.get` |
-| `find` | string | none | Terms separated by commas, semicolons or vertical bars: zones (`Z3`, `Z3-Z5`) and words | `ledger._terms` |
+| `find` | string | none | Terms separated by commas, semicolons or vertical bars: zones (`L3`, `L3-L5`) and words | `ledger._terms` |
 | `GET_CHARS` | int | 6000 | A get is cut here (at least the result cap), with how to narrow it | `ledger.py` |
 | `MISS_NAMES` | int | 15 | Names a get that matched nothing lists | `ledger.py` |
 
 **Example**
 
 ```json
-{"get": "E1", "find": "Z7"}
+{"get": "E1", "find": "L7"}
 ```
 
 ```text
-[E1] stats PHIE, SW (find: Z7)
+[E1] stats PHIE, SW (find: L7)
 PHIE [v/v] = effective porosity, v/v (model output of the porosity step; uncalibrated: the core-calibrated PHIE_CC is in this interval)
-  Z7 SAND 2877.5955-2890.8542 m, PHIE (uncalibrated): n 88 of 88, mean 0.2256, median 0.2317, ...
+  L7 SAND 2877.5955-2890.8542 m, PHIE (uncalibrated): n 88 of 88, mean 0.2256, median 0.2317, ...
 SW [v/v] = water saturation in the uninvaded zone, v/v (model output of the saturation step)
-  Z7 SAND 2877.5955-2890.8542 m, SW: n 88 of 88, mean 0.2265, median 0.2141, ...
-  zones pooled, SW: n 567 of 567, mean 0.6929, ...
+  L7 SAND 2877.5955-2890.8542 m, SW: n 88 of 88, mean 0.2265, median 0.2141, ...
+  layers pooled, SW: n 567 of 567, mean 0.6929, ...
   ...
 ```
 
@@ -2312,7 +2313,7 @@ SW [v/v] = water saturation in the uninvaded zone, v/v (model output of the satu
   match. A block's head (a curve's label) comes first for context; a word naming a head selects its whole block.
 - A word that names nothing in the item whole matches whole parts of names between underscores (`MOVEABLE` finds
   `HIGH_MOVEABLE_HC`).
-- A section's class line asked by zone keeps only that zone's runs, or says `none in Z3`; a cut list says its runs
+- A section's class line asked by zone keeps only that zone's runs, or says `none in L3`; a cut list says its runs
   there are not listed, with the condition that lists every run.
 - A miss returns `nothing in E<n> matches ... (read as ...)` and the item's names.
 

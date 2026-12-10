@@ -55,10 +55,10 @@ The stages do not change from well to well; what `build` finds does, and the map
 | Well and interval | The case | What `build` gives |
 |---|---|---|
 | GeoLink 30/6-5, Brent Group | A lithology log, core, a tops file | 20 zones from `LITHOLOGY_GEOLINK` (sand, silt, coal, cross-bedded sand); 768 samples |
-| Taranaki cheal-1, Moki Formation | No lithology log | 37 lithology zones from Petrophys's mineral solver (shale and sandstone); 3,359 samples |
+| Taranaki cheal-1, Moki Formation | No lithology log | 37 lithology layers from Petrophys's mineral solver (shale and sandstone); 3,359 samples |
 | GeoLink 16/7-1, 2133.5–2568.45 m, by depth | No neutron and no PEF log; evaporites | 2 zones from the lithology log, anhydrite and halite; the map names the missing logs (below) |
 | COSTA HW-3, Kharaib-2 | A carbonate logged in feet; one tops table for many wells | The HW-3 row of the table: 7805–8020 ft, 431 samples, reported in feet |
-| Teapot 17-WX-21, no interval given | An old well in feet; a whole-log question | The whole log, 0–5649.5 ft: 11,300 samples; 102 lithology zones from Petrophys's mineral solver, the first (0–500 ft) and the last (5641–5649.5 ft) labelled NO_LITHOLOGY_DATA |
+| Teapot 17-WX-21, no interval given | An old well in feet; a whole-log question | The whole log, 0–5649.5 ft: 11,300 samples; 102 lithology layers from Petrophys's mineral solver, the first (0–500 ft) and the last (5641–5649.5 ft) labelled NO_LITHOLOGY_DATA |
 | Taranaki tuhua-7, Manganui | A name its tops file lists twice | Stopped before any model call (below) |
 
 Data: GeoLink, NLOD 2.0. Taranaki Basin Curated Well Logs Dataset (New Zealand Petroleum & Minerals),
@@ -172,7 +172,7 @@ convention: the model chooses and says why.
 
 `petroharness.record`:
 
-- `sections.py` runs Petrophys's analyzers on each lithology zone and keeps their classes as depth runs; `store.py`
+- `sections.py` runs Petrophys's analyzers on each lithology layer and keeps their classes as depth runs; `store.py`
   holds every section plus the curves the analyzers derive (the workflow store).
 - `catalog.py` is the evidence catalog: deterministic queries over the view (zone statistics, lithology tables,
   class runs, flags, relations). Each is a Petrophys call or a listed generic data operation
@@ -344,7 +344,7 @@ another stretch computes nothing new.
   a view of its own (`FormationView.stretch`), several as one row each. `focus` (a benchmark's data config): only the
   focus's zones.
 - **The frame** is the set of zones the answer is reported by: your zones when you give them (`--zones`, in place of
-  the lithology zones, which stay available as `L1..`), else the lithology zones (lithology-log runs, else runs of
+  the lithology layers, which stay available as `L1..`), else the lithology layers (lithology-log runs, else runs of
   Petrophys's solved lithology, else shale-volume bands). Every summary reports each zone of the frame, the zones
   pooled, and the whole selection.
 - **The scope** is the stretches a question is about, read from its words by the READ call (units, your zones, depth
@@ -365,10 +365,10 @@ code applies it.
 Two optional keys of the data config set how a dataset's own reports are made. Both are empty by default, and then
 every prompt is the general one.
 
-- `data.basis: zones` gives the tools' statistics on the lithology zones only (each zone and the zones pooled; the
+- `data.basis: zones` gives the tools' statistics on the lithology layers only (each zone and the zones pooled; the
   whole interval is left out of the tool output, and stays in the record).
 - `data.conventions` is a list of sentences, each a reporting convention of the data ("Flow units are reported per
-  lithology zone ..."). They are shown in the head of every step prompt and to the writer, as the data's
+  lithology layer ..."). They are shown in the head of every step prompt and to the writer, as the data's
   conventions, to be followed in the answer without being named.
 
 They live in the data config, never in the package: a company's reporting standard, or a benchmark's, belongs to its

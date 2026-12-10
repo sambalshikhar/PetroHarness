@@ -115,10 +115,10 @@ the one door for actions: each kind returns the text NEW shows and the item it s
 ledger (`E1` to `E10` opened):
 
 ```text
-("tool", "stats", {"curves": ["RDEP"], "zones": ["Z7"]}) -> ("[E11] RDEP [ohm.m] = Resistivity - Deep ...", <Item E11>)
+("tool", "stats", {"curves": ["RDEP"], "zones": ["L7"]}) -> ("[E11] RDEP [ohm.m] = Resistivity - Deep ...", <Item E11>)
 ("get", "E1", "")            -> ("[E1] (opened before: stats PHIT, PHIE, ...) ...", <Item E1>)
-("get", "E1", "Z7")          -> ("[E1] stats PHIT, PHIE, ... (find: Z7)\n...", None)
-("find", "Z7")               -> ("Z7 is in E1, E2, ..., E11\n\n...", None)
+("get", "E1", "L7")          -> ("[E1] stats PHIT, PHIE, ... (find: L7)\n...", None)
+("find", "L7")               -> ("L7 is in E1, E2, ..., E11\n\n...", None)
 ("calc", "0.2186 - 0.1254")  -> ("[E12] calc 0.2186 - 0.1254 = 0.0932\n  inputs: ...", <Item E12>)
 ("guide", "porosity")        -> ("GUIDE porosity (when: Questions on how porous ...)\nConsider:\n  - ...", None)
 ```
@@ -188,7 +188,7 @@ items. The ledger of the first Brent question, as `Ledger.listing()` writes it:
   E7 unit_roles
   E8 stats PHIE_CC, SW, PERM_CC, RQI (where NET_PAY)
   E9 stats PHIE_CC, SW, PERM, PERM_CC, VCL
-  E10 stats PHIE_CC, SW, PERM_CC, PERM, VCL (zones Z1, Z4, Z5, Z7, Z9, Z13, Z19)
+  E10 stats PHIE_CC, SW, PERM_CC, PERM, VCL (zones L1, L4, L5, L7, L9, L13, L19)
 ```
 
 <details>
@@ -206,11 +206,11 @@ One opened result: the call that opened it and every line of its output, with th
 | `text` | `str` | required | the text shown, within the tool size limit; a cut text ends with the `get` that fetches the rest |
 | `numbers` | `list` | `[]` | every number the result wrote |
 | `lines` | property |  | the lines of `rows` |
-| `call_text()` | method |  | the call in one line of at most 90 characters (`stats PHIE, SW (zones Z1, Z2)`) |
+| `call_text()` | method |  | the call in one line of at most 90 characters (`stats PHIE, SW (zones L1, L2)`) |
 
 Defined in `ledger.Item`.
 
-A `calc` item on the Brent ledger (`0.2265` is Z7's mean SW in `E1`; `100` is a constant, also shown in `E2`):
+A `calc` item on the Brent ledger (`0.2265` is L7's mean SW in `E1`; `100` is a constant, also shown in `E2`):
 
 ```python
 {'id': 'E13', 'tool': 'calc', 'args': {'expression': '100 - 0.2265 * 100'}, 'key': 'calc{"expression": "100-0.2265*100"}',
@@ -268,8 +268,8 @@ Results are read back in five ways: two code uses to build the prompt, three the
 |---|---|---|---|
 | `show` | (code, for NEW) | the item whole | the tool's text, 9,000 characters |
 | `digest` | (code, for OPENED and ALL RESULTS) | the lines that say what the item adds up to | 700 characters, 1,600 for a section |
-| `get` | `{"get": "E1", "find": "SW, Z7"}` | the lines of one item that match, or the item whole | 9,000 characters |
-| `find` | `{"find": "Z19"}` | `get` over every item | 6,000 characters |
+| `get` | `{"get": "E1", "find": "SW, L7"}` | the lines of one item that match, or the item whole | 9,000 characters |
+| `find` | `{"find": "L19"}` | `get` over every item | 6,000 characters |
 | `calc` | `{"calc": "0.2186 - 0.1254"}` | arithmetic on shown numbers, as an item of its own | inputs must be shown by an item, the map or the question |
 
 `E1`, the Brent first look, is 8,113 characters; its digest in OPENED keeps each curve's label and pooled line while
@@ -278,19 +278,19 @@ they fit:
 ```text
 [E1] Each zone, every curve (its mean; a flag: the share set; class codes: each class's share):
 PHIT [v/v] = total porosity, v/v (model output of the porosity step)
-  zones pooled, PHIT: n 567 of 567, mean 0.1988
+  layers pooled, PHIT: n 567 of 567, mean 0.1988
 ...
-  (311 more lines: get E1 with find: a zone (Z1-Z20), a curve, class, parameter or depth)
+  (311 more lines: get E1 with find: a layer (L1-L20), a curve, class, parameter or depth)
 ```
 
-A `get` brings back exact lines: SW in Z7, the Brent Group's clean sand.
+A `get` brings back exact lines: SW in L7, the Brent Group's clean sand.
 
 ```text
-[E1] stats PHIT, PHIE, PHIE_CC, PHID, PHIN, PHIS, PHI_SEC, VCL, SW, PERM, PERM_CC (find: SW, Z7)
+[E1] stats PHIT, PHIE, PHIE_CC, PHID, PHIN, PHIS, PHI_SEC, VCL, SW, PERM, PERM_CC (find: SW, L7)
 Each zone, every curve (its mean; a flag: the share set; class codes: each class's share):
-  Z7: PHIT mean 0.2318; ... SW mean 0.2265; PERM mean 190.2694; PERM_CC mean 415.9992
+  L7: PHIT mean 0.2318; ... SW mean 0.2265; PERM mean 190.2694; PERM_CC mean 415.9992
 SW [v/v] = water saturation in the uninvaded zone, v/v (model output of the saturation step)
-  Z7 SAND 2877.5955-2890.8542 m, SW: n 88 of 88, mean 0.2265, median 0.2141, ...
+  L7 SAND 2877.5955-2890.8542 m, SW: n 88 of 88, mean 0.2265, median 0.2141, ...
   ...
 ```
 
@@ -325,7 +325,7 @@ OPENED and ALL RESULTS show of an older result.
 | `DIGEST_CHARS` | `int` | `700` | an item at or below this size is its own digest | `ledger.DIGEST_CHARS` |
 | `SECTION_DIGEST_CHARS` | `int` | `1600` | the same for a `section` item, so its classes and runs survive | `ledger.SECTION_DIGEST_CHARS` |
 | `_P0` | regex | | a curve's label line (`NAME [unit] =`, `NAME against`, `NAME =`) | `ledger._P0` |
-| `_P1` | regex | | what the item adds up to (`classes (`, `whole interval`, `zones pooled`, `by zone mean:`, `highest zone by`, ...) | `ledger._P1` |
+| `_P1` | regex | | what the item adds up to (`classes (`, `whole interval`, `layers pooled`, `by layer mean:`, `highest layer by`, ...) | `ledger._P1` |
 | `_P2` | regex | | how it was made (`Samples where`, `method:`, `basis:`, `equation:`, `inputs:`, `curves:`) | `ledger._P2` |
 
 On Brent, the digest of the section `E3` (6,300 characters) keeps its method, class lines and pooled class view.
@@ -342,7 +342,7 @@ On Brent, the digest of the section `E3` (6,300 characters) keeps its method, cl
 <details>
 <summary><code>Ledger.get</code></summary>
 
-The lines of one item that match a find, or the whole item with no find: the model's `{"get": "E5", "find": "Z3"}`.
+The lines of one item that match a find, or the whole item with no find: the model's `{"get": "E5", "find": "L3"}`.
 
 | Name | Type | Default | Meaning | Defined in |
 |---|---|---|---|---|
@@ -351,22 +351,22 @@ The lines of one item that match a find, or the whole item with no find: the mod
 | `GET_CHARS` | `int` | `6000` | the floor of the cap; the cap is `max(GET_CHARS, engine.max_chars())`, so 9,000 | `ledger.GET_CHARS` |
 | `MISS_NAMES` | `int` | `15` | names listed when nothing matches | `ledger.MISS_NAMES` |
 
-- Matching is `ledger.get_lines`, with `parts=True` for the model's calls. Zone terms (`Z3`, `z03`, `Z3-Z5`,
-  `Z3 to Z5`) are alternatives; word terms are alternatives; a line must match a zone term and a word term when both
+- Matching is `ledger.get_lines`, with `parts=True` for the model's calls. Zone terms (`L3`, `z03`, `L3-L5`,
+  `L3 to L5`) are alternatives; word terms are alternatives; a line must match a zone term and a word term when both
   kinds are given.
 - An item is read in blocks: a line that is not indented and the indented lines after it. A word that names a
   block's head selects the whole block, and the head is always shown above the lines it selects.
 - A word matches a name as a whole word. With `parts`, a word that names nothing in the item whole also matches whole
   parts of names between underscores (`MOVEABLE` finds `HIGH_MOVEABLE_HC`); a word that does name something whole
   (`LOW_SW`) stays that name and does not find `VERY_LOW_SW`.
-- A section's class line asked by zone keeps only its runs in those zones (`ledger._class_runs`). It says `none in Z3`
+- A section's class line asked by zone keeps only its runs in those zones (`ledger._class_runs`). It says `none in L3`
   only when the run list is whole and every run's zone is known. A cut list, or runs whose zone cannot be read, says
   the runs are `not listed here`, with the condition that lists every run, so a cut list is never read as an absence.
-  On Brent, `get E3` with find `Z19`:
+  On Brent, `get E3` with find `L19`:
 
   ```text
-  WATER_BEARING: ... runs: Z19 (SAND) 2951.66162-2955.01440 (3.5051 m) (the list is cut: more may be in Z19; every run: runs hydrocarbon.integrated_hydrocarbon_potential:WATER_BEARING)
-  NON_RESERVOIR: ... runs: not listed here for Z19 (the list is cut; every run: runs hydrocarbon.integrated_hydrocarbon_potential:NON_RESERVOIR)
+  WATER_BEARING: ... runs: L19 (SAND) 2951.66162-2955.01440 (3.5051 m) (the list is cut: more may be in L19; every run: runs hydrocarbon.integrated_hydrocarbon_potential:WATER_BEARING)
+  NON_RESERVOIR: ... runs: not listed here for L19 (the list is cut; every run: runs hydrocarbon.integrated_hydrocarbon_potential:NON_RESERVOIR)
   ```
 
 - A miss says how the find was read and the names the item holds:
@@ -383,19 +383,19 @@ The lines of one item that match a find, or the whole item with no find: the mod
 <details>
 <summary><code>Ledger.find</code></summary>
 
-`get` over every item: the model's `{"find": "Z3"}`.
+`get` over every item: the model's `{"find": "L3"}`.
 
 - `find` (`str`, required): as for `get` (`ledger.Ledger.find`)
 - `FIND_CHARS` (`int`, default `6000`): items are shown while the total stays within this (`ledger.FIND_CHARS`)
 
-On the Brent ledger, `find` `Z19` names every item that holds the zone, shows those that fit, and names the rest:
+On the Brent ledger, `find` `L19` names every item that holds the zone, shows those that fit, and names the rest:
 
 ```text
-Z19 is in E1, E2, E3, E4, E5, E6, E7, E8, E9, E10
+L19 is in E1, E2, E3, E4, E5, E6, E7, E8, E9, E10
 
-[E1] stats PHIT, PHIE, ... (find: Z19)
+[E1] stats PHIT, PHIE, ... (find: L19)
 ...
-[E7] unit_roles (find: Z19)
+[E7] unit_roles (find: L19)
 ...
 (not shown here: E4, E5, E6, E8, E9, E10; get one of them)
 ```
@@ -414,7 +414,7 @@ Arithmetic on shown numbers, kept as an item of its own so a computed number can
 - `shown` (`str`, default `""`): other text whose numbers count as shown: `Session.run` passes the map and the question (`ledger.Ledger.calc`)
 - `_FUNCS` (`dict`, default the nine functions): the functions `evaluate` accepts (`ledger._FUNCS`)
 
-On Brent (Z7's mean PHIE_CC against the pooled mean; then Z7's hydrocarbon saturation in percent):
+On Brent (L7's mean PHIE_CC against the pooled mean; then L7's hydrocarbon saturation in percent):
 
 ```text
 [E12] calc 0.2186 - 0.1254 = 0.0932
@@ -446,7 +446,7 @@ On Brent (Z7's mean PHIE_CC against the pooled mean; then Z7's hydrocarbon satur
 | `zone_of(depth)` | the zone holding a depth (`engine.zone_at`), or `between zones` | `ledger.Ledger.zone_of` |
 | `listing()` | one line per item: `  E1 stats PHIE, SW` ([section 4](#4-the-ledger) shows the Brent listing) | `ledger.Ledger.listing` |
 | `shown_values(item)` | every number an item shows: its written numbers and those in its text (names with digits and `Zn` excluded) | `ledger.shown_values` |
-| `zones_in(text)` | the zones a text names, ranges expanded (`Z2-Z4`) | `ledger.zones_in` |
+| `zones_in(text)` | the zones a text names, ranges expanded (`L2-L4`) | `ledger.zones_in` |
 
 </details>
 
@@ -464,9 +464,9 @@ under a new id:
 
 ```text
 [E1] (opened before the settings change before question 2 (m the default -> 1.8): these values rest on the earlier settings; stats PHIT, ...) ...
-  Z1: ... SW mean 0.7765; ...
+  L1: ... SW mean 0.7765; ...
 [E16] Each zone, every curve ...
-  Z1: ... SW mean 0.6757; ...
+  L1: ... SW mean 0.6757; ...
 ```
 
 A change can also cut the zones anew: a zone rule, the lithology domain of a well without a lithology log, zones
@@ -476,8 +476,8 @@ carbonate domain was set), and an earlier item says whose zones its ids are:
 
 ```text
 The zones were cut anew: 4 before, 3 now. A zone id in a result or an answer from before names the zone as it was then, and the same id may name another stretch now:
-  then Z3 SANDSTONE 4050-4059.5 ft: now Z2 LIMESTONE over 4050-4051 ft; the rest outside any zone
-  then Z4 SHALE 4060-4068 ft: now Z3 NO_LITHOLOGY_DATA (the same depths)
+  then L3 SANDSTONE 4050-4059.5 ft: now L2 LIMESTONE over 4050-4051 ft; the rest outside any layer
+  then L4 SHALE 4060-4068 ft: now L3 NO_LITHOLOGY_DATA (the same depths)
 [E1] (opened before the settings change before question 3 (lithology_domain the default -> carbonate; ...): these values rest on the earlier settings, and its zone ids name the zones as cut then; stats PERM, PHIE, ...) ...
 ```
 
@@ -510,7 +510,7 @@ The zones were cut anew: 4 before, 3 now. A zone id in a result or an answer fro
 
 - Ids continue after the change; the same call asked again is computed on the new well because `_keys` is empty.
 - The marks appear in `show`, in the digest (`[E1] (before the settings change before question 2 (m the default ->
-  1.8)) ...`) and in a `get` header (`[E1] stats ... (find: SW, Z7) (opened before the settings change before question
+  1.8)) ...`) and in a `get` header (`[E1] stats ... (find: SW, L7) (opened before the settings change before question
   2 (m the default -> 1.8): these values rest on the earlier settings)`). For an item in `then` they add `, and its
   zone ids name the zones as cut then` (in the digest: `; its zone ids: the zones as cut then`).
 
@@ -803,7 +803,7 @@ What `first_look` returns to start step 1:
 - A direct question's look steps do not take this rule: they end on `{"done": true}`, on a step that asks for no lookup,
   or after `DIRECT_STEPS` (2) steps. In the public mini set on 30/6-5 Brent (`tests/gate/mini/brent`), the third
   question, "What water resistivity did the saturation use?", was read as direct (`"depth": "direct"`): after the
-  first look (`E29`), its one look step asked for no lookup and said done.
+  first look (`E23`), its one look step asked for no lookup and said done.
 
 </details>
 
@@ -1015,9 +1015,9 @@ How each call's user message is assembled; the system message is `prompts.brief(
 | `step_k_fix`, `settle_fix` | unreadable JSON | one user message: C2 `fix` with the parse error and the reply; no system message | `replies.parse` |
 | `settle` | once | `QUESTION:`, absent note, earlier questions, `THE MAP`, `YOUR POINTS:`, `YOUR ANSWER:`, `ALL RESULTS:`, `BOOKKEEPING (...)` lists, C5 `settle`, C10 `settle_weaknesses`, `- ` and C9 `aspects_rule` | `settle.settle` |
 
-- The first look's header reads `FIRST LOOK (each zone's key curves for the topics you chose: <topics>; opened for
-  you):`, or `FIRST LOOK (each zone's key curves, opened for you):` with no topics ("each layer's" where the units are
-  lithology layers: `layer_words`).
+- The first look's header reads `FIRST LOOK (each layer's key curves for the topics you chose: <topics>; opened for
+  you):`, or `FIRST LOOK (each layer's key curves, opened for you):` with no topics ("each zone's" where the units are
+  your zones or the formation as one zone).
 - OPENED (`Session.opened`) is the listing of every item, then digests newest first, skipping the ids NEW shows
   whole, and stopping at the first digest that does not fit in `OPENED_CHARS`. Before anything is opened it reads
   `(nothing yet)`.
@@ -1049,7 +1049,7 @@ One tool line of `{TOOLS}`, cut here after its first sentence:
 
 ```text
   DESCRIBE: what the record holds
-  {"stats": {"curves": ..., "zones": ..., "statistics": ..., "where": ...}}   Statistics of one or more curves over each zone and the zones pooled, ...
+  {"stats": {"curves": ..., "zones": ..., "statistics": ..., "where": ...}}   Statistics of one or more curves over each layer and the layers pooled, ...
 ```
 
 </details>
@@ -1077,8 +1077,8 @@ Well: its log runs 176.61-3556.0803 m, 22176 samples every 0.1523 m; a tool's zo
 Interval (the formation the session opened on, one part of the well): 2841.0193-2957.9102 m (gross 116.8909 m); 768 of the well's samples
   Units of the tops file: NORDLAND GP. 181-726 m; Utsira Fm. 726-879 m; ...; BRENT GP. 2841-2958 m; Ness Fm. 2841-2865 m; Etive Fm. 2865-2958 m; ...
 Zones: 20, covering 83.3629 m (71% of the interval)
-  Z1 SAND_GROUP_1 2841.3242-2845.7439 m (4.4197 m)
-  Z2 SILT_GROUP_4 2856.1069-2858.6977 m (2.5908 m)
+  L1 SAND_GROUP_1 2841.3242-2845.7439 m (4.4197 m)
+  L2 SILT_GROUP_4 2856.1069-2858.6977 m (2.5908 m)
   ...
 Raw input (the LAS as given, before the workflow)
   curves: LITHOLOGY_GEOLINK = lithology code; CALI = Caliper; NPHI = Neutron Porosity; ...
@@ -1093,8 +1093,8 @@ Formation (tops file `formations_tuhua-7.csv`):
 WELL tuhua-7, FORMATION McKee
 ...
 Zones: 11, covering 58.2168 m (70% of the interval)
-  Z1 SHALE_GROUP_1 1936.3944-1940.3568 m (3.9624 m)
-  Z2 SANDSTONE_GROUP_3 1941.576-1944.7764 m (3.2004 m)
+  L1 SHALE_GROUP_1 1936.3944-1940.3568 m (3.9624 m)
+  L2 SANDSTONE_GROUP_3 1941.576-1944.7764 m (3.2004 m)
   ...
 ```
 
@@ -1125,7 +1125,7 @@ Two of the notes on 30/6-5, Brent Group:
 
 ```text
 Notes on this interval
-  - Bad hole (BAD_HOLE > 0.5): Z2 88.9%, Z3 65% of the zone's samples; there the pad tools read mud (RHOB low, density porosity high; NPHI, PEF affected)
+  - Bad hole (BAD_HOLE > 0.5): L2 88.9%, L3 65% of the layer's samples; there the pad tools read mud (RHOB low, density porosity high; NPHI, PEF affected)
   - hydrocarbon.geophysical_hydrocarbon_indicators: NO_INDICATION on 100% of the samples, but its method needs DTS, not here: samples it could not compute, not a negative result
 ```
 
@@ -1190,7 +1190,7 @@ With the packaged registry:
 ```python
 >>> resolve("shear sonic", reg), resolve("deep resistivity", reg), resolve("spectral gamma ray", reg)
 (['DTS'], ['RDEP'], ['THOR', 'URAN', 'POTA', 'SGR', 'CGR'])
->>> in_text("Is the shear sonic consistent with the gamma ray in Z2?", reg)
+>>> in_text("Is the shear sonic consistent with the gamma ray in L2?", reg)
 [('shear sonic', ['DTS']), ('gamma ray', ['GR'])]
 ```
 
@@ -1289,8 +1289,8 @@ An action in the shapes models write, read by `replies.coerce_action` into one o
 | Name | Type | Meaning |
 |---|---|---|
 | tool | `("tool", name, args)` | `{"stats": {...}}`, `{"tool": "stats", "args": {...}}`, `{"tool": "stats", "curves": [...]}`, `{"runs": "NET_PAY"}` (the tool's main argument), `{"stats": ["SW"]}`, `{"compare": ["PHIE", "PHIE_CC"]}` (`a`, `b`), `{"crossplot": [y, x]}` |
-| `get` | `("get", eid, find)` | `{"get": "E5", "find": "Z3"}`; the find may also be `query`, `terms`, `zone` or `where`; the id must read `E<n>` |
-| `find` | `("find", terms)` | `{"find": "Z3"}` (also `query`, `terms`), when no tool name is a key |
+| `get` | `("get", eid, find)` | `{"get": "E5", "find": "L3"}`; the find may also be `query`, `terms`, `zone` or `where`; the id must read `E<n>` |
+| `find` | `("find", terms)` | `{"find": "L3"}` (also `query`, `terms`), when no tool name is a key |
 | `guide` | `("guide", name)` | `{"guide": "porosity"}` (also `facet`, `name`); `None` with no skill library |
 | `calc` | `("calc", expression)` | `{"calc": "78.8 + 58.4"}`, or `{"calc": {"expression": ...}}` |
 
@@ -1299,8 +1299,8 @@ Defined in `replies.coerce_action`.
 ```python
 >>> coerce_action({"stats": ["SW"]}), coerce_action({"compare": ["PHIE", "PHIE_CC"]})
 (('tool', 'stats', {'curves': ['SW']}), ('tool', 'compare', {'a': 'PHIE', 'b': 'PHIE_CC'}))
->>> coerce_action({"get": "e5", "find": "Z3"}), coerce_action({"runs": "NET_PAY"})
-(('get', 'E5', 'Z3'), ('tool', 'runs', {'condition': 'NET_PAY'}))
+>>> coerce_action({"get": "e5", "find": "L3"}), coerce_action({"runs": "NET_PAY"})
+(('get', 'E5', 'L3'), ('tool', 'runs', {'condition': 'NET_PAY'}))
 >>> coerce_action({"guide": "porosity"}, guides=False)
 None
 ```
@@ -1318,17 +1318,17 @@ The door every tool call goes through (`schemas.call`), which reads the argument
 | Name | Meaning | Defined in |
 |---|---|---|
 | `arguments(raw)` | JSON text or a dict; empty values (`None`, `[]`, `""`, `"null"`, `"none"`) dropped; numbers sent as text read as numbers; a name list given as one string or JSON text split; `"all"` statistics dropped (the default set) | `schemas.arguments` |
-| `fit(name, args)` | asides (`find`, `reason`, `note`, `notes`, `purpose`, `why`, `comment`, `intent`) left out; every-zone words (`true`, `"all"`, `"pooled"`, ...) mean all zones; zone numbers and ranges (`2`, `"Z1-Z3"`, `"Z1 LIMESTONE"`); statistic names normalized; `default` baselines dropped; operator words (`gte`, `less than`) as signs; a `where` with no comparison and only scope words dropped; one curve where a list belongs and back; `runs` given a `where` | `schemas.fit` |
+| `fit(name, args)` | asides (`find`, `reason`, `note`, `notes`, `purpose`, `why`, `comment`, `intent`) left out; every-zone words (`true`, `"all"`, `"pooled"`, ...) mean all zones; zone numbers and ranges (`2`, `"L1-L3"`, `"L1 LIMESTONE"`); statistic names normalized; `default` baselines dropped; operator words (`gte`, `less than`) as signs; a `where` with no comparison and only scope words dropped; one curve where a list belongs and back; `runs` given a `where` | `schemas.fit` |
 | `call(f, name, raw)` | runs the tool; unknown arguments are ignored and said back as a first line `(ignored x: <tool> takes ...)`; a missing required argument raises `<tool> needs ...; it takes ...` | `schemas.call` |
 | `known_args(name, args)` | the arguments the tool takes (used for the ledger key) | `schemas.known_args` |
 
 Output of `fit(name, arguments(raw))`:
 
 ```python
->>> fit("stats", arguments({"zones": "Z1-Z3", "statistics": "mean, median", "reason": "check Z1"}))
-{'zones': ['Z1', 'Z2', 'Z3'], 'statistics': ['mean', 'median']}
->>> fit("stats", arguments({"zones": [2, "Z4 LIMESTONE"], "statistics": ["coefficient of variation", "P10"]}))
-{'zones': ['Z2', 'Z4'], 'statistics': ['cv', 'p10']}
+>>> fit("stats", arguments({"zones": "L1-L3", "statistics": "mean, median", "reason": "check L1"}))
+{'zones': ['L1', 'L2', 'L3'], 'statistics': ['mean', 'median']}
+>>> fit("stats", arguments({"zones": [2, "L4 LIMESTONE"], "statistics": ["coefficient of variation", "P10"]}))
+{'zones': ['L2', 'L4'], 'statistics': ['cv', 'p10']}
 ```
 
 The tools and their arguments are in [TOOLS_REFERENCE.md](TOOLS_REFERENCE.md).

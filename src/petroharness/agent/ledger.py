@@ -27,7 +27,7 @@ from petroharness.agent import numbers as N                                   # 
 # what a digest keeps, by priority: what the item is (its first line, each curve's label), what it adds up to, then
 # how it was made
 _P0 = re.compile(r"^[A-Z][A-Z0-9_]* (against|\[|=)")
-# (a unit is a zone or, under the layer_words switch, a lithology layer: well.words)
+# (a unit is a zone or a lithology layer: well.words)
 _P1 = re.compile(r"^(  classes \(|  whole interval[: (]|  every sample where |  by (?:zone|layer) mean:|  (?:zones|layers) whose means meet it|  (?:zones|layers) pooled[:,]|  these (?:zones|layers) pooled[:,]|"
                  r"  all (?:zones|layers):|  (?:zones|layers) asked:|  shallowest top|  highest (?:zone|layer) by|  lowest (?:zone|layer) by|  with depth|"
                  # a selection's lines (agent.selection) and runs' intervals (reach well)

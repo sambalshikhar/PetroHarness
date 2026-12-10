@@ -71,7 +71,7 @@ def test_runs_limit_is_said_to_be_a_count_not_a_threshold():
     (["Ness Fm."], 'give them as zones, "zones": ["Ness Fm."]'),
     ("Ness Fm.", 'give it as zones, "zones": ["Ness Fm."]'),
     ("SW < 0.5 in the Ness Fm.", '"where": "SW < 0.5", "zones": ["Ness Fm."]'),
-    (["Z3", "2850-2860"], 'give them as zones, "zones": ["Z3", "2850-2860"]')])
+    (["L3", "2850-2860"], 'give them as zones, "zones": ["L3", "2850-2860"]')])
 def test_a_stretch_written_in_where_is_said_to_go_in_zones(where, said):
     """Live (2c, Z2): the model put units in where and read the condition grammar back; it now reads the call to make."""
     from petroharness.agent import schemas
@@ -85,7 +85,7 @@ def test_a_stretch_written_in_where_is_said_to_go_in_zones(where, said):
 def test_a_condition_or_a_depth_window_in_where_is_read_as_before():
     from petroharness.agent import schemas
     f = formation_of(CASES["brent"])
-    for w in ("SW < 0.5", "2850-2900", "Z3", "NET_PAY"):
+    for w in ("SW < 0.5", "2850-2900", "L3", "NET_PAY"):
         schemas.call(f, "stats", {"curves": ["PHIE"], "where": w})
     from dataclasses import replace
     from petroharness.agent.engine import ToolError
@@ -101,7 +101,7 @@ def test_a_zone_without_permeability_has_no_flow_role():
     t = schemas.call(f, "unit_roles", {"zones": ["Dunlin GP."]}).text
     rows = [l for l in t.splitlines() if l.startswith("  R")]
     empty = [l for l in rows if re.search(r"mean PERM\w* \(mD\): n/a", l)]
-    assert len(empty) > 5 and all("role (the workflow's): no role (no PERM_CC value in the zone)" in l for l in empty)
+    assert len(empty) > 5 and all("role (the workflow's): no role (no PERM_CC value in the layer)" in l for l in empty)
     assert not [l for l in rows if l not in empty and "no role" in l]
 
 
@@ -202,7 +202,7 @@ def test_under_a_where_the_all_samples_line_names_the_samples_it_covers():
     keep = (d >= 2841) & (d <= 2865) & np.isfinite(gr) & (gr >= 0)
     t = schemas.call(f, "stats", {"curves": ["GR"], "where": "2841-2865"}).text
     line = next(ln for ln in t.splitlines() if "every sample where" in ln)
-    m = re.search(r"every sample where depth 2841-2865 m \((\d+) samples, (\d+) of them outside any zone\).*mean ([\d.]+)", line)
+    m = re.search(r"every sample where depth 2841-2865 m \((\d+) samples, (\d+) of them outside any layer\).*mean ([\d.]+)", line)
     assert m and int(m.group(1)) == keep.sum() and abs(float(m.group(3)) - gr[keep].mean()) < 1e-3, line
     assert "whole interval (" not in t
 
@@ -220,7 +220,7 @@ def test_what_if_heads_with_the_whole_interval():
                                     "target": "NET_RES"}).text
     base = next(ln for ln in t.splitlines() if ln.strip().startswith("baseline"))
     got = float(re.search(r"baseline \(record's parameters\): ([\d.]+) whole interval", base).group(1))
-    assert abs(got - share) < 1e-3 and "the whole interval, the zones pooled and each zone" in t
+    assert abs(got - share) < 1e-3 and "the whole interval, the layers pooled and each layer" in t
 
 
 @pytest.mark.data
@@ -278,19 +278,19 @@ def test_a_what_if_states_the_zones_range_on_each_side_and_of_the_change():
     from petroharness.agent import schemas
     f = formation_of(CASES["brent"])
     t = schemas.call(f, "calculate", {"property": "water_resistivity", "parameters": {"rw": 0.05}, "label": "P5"}).text
-    pairs = next(ln for ln in t.splitlines() if ln.strip().startswith("each zone (mean, baseline -> changed)"))
-    got = [(z, float(b), float(a)) for z, b, a in re.findall(r"(Z\d+) ([-\d.e]+) -> ([-\d.e]+)", pairs)]
+    pairs = next(ln for ln in t.splitlines() if ln.strip().startswith("each layer (mean, baseline -> changed)"))
+    got = [(z, float(b), float(a)) for z, b, a in re.findall(r"(L\d+) ([-\d.e]+) -> ([-\d.e]+)", pairs)]
     assert len(got) > 1
     # each change stated beside its pair, the pooled one too, and the changed samples with their total
-    for z, b, a, d in re.findall(r"(Z\d+) ([-\d.e]+) -> ([-\d.e]+) \(([-+\d.e]+)\)", pairs):
+    for z, b, a, d in re.findall(r"(L\d+) ([-\d.e]+) -> ([-\d.e]+) \(([-+\d.e]+)\)", pairs):
         assert abs(float(d) - (float(a) - float(b))) <= 2e-4, (z, b, a, d)
     head = next(ln for ln in t.splitlines() if ln.strip().startswith("RW: mean"))
-    m = re.search(r"; ([-\d.e]+) -> ([-\d.e]+) \(([-+\d.e]+)\) zones pooled; (\d+) of (\d+) samples changed", head)
+    m = re.search(r"; ([-\d.e]+) -> ([-\d.e]+) \(([-+\d.e]+)\) layers pooled; (\d+) of (\d+) samples changed", head)
     assert m and abs(float(m.group(3)) - (float(m.group(2)) - float(m.group(1)))) <= 2e-4, head
     assert int(m.group(4)) <= int(m.group(5)) == int(f.view.mask.sum()), head
-    line = next(ln for ln in t.splitlines() if ln.strip().startswith("the zones' range (mean)"))
-    m = re.search(r"baseline ([-\d.e]+) \((Z\d+)\) to ([-\d.e]+) \((Z\d+)\); changed ([-\d.e]+) \((Z\d+)\) to "
-                  r"([-\d.e]+) \((Z\d+)\); change ([-\d.e]+) \((Z\d+)\) to ([-\d.e]+) \((Z\d+)\)", line)
+    line = next(ln for ln in t.splitlines() if ln.strip().startswith("the layers' range (mean)"))
+    m = re.search(r"baseline ([-\d.e]+) \((L\d+)\) to ([-\d.e]+) \((L\d+)\); changed ([-\d.e]+) \((L\d+)\) to "
+                  r"([-\d.e]+) \((L\d+)\); change ([-\d.e]+) \((L\d+)\) to ([-\d.e]+) \((L\d+)\)", line)
     assert m, line
     lo_b, hi_b = min(got, key=lambda r: r[1]), max(got, key=lambda r: r[1])
     lo_a, hi_a = min(got, key=lambda r: r[2]), max(got, key=lambda r: r[2])

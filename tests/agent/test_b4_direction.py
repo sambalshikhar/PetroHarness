@@ -34,7 +34,7 @@ VERDICT_ON_A_WELL = re.compile(r"cannot be (assessed|determined|validated|establ
                                r"no core plugs|as established|\bconfirmed\b|commercial|means nothing", re.I)
 DATASETS = re.compile(r"geolink|costa|\bvolve\b|kharaib|equinor|\bnpd\b|norw(ay|egian)|north sea", re.I)   # not 'involve'
 DEPTH = re.compile(r"(?<![\d.])\b\d{3,5}(\.\d+)?\s*(m|ft)\b")      # not a decimal's digits ('every 0.1524 m')
-ZONE = re.compile(r"\bZ\d+\b")
+ZONE = re.compile(r"\b[ZL]\d+\b")
 PARTS = ("when", "consider", "compare", "decide", "know", "misread", "ceiling")
 ROOT = Path(__file__).resolve().parents[2]
 COMMON = LIB.common

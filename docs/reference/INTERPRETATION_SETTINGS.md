@@ -795,7 +795,7 @@ Example: the preview of 30/6-5, Brent Group, at the defaults (real output; `zone
               "from": "tops file formations_30_6-5.csv, base: stated base"},
  "lithology": {"source": "lithology log", "curve": "LITHOLOGY_GEOLINK", "how": "detected"},
  "unit": "m",
- "zones": [{"zone": "Z1", "lithology": "SAND", "top": 2841.3242, "base": 2845.7439}, "... 20 zones"],
+ "zones": [{"zone": "L1", "lithology": "SAND", "top": 2841.3242, "base": 2845.7439}, "... 20 layers"],
  "zoned": 83.3629, "interval_thickness": 117.0, "min_thickness": 2.0,
  "used": {"vcl_cutoff": {"value": 0.3, "step": "net_pay"}, "...": "..."}}
 ```
@@ -921,7 +921,7 @@ of question 1 read again after it (abridged).
 [E1] (opened before the settings change before question 3 (m the default -> 1.8): these values rest on the earlier
 settings; stats PHIT, PHIE, PHIE_CC, PHID, PHIN, PHIS, PHI_SEC, VCL, SW, PERM, PERM_CC) Each zone, every curve (its
 mean; a flag: the share set; class codes: each class's share):
-  Z1: PHIT mean 0.1912; PHIE mean 0.1382; PHIE_CC mean 0.1264; PHID mean 0.1586; PHIN mean 0.24; ...
+  L1: PHIT mean 0.1912; PHIE mean 0.1382; PHIE_CC mean 0.1264; PHID mean 0.1586; PHIN mean 0.24; ...
 ```
 
 </details>

@@ -47,7 +47,7 @@ def test_the_core_reference_follows_the_inputs():
         assert referenced is (supplied and not has_plugs(v)), (v.task.well, facts[:2])
         if referenced:
             rows = next(f for f in facts if f.startswith("PHIE against PHIE_CC by zone"))
-            assert len(re.findall(r"\bZ\d+ ", rows)) >= 1 and "beyond 0.03 in" in rows
+            assert len(re.findall(r"\bL\d+ ", rows)) >= 1 and "beyond 0.03 in" in rows
 
 
 @pytest.mark.data

@@ -4,7 +4,7 @@
   question reads its own (a question that names none is about the interval).
 - The user's /scope is the default from the next question on, until the user changes it; a question that names other
   stretches is computed on those, for that question only; one that cannot be used leaves the user's, the reason said.
-- /frame lithology: every lookup reports by the lithology zones; /frame zones takes it back.
+- /frame lithology: every lookup reports by the lithology layers; /frame zones takes it back.
 - /zones FILE: the user's zones from the next question (the well's view made again, the ledger goes on); /zones none
   takes them away; a file that cannot be used changes nothing.
 - Every change is logged with the question it takes effect at; a resumed conversation replays them in place.
@@ -21,11 +21,11 @@ from _wells import sample
 
 
 @pytest.fixture(autouse=True, scope="module")
-def _zones_as_recorded():
-    """These conversations were recorded, and their texts written, before the own-well switches (options.own_well): they
-    run with every_sample and layer_words off; tests/test_every_sample.py and tests/test_layer_words.py cover them on."""
+def _samples_as_recorded():
+    """These conversations were recorded, and their texts written, before every_sample was on for the user's own well
+    (options.own_well): they run with it off; tests/test_every_sample.py covers it on."""
     from petroharness import options
-    with options.use(every_sample=False, layer_words=False):
+    with options.use(every_sample=False):
         yield
 from petroharness.session import Conversation
 from petroharness.session import chat as CH
@@ -171,7 +171,7 @@ def test_a_resumed_conversation_keeps_the_ledger_and_the_users_scope(talk, tmp_p
 
 def test_frame_lithology_and_zones_files_mid_conversation(env, tmp_path):
     """/zones Ness+Etive: the next question is framed by them (Z ids, the user's names) and its prompts name the change;
-    /frame lithology: reported by the lithology zones (L ids); /zones none: the lithology zones again; a bad file
+    /frame lithology: reported by the lithology layers (L ids); /zones none: the lithology layers again; a bad file
     changes nothing. Resumed, the zones change is replayed and the ledger is as it was."""
     zones = tmp_path / "zones.csv"
     zones.write_text(NESS_ETIVE)
@@ -180,25 +180,25 @@ def test_frame_lithology_and_zones_files_mid_conversation(env, tmp_path):
     model = Model()
     c = _start(tmp_path / "s", model)
     _, s1 = _ask(c, model, "What is the porosity?", [])
-    assert re.search(r"^  Z1 [A-Z]", s1.text, re.M)                  # the lithology zones frame it
+    assert re.search(r"^  L1 [A-Z]", s1.text, re.M)                  # the lithology layers frame it
     assert CH.command(c, f"/zones {zones}") == "from question 2: your zones from zones.csv"
     t2, s2 = _ask(c, model, "And now?", [])
     assert re.search(r"^  Z1 Ness ", s2.text, re.M) and re.search(r"^  Z2 Etive ", s2.text, re.M)
     head = (t2.folder / "answer.md").read_text().split("---")[0]
-    assert "- **Zones:** yours, from zones.csv (2; the lithology zones are kept as L ids)" in head, head
+    assert "- **Zones:** yours, from zones.csv (2; the lithology layers are kept as L ids)" in head, head
     assert ("Zones changed before question 2 (by the user): your zones from zones.csv frame the interval (Z ids); the "
-            "lithology zones keep L ids. Results E1 to E2 were read under the earlier zones" in model.last("step_1"))
-    said = [ln for ln in model.last("step_1").splitlines() if "cut anew" in ln or ln.startswith("  then Z")]
+            "lithology layers keep L ids. Results E1 to E2 were read under the earlier zones" in model.last("step_1"))
+    said = [ln for ln in model.last("step_1").splitlines() if "cut anew" in ln or ln.startswith("  then L")]
     ev = c.log.events("zones")[0]                                    # the zones before and after, in the log
     assert len(ev["zones_now"]) == 2 and len(ev["zones_before"]) > 2
     assert said[0].startswith(f"The zones were cut anew: {len(ev['zones_before'])} before, 2 now.")
-    assert len(said) == 1 + len(ev["zones_before"]) and ": now inside Z1 " in said[1]     # each lithology zone of before
+    assert len(said) == 1 + len(ev["zones_before"]) and ": now inside Z1 " in said[1]     # each lithology layer of before
     assert all("zones as cut then" in c.live.ledger.digest(e) for e in c.live.ledger.items[:2])
-    assert CH.command(c, "/frame lithology") == "from question 3: by the lithology zones"
+    assert CH.command(c, "/frame lithology") == "from question 3: by the lithology layers"
     _, s3 = _ask(c, model, "By lithology?", [])
     assert re.search(r"^  L1 ", s3.text, re.M) and not re.search(r"^  Z\d ", s3.text, re.M)
-    assert "FRAME: every lookup reports by the lithology zones" in model.last("step_1")
-    assert "Frame set before question 3 (by the user): every lookup reports by the lithology zones" in model.last("step_1")
+    assert "FRAME: every lookup reports by the lithology layers" in model.last("step_1")
+    assert "Frame set before question 3 (by the user): every lookup reports by the lithology layers" in model.last("step_1")
     assert CH.command(c, "/frame rock").startswith("not changed: WHAT: frame 'rock'")
     assert CH.command(c, "/frame zones") == "from question 4: by the zones in force"
     said = CH.command(c, f"/zones {bad}")
@@ -206,9 +206,9 @@ def test_frame_lithology_and_zones_files_mid_conversation(env, tmp_path):
     assert c.inputs["zones"] == str(zones.resolve())
     _, s4 = _ask(c, model, "And with my zones?", [])
     assert re.search(r"^  Z1 Ness ", s4.text, re.M)
-    assert CH.command(c, "/zones none") == "from question 5: the lithology zones (your zones taken away)"
+    assert CH.command(c, "/zones none") == "from question 5: the lithology layers (your zones taken away)"
     _, s5 = _ask(c, model, "And without them?", [])
-    assert not re.search(r"^  Z\d (Ness|Etive) ", s5.text, re.M) and re.search(r"^  Z1 [A-Z]", s5.text, re.M)
+    assert not re.search(r"^  Z\d ", s5.text, re.M) and re.search(r"^  L1 [A-Z]", s5.text, re.M)
     assert [(e["turn"], bool(e["zones"])) for e in c.log.events("zones")] == [(2, True), (5, False)]
     assert [(e["turn"], e["frame"]) for e in c.log.events("frame")] == [(3, "lithology"), (4, None)]
     r = Conversation.resume(c.folder, llm_factory=lambda cfg: model)

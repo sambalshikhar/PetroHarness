@@ -58,7 +58,7 @@ def close(got: dict, want: dict) -> bool:
 def check(f, r, x, y) -> list:
     bad = []
     lines = r.text.splitlines()
-    for head, idx in [(f"  {z.zone_id} ", z.indices) for z in f.view.zones] + [("  zones pooled:", f.view.zoned)]:
+    for head, idx in [(f"  {z.zone_id} ", z.indices) for z in f.view.zones] + [("  layers pooled:", f.view.zoned)]:
         hit = [ln for ln in lines if ln.startswith(head)]
         if not hit:
             if "left out to keep this short" not in r.text:
@@ -134,8 +134,8 @@ def test_bad_calls_say_what_is_wrong():
         assert not text or E.label(f, other) in text
     with pytest.raises(ToolError, match="log_y must be true or false"):
         crossplot(f, c, "DEPTH", log_y="maybe")
-    with pytest.raises(ToolError, match="no zone"):
-        crossplot(f, c, "DEPTH", zones=["Z999"])
+    with pytest.raises(ToolError, match="no layer"):
+        crossplot(f, c, "DEPTH", zones=["L999"])
 
 
 @pytest.mark.data
@@ -146,12 +146,12 @@ def test_too_few_samples_and_a_constant_axis_give_no_line():
     z = f.view.zones[0]
     k = [i for i in np.asarray(z.indices) if np.isfinite(x[i])][:2]      # a depth window over two samples of a zone
     r = crossplot(f, c, "DEPTH", where=f"{d[k[0]]}-{d[k[1]]}")
-    pooled = [ln for ln in r.text.splitlines() if ln.startswith("  zones pooled:")][0]
+    pooled = [ln for ln in r.text.splitlines() if ln.startswith("  layers pooled:")][0]
     assert fields(pooled)["n"] == 2 and "too few samples for a line" in pooled, pooled
     flag = next((g for g in f.view.reg.flags if g in f.inv.curves and np.nansum(f.view.values(g) > 0.5) >= 3), None)
     if flag:                                                              # where a flag is set it is constant
         r = crossplot(f, c, flag, where=flag)
-        pooled = [ln for ln in r.text.splitlines() if ln.startswith("  zones pooled:")][0]
+        pooled = [ln for ln in r.text.splitlines() if ln.startswith("  layers pooled:")][0]
         assert "x is constant: no line" in pooled, pooled
 
 
@@ -160,7 +160,7 @@ def test_numbers_are_recorded_for_citing():
     t, f = F()[0]
     yc, xc = next((a, b) for a, b in PAIRS + (("GR", "RHOB"),) if a in f.inv.curves and b in f.inv.curves)
     r = crossplot(f, yc, xc)
-    pooled = fields([ln for ln in r.text.splitlines() if ln.startswith("  zones pooled:")][0])
+    pooled = fields([ln for ln in r.text.splitlines() if ln.startswith("  layers pooled:")][0])
     for k in ("slope", "intercept", "R2"):
         assert any(abs(v - pooled[k]) <= 1e-4 * max(1, abs(pooled[k])) for v in r.numbers if isinstance(v, float)), k
 

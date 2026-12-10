@@ -214,9 +214,9 @@ def check_stats(f, kw, r) -> list:
         parts = []                                                #   outside the zones has a value, then those samples
         whole = "  every sample where " if keep is not None else "  whole interval ("   # a where names its samples
         if np.isfinite(x[away]).any():
-            parts += [(whole, x, d), ("  outside any zone (", x[away], d[away])]
-        elif any(l.startswith((whole, "  outside any zone (")) for l in lines):
-            bad.append(("whole interval shown where it is the zones pooled", c))
+            parts += [(whole, x, d), ("  outside any layer (", x[away], d[away])]
+        elif any(l.startswith((whole, "  outside any layer (")) for l in lines):
+            bad.append(("whole interval shown where it is the layers pooled", c))
         name, idx = pooled_group(f, kw)
         parts.append((f"  {name}:", x[idx], d[idx]))
         shown_z = R.zone_lines(text)
@@ -226,7 +226,7 @@ def check_stats(f, kw, r) -> list:
                 z = zones[zid]
                 parts.append((f"  {zid} ", x[z.indices], d[z.indices]))
             elif zid not in gone:
-                bad.append(("zone missing, not said", c, zid))
+                bad.append(("layer missing, not said", c, zid))
         kind = curve_kind(f.view, c).kind                          # by the shape of the values
         for head, xs, ds in parts:
             ln = next((l for l in lines if l.startswith(head)), None)
@@ -245,7 +245,7 @@ def check_stats(f, kw, r) -> list:
                 continue
             ok = np.isfinite(xs)
             few = [s for s in names if s in ("n", "mean", "min", "max")]          # the outside samples' line
-            for s in (few if head.startswith("  outside any zone (") and len(few) > 1 else names):
+            for s in (few if head.startswith("  outside any layer (") and len(few) > 1 else names):
                 if s == "n":
                     continue
                 if s not in want:
@@ -274,7 +274,7 @@ def asked(f, kw) -> list:
 def pooled_group(f, kw):
     zs = asked(f, kw)
     every = {z.zone_id for z in zs} == {z.zone_id for z in f.view.zones}
-    return ("zones pooled" if every else "these zones pooled"), np.unique(np.concatenate([np.asarray(z.indices) for z in zs]))
+    return ("layers pooled" if every else "these layers pooled"), np.unique(np.concatenate([np.asarray(z.indices) for z in zs]))
 
 
 def check_flag(f, c, kw, head, ln, x) -> list:
@@ -284,7 +284,7 @@ def check_flag(f, c, kw, head, ln, x) -> list:
     zs = asked(f, kw)
     if head.startswith(("  whole interval", "  every sample where")):     # the whole, or a where's samples
         idx, th = np.arange(x.size), f.inv.gross * on.sum() / x.size
-    elif head.startswith("  outside any zone"):                    # the samples outside the zones
+    elif head.startswith("  outside any layer"):                    # the samples outside the zones
         idx = np.flatnonzero(~np.asarray(f.view.zoned))
         th = f.inv.gross * on[idx].sum() / x.size
     elif "pooled" in head:
@@ -383,7 +383,7 @@ def check_runs(f, kw, r) -> list:
     w = got["whole"]
     if not (kw.get("zones") and (ref_mask(f, kw["condition"]) & ~inside).any()):
         if w is not None:
-            bad.append(("whole shown where the zones asked leave nothing out", w))
+            bad.append(("whole shown where the layers asked leave nothing out", w))
     else:
         every = ref_runs(f, {k: v for k, v in kw.items() if k != "zones"})
         wt = math.fsum(e[3] for e in every)
@@ -394,7 +394,7 @@ def check_runs(f, kw, r) -> list:
     for x in want:
         on[x[6]:x[7] + 1] = True
     if set(got["zones"]) != {z.zone_id for z in zs}:
-        bad.append(("zones named", sorted(got["zones"]), [z.zone_id for z in zs]))
+        bad.append(("layers named", sorted(got["zones"]), [z.zone_id for z in zs]))
     for z in zs:
         k = int(on[np.asarray(z.indices)].sum())
         th, share = R.thickness(z, k), 100 * k / z.n_samples
@@ -450,7 +450,7 @@ def check_compare(f, kw, r) -> list:
         if z.zone_id in shown:
             parts.append((f"  {z.zone_id} ", z.indices))
         elif z.zone_id not in gone:
-            bad.append(("zone missing, not said", z.zone_id))
+            bad.append(("layer missing, not said", z.zone_id))
     for head, idx in parts:
         ln = next((l for l in r.text.splitlines() if l.startswith(head)), None)
         pa, pb = xa[idx], xb[idx]
@@ -505,7 +505,7 @@ def check_profile(f, kw, r) -> list:
             continue
         ln = shown.get(z.zone_id)
         if ln is None:
-            bad.append(("zone missing", z.zone_id))
+            bad.append(("layer missing", z.zone_id))
             continue
         if not np.isfinite(x).any():
             if not ln.endswith("no data"):
@@ -521,7 +521,7 @@ def check_profile(f, kw, r) -> list:
         meds.append((z, s["median"]))
         if not (R.agrees(g.get("median", np.nan), s["median"]) and R.agrees(g.get("mean", np.nan), s["mean"])):
             bad.append(("zone", z.zone_id, g, s["median"], s["mean"]))
-    hi_line = next((ln for ln in r.text.splitlines() if ln.startswith("  highest zone by each statistic:")), "")
+    hi_line = next((ln for ln in r.text.splitlines() if ln.startswith("  highest layer by each statistic:")), "")
     if curve_kind(f.view, c).kind != "values":                     # flags and codes are not ranked
         return bad + ([("ranked codes or flag", hi_line[:80])] if hi_line else [])
     if len(meds) >= 2 and len({m for _, m in meds}) > 1:                # ranked by each statistic shown
@@ -530,7 +530,7 @@ def check_profile(f, kw, r) -> list:
         if f"median {his} (" not in hi_line:
             bad.append(("highest", his, hi_line[:120]))
     elif "median " in hi_line:
-        bad.append(("highest median with fewer than two zones that differ",))
+        bad.append(("highest median with fewer than two layers that differ",))
     rho = R.rank_corr([(z.top + z.base) / 2 for z, _ in meds], [m for _, m in meds]) if len(meds) >= 3 else float("nan")
     depth = next((ln for ln in r.text.splitlines() if ln.startswith("  with depth (rank correlation")), "")
     said = re.search(r"; median (-?[\d.]+)|: median (-?[\d.]+)", depth)
@@ -539,7 +539,7 @@ def check_profile(f, kw, r) -> list:
         if got is None or abs(got - rho) > 5e-4 * max(1, abs(rho)):
             bad.append(("depth order", got, rho))
     elif said:
-        bad.append(("depth order without three zones that differ", said.group(0)))
+        bad.append(("depth order without three layers that differ", said.group(0)))
     if re.search(r"increases|decreases|steady change", r.text):
         bad.append(("tier words",))
     return bad
@@ -611,7 +611,7 @@ def test_t9_every_section_and_step():
 # --- T10 invariants -------------------------------------------------------------------------------------------------
 
 def shown_numbers(text: str) -> list:
-    return [float(x) for x in re.findall(rf"(?<![\w.]){R.NUM}", re.sub(r"\b[A-Z][A-Z0-9_]*\d[A-Z0-9_]*\b|Z\d+", " ", text))]
+    return [float(x) for x in re.findall(rf"(?<![\w.]){R.NUM}", re.sub(r"\b[A-Z][A-Z0-9_]*\d[A-Z0-9_]*\b|L\d+", " ", text))]
 
 
 @pytest.mark.data
@@ -642,10 +642,10 @@ def test_t10_invariants():
                         bad.append((t.well, c, "order", ln[:120]))
                     if "geo_mean" in g and "mean" in g and g["geo_mean"] > g["mean"] * (1 + 1e-3) + 1e-9:
                         bad.append((t.well, c, "geo_mean > mean", ln[:120]))
-                    if re.match(r"  Z\d+ ", ln):
+                    if re.match(r"  [ZL]\d+ ", ln):
                         zn += g.get("n", 0)
                 whole = next((R.fields(l) for l in lines if l.startswith("  whole interval")), None)
-                pooled = next((R.fields(l) for l in lines if l.startswith("  zones pooled:")), None)
+                pooled = next((R.fields(l) for l in lines if l.startswith(("  zones pooled", "  layers pooled"))), None)
                 if whole and pooled and whole["n"] < pooled["n"]:
                     bad.append((t.well, c, "whole n < pooled n"))
                 if pooled and not R.left_out("\n".join(lines)) and not (table and R.left_out(r.text)) and zn != pooled["n"]:
@@ -1061,7 +1061,7 @@ def test_t11_where_restricts_the_samples():
     t, f = first(lambda f: {"PHIE", "NET_PAY"} <= set(f.inv.curves))
     text = stats(f, "PHIE", where="NET_PAY").text
     assert text.startswith("Samples where NET_PAY > 0.5")
-    pooled = R.fields(next(l for l in text.splitlines() if l.startswith("  zones pooled:")))
+    pooled = R.fields(next(l for l in text.splitlines() if l.startswith("  layers pooled:")))
     x, pay = values(f)("PHIE"), values(f)("NET_PAY") > 0.5
     sel = x[f.view.zoned & pay]
     assert pooled["n"] == np.isfinite(sel).sum()
@@ -1084,13 +1084,13 @@ def test_t12_negating_a_curve_flips_its_direction_and_extremes():
                 continue
             text = profile(f, c).text
             a = re.search(r"with depth \(rank correlation[^)]*\): .*?\bmedian (-?[\d.]+)", text)
-            hi = re.search(r"highest zone by each statistic: .*?\bmedian (Z\d+) \(", text)
+            hi = re.search(r"highest layer by each statistic: .*?\bmedian (L\d+) \(", text)
             if not a or not hi or float(a.group(1)) == 0:
                 continue
             b_text = profile(mutate(f, c, lambda x: -x), c).text
             b = re.search(r"with depth \(rank correlation[^)]*\): .*?\bmedian (-?[\d.]+)", b_text)
             assert b and abs(float(b.group(1)) + float(a.group(1))) <= 2e-4, (t.well, c, a.group(1), b and b.group(1))
-            assert re.search(r"lowest zone by each statistic: .*?\bmedian (Z\d+) \(", b_text).group(1) == hi.group(1), (t.well, c)
+            assert re.search(r"lowest layer by each statistic: .*?\bmedian (L\d+) \(", b_text).group(1) == hi.group(1), (t.well, c)
             flipped += 1
     assert flipped
 
@@ -1099,8 +1099,8 @@ def test_t12_negating_a_curve_flips_its_direction_and_extremes():
 def test_t12_doubling_doubles_means_and_keeps_rank_correlations():
     t, f = first(lambda f: {"PHIE", "PHIT"} <= set(f.inv.curves))
     g = mutate(f, "PHIE", lambda x: 2 * x)
-    m0 = R.fields(next(l for l in stats(f, "PHIE").text.splitlines() if l.startswith("  zones pooled:")))["mean"]
-    m1 = R.fields(next(l for l in stats(g, "PHIE").text.splitlines() if l.startswith("  zones pooled:")))["mean"]
+    m0 = R.fields(next(l for l in stats(f, "PHIE").text.splitlines() if l.startswith("  layers pooled:")))["mean"]
+    m1 = R.fields(next(l for l in stats(g, "PHIE").text.splitlines() if l.startswith("  layers pooled:")))["mean"]
     assert R.agrees(m1, 2 * m0) or abs(m1 - 2 * m0) <= 2e-4
     r0 = R.fields(compare(f, "PHIE", "PHIT").text.splitlines()[3]).get("rank correlation")
     r1 = R.fields(compare(g, "PHIE", "PHIT").text.splitlines()[3]).get("rank correlation")
@@ -1147,7 +1147,7 @@ def test_t12_removing_one_zone_changes_only_that_zone_and_the_pooled_lines():
     g = mutate(f, "PHIE", drop)
     a, b = stats(f, "PHIE").text.splitlines(), stats(g, "PHIE").text.splitlines()
     for la, lb in zip(a, b):
-        if la.startswith(f"  {z.zone_id} ") or la.startswith("  zones pooled:") or la.startswith("  whole interval"):
+        if la.startswith(f"  {z.zone_id} ") or la.startswith("  layers pooled:") or la.startswith("  whole interval"):
             continue
         assert la == lb
 
@@ -1155,7 +1155,7 @@ def test_t12_removing_one_zone_changes_only_that_zone_and_the_pooled_lines():
 # --- T13 information needs ------------------------------------------------------------------------------------------
 
 def pooled(text: str) -> dict:
-    return R.fields(next(l for l in text.splitlines() if l.startswith("  zones pooled:")))
+    return R.fields(next(l for l in text.splitlines() if l.startswith("  layers pooled:")))
 
 
 def need_net_flag(f, flag):
@@ -1185,9 +1185,9 @@ def need_best_zone(f, c):
     text = profile(f, c).text
     meds = [(z.zone_id, float(np.nanmedian(values(f)(c)[z.indices]))) for z in f.view.zones
             if np.isfinite(values(f)(c)[z.indices]).any()]
-    line = next((ln for ln in text.splitlines() if ln.startswith("  highest zone by each statistic:")), "")
+    line = next((ln for ln in text.splitlines() if ln.startswith("  highest layer by each statistic:")), "")
     if len(meds) < 2 or len({m for _, m in meds}) < 2:
-        return "median " not in line, ("one zone",)
+        return "median " not in line, ("one layer",)
     top = max(m for _, m in meds)
     his = ", ".join(z for z, m in meds if m == top)                     # ranked by each statistic shown
     return f"median {his} (" in line and "best" not in text.lower(), (his,)
@@ -1229,7 +1229,7 @@ def need_relation(f, a, b):
 def need_peak(f, c):
     lines = stats(f, c, statistics=["max"]).text.splitlines()          # the whole interval where it differs
     w = R.fields(next((l for l in lines if l.startswith("  whole interval")), None)
-                 or next(l for l in lines if l.startswith("  zones pooled")))
+                 or next(l for l in lines if l.startswith("  layers pooled")))
     x = values(f)(c)
     ok = np.isfinite(x)
     at = float(f.view.depth[ok][np.argmax(x[ok])])
@@ -1278,14 +1278,14 @@ def need_thin_beds(f, flag, t):
 
 
 NEEDS = [
-    ("net pay per zone and in total", {"NET_PAY"}, lambda f: need_net_flag(f, "NET_PAY")),
+    ("net pay per layer and in total", {"NET_PAY"}, lambda f: need_net_flag(f, "NET_PAY")),
     ("net reservoir", {"RESFLAG"}, lambda f: need_net_flag(f, "RESFLAG")),
     ("net pay under other cutoffs", {"PHIE", "VCL", "SW"}, need_cutoffs),
     ("mean porosity over pay", {"PHIE", "NET_PAY"}, lambda f: need_pay_average(f, "PHIE")),
     ("mean saturation over pay", {"SW", "NET_PAY"}, lambda f: need_pay_average(f, "SW")),
     ("mean clay over pay", {"VCL", "NET_PAY"}, lambda f: need_pay_average(f, "VCL")),
-    ("best zone for porosity", {"PHIE"}, lambda f: need_best_zone(f, "PHIE")),
-    ("best zone for permeability", {"PERM"}, lambda f: need_best_zone(f, "PERM")),
+    ("best layer for porosity", {"PHIE"}, lambda f: need_best_zone(f, "PHIE")),
+    ("best layer for permeability", {"PERM"}, lambda f: need_best_zone(f, "PERM")),
     ("shallowest and deepest pay", {"NET_PAY"}, lambda f: need_first_last(f, "NET_PAY")),
     ("water-bearing rock", {"SW", "PHIE"}, lambda f: need_first_last(f, "SW > 0.8 and PHIE > 0.1")),
     ("gas from neutron-density", {"NPHI", "PHID"}, lambda f: need_first_last(f, "NPHI < PHID")),
@@ -1295,7 +1295,7 @@ NEEDS = [
     ("where permeability peaks", {"PERM"}, lambda f: need_peak(f, "PERM")),
     ("coverage of the deep resistivity", {"RDEP"}, lambda f: need_coverage(f, "RDEP")),
     ("coverage of the neutron", {"NPHI"}, lambda f: need_coverage(f, "NPHI")),
-    ("a hydrocarbon class per zone", set(), need_class_per_zone),
+    ("a hydrocarbon class per layer", set(), need_class_per_zone),
     ("the Archie exponent", set(), lambda f: need_step_value(f, "saturation", "m")),
     ("thin pay beds", {"NET_PAY"}, lambda f: need_thin_beds(f, "NET_PAY", 1.0)),
 ]

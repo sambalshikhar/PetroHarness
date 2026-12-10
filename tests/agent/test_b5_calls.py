@@ -164,9 +164,9 @@ def _ledger():
 @pytest.mark.data
 @pytest.mark.parametrize("raw", [
     {"curves": ["SW"], "zones": True}, {"curves": ["SW"], "zones": ["all"]}, {"curves": ["SW"], "zones": [1, 2]},
-    {"curves": ["SW"], "zones": ["Z1-Z3"]}, {"curves": ["SW"], "statistics": ["P10", "P90"]},
+    {"curves": ["SW"], "zones": ["L1-L3"]}, {"curves": ["SW"], "statistics": ["P10", "P90"]},
     {"curves": ["SW"], "statistics": ["p25", "p75", "geometric_mean"]}, {"curves": ["SW"], "where": "all samples"},
-    {"curve": "SW"}, {"curves": ["SW"], "where": "Z2"}, {"curves": ["SW"], "where": "Z1-Z2 and SW < 0.9"},
+    {"curve": "SW"}, {"curves": ["SW"], "where": "L2"}, {"curves": ["SW"], "where": "L1-L2 and SW < 0.9"},
     {"curves": ["SW"], "where": "PHIE - SW > -1"}, {"curves": ["SW"], "where": "DEPTH >= 0"},
 ])
 def test_shapes_models_send_now_run(raw):
@@ -193,19 +193,19 @@ def test_a_zone_term_selects_the_zone_and_a_window_its_depths():
     from petroharness.agent.engine import select
     f = _f()
     z1, z2 = f.view.zones[0], f.view.zones[1]
-    m = select(f, "Z2").mask
+    m = select(f, "L2").mask
     assert m.sum() == len(z2.indices) and m[np.asarray(z2.indices)].all()
-    m = select(f, "Z1-Z2").mask
+    m = select(f, "L1-L2").mask
     assert m.sum() == len(z1.indices) + len(z2.indices)
-    r = select(f, "Z2-Z1")                            # the ends either way: the same two zones, never every zone
-    assert (r.mask == m).all() and r.read == "in Z1-Z2"
+    r = select(f, "L2-L1")                            # the ends either way: the same two zones, never every zone
+    assert (r.mask == m).all() and r.read == "in L1-L2"
     top, base = z2.top, z2.base                       # the zone's limits as written, rounded to 4 decimals
     w = select(f, f"{top}-{base} {f.inv.depth_unit}").mask
     assert w.sum() == len(z2.indices) and w[np.asarray(z2.indices)].all()   # a range's limits: the samples they
     c = select(f, f"DEPTH >= {top} and DEPTH <= {base}").mask                #   round to (selection.parse_range)
     assert (c == w).all()                              # a comparison with DEPTH reads its numbers the same way
-    with pytest.raises(ToolError, match="no zone Z999"):
-        select(f, "Z999")
+    with pytest.raises(ToolError, match="no layer L999"):
+        select(f, "L999")
 
 
 @pytest.mark.data
@@ -227,8 +227,8 @@ def test_a_side_adds_and_subtracts_curves():
 @pytest.mark.data
 @pytest.mark.parametrize("name,raw,says", [
     ("runs", {"condition": "NET_PAY", "max_thickness": 0}, "max_thickness"),
-    ("stats", {"curves": ["SW"], "zones": ["MICRO_PORES"]}, "no zone MICRO_PORES"),
-    ("stats", {"curves": ["SW"], "where": "top of Z2"}, "cannot read"),
+    ("stats", {"curves": ["SW"], "zones": ["MICRO_PORES"]}, "no layer MICRO_PORES"),
+    ("stats", {"curves": ["SW"], "where": "top of L2"}, "cannot read"),
     ("profile", {"curves": ["SW", "PHIE"]}, "profile takes"),
 ])
 def test_what_cannot_be_read_is_still_a_message(name, raw, says):

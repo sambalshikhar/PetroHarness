@@ -72,8 +72,8 @@ def test_a_unit_the_question_names_is_every_lookups_default(brent):
 def test_a_calls_own_zones_win_over_the_scope(brent):
     s, data = brent
     _read(s, _reply(["Dunlin GP."]), data)
-    text, _ = s.run(("tool", "stats", {"curves": ["PHIE"], "zones": ["Z3"]}))
-    assert "Selection:" not in text and "Z3 COAL" in text
+    text, _ = s.run(("tool", "stats", {"curves": ["PHIE"], "zones": ["L3"]}))
+    assert "Selection:" not in text and "L3 COAL" in text
 
 
 def test_the_step_record_and_sections_are_not_scoped(brent):
@@ -129,10 +129,10 @@ def test_a_scope_item_is_typed_by_the_read_schema(brent):
     s, _ = brent
     names = selection.names(s.f)
     schema = read_schema(True, True, tuple(names))
-    for item in ["the whole well", "2841-2865 m", "2841.0193-2957.9102", "2800-3000 ft", "DUNLIN GP.", "Z3", "ALL"]:
+    for item in ["the whole well", "2841-2865 m", "2841.0193-2957.9102", "2800-3000 ft", "DUNLIN GP.", "L3", "ALL"]:
         assert _typed(schema, item), item
     for item in ["the whole well (176.61-3556.08 m) with the Brent interval", "whole well: every interval",
-                 "NESS FM. 2841-2865 m (Z1)", "2841-2865 m (the unit, the only stretch", "Nowhere Fm."]:
+                 "NESS FM. 2841-2865 m (L1)", "2841-2865 m (the unit, the only stretch", "Nowhere Fm."]:
         assert not _typed(schema, item), item
     for n in names:
         selection.resolve(s.f, scope_items(s.f, [n]), force=True)        # each resolves alone (raises if not)

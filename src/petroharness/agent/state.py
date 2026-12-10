@@ -13,6 +13,7 @@ from petroharness.agent.engine import Formation, ToolError
 from petroharness.agent.ledger import Ledger, _terms
 from petroharness.agent.map import render
 from petroharness.agent.toolset import TOOLSET
+from petroharness.well.words import of as words_of, say
 from petroharness.agent import components as C  # noqa: E402  (the texts: src/petroharness/agent/components)
 
 
@@ -182,7 +183,7 @@ class Session:
             if self.library is None:                 # no library plugged: no action this harness reads
                 return C.fill("C8", "not_run", items=action_text(act), guide=""), None
             name = act[1].strip().lower()
-            g = self.library.guide(name, self.f)
+            g = say(self.library.guide(name, self.f), words_of(self.f.view))
             if not g.startswith("no facet") and name not in self.guides:
                 self.guides.append(name)
             return f"GUIDE {g}", None
@@ -223,7 +224,7 @@ class Session:
         short = [C.fill("C6", "guide_short", name=n, calls="; ".join(self.library.calls(n, self.f)))
                  for n in self.guides if n not in fresh]
         full = [f"GUIDE {self.library.guide(n, self.f)}" for n in self.guides if n in fresh]
-        return C.text("C6", "guides_head") + "\n".join(short + full) + "\n\n"
+        return C.text("C6", "guides_head") + say("\n".join(short + full), words_of(self.f.view)) + "\n\n"
 
     def read_items(self) -> list:
         """The results the steps and settle list and show: this question's, and the earlier ones it cites

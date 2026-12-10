@@ -44,7 +44,7 @@ _SCAFFOLD = re.compile(r"(?:(?:see|per|cf\.?|from|in|via|by|also|and|vs\.?)\s*)?
                        r"(?:point\s*\d+\s*)?limits?(?:\s*point\s*\d+)?|"
                        r"results?|(?:formation\s+)?card)?", re.I)
 # those sections named in the writer's own capitals, with no id: "(WHAT THE CURVES ARE, MAP)", "(ZONE_TABLE,)"
-_SECTION_REF = re.compile(r"[ \t]?\((?:[ \t]*(?:THE MAP|MAP|WHAT THE CURVES ARE|THE ZONE TABLE|ZONE_TABLE|RESULTS|LIMITS)"
+_SECTION_REF = re.compile(r"[ \t]?\((?:[ \t]*(?:THE MAP|MAP|WHAT THE CURVES ARE|THE (?:ZONE|LAYER) TABLE|ZONE_TABLE|RESULTS|LIMITS)"
                           r"[ \t]*[,;/]?)+[ \t]*\)")
 # An id that is the noun of its phrase ("of E6 alone", "I use E10 for", "in E3 (criterion ...)", "E4 labels Z2")
 # becomes "the result": deleting it would leave "of alone". An id that qualifies a noun ("the E7 zone contrast") or
@@ -227,7 +227,7 @@ def _headers(header: str) -> list:
     return [_header_key(c) for c in header.strip().strip("|").split("|")]
 
 
-_ID_COLUMN = re.compile(r"(?:zone|depth(?: interval)?|interval|lithology|top|base|formation)\b", re.I)
+_ID_COLUMN = re.compile(r"(?:zone|layer|depth(?: interval)?|interval|lithology|top|base|formation)\b", re.I)
 
 
 def _adds(header: str, has: set) -> bool:

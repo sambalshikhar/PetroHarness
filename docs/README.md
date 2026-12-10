@@ -6,6 +6,10 @@ in an answer traces back to the log. Start with the reading path for what you wa
 
 ![The Brent Group in GeoLink well 30/6-5](images/geolink-30_6-5-brent.png "The interval most examples in these pages evaluate: the Brent Group (2841–2958 m) in GeoLink well 30/6-5, a well that ships with Petrophys, with a lithology log and core. Data: GeoLink, NLOD 2.0.")
 
+**Layers and zones.** The runs of the lithology reading an interval is cut into are its lithology layers, L1, L2, ...;
+your own zones, and a formation taken as one zone, are zones, Z1, Z2, .... Screenshots and answers recorded before the
+layers had this name call them lithology zones, with Z ids.
+
 ## 1. Start here
 
 | You want to | Read, in this order |

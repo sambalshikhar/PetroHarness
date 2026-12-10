@@ -100,7 +100,7 @@ RESULTS (everything the investigation computed, by id):
 WHAT THE CURVES ARE (from the record: each curve's meaning, status and what its values show):
 ...
 
-THE ZONE TABLE (inserted where you write {{ZONE_TABLE}}; computed from the data, its values are exact and are evidence like the results: what you write must agree with it, and an empty cell is a zone without that curve):
+THE LAYER TABLE (inserted where you write {{ZONE_TABLE}}; computed from the data, its values are exact and are evidence like the results: what you write must agree with it, and an empty cell is a layer without that curve):
 ...
 
 THE MAP
@@ -121,7 +121,7 @@ WELL 30_6-5, FORMATION BRENT GP.
 | `LIMITS THE INVESTIGATION FOUND (...)` | a settled claim has a weakness note | `Point k: <weak note>` ([The limits by point](#the-limits-by-point)) | `agent/writer.py`, `readings`, `doubts` |
 | `RESULTS (everything the investigation computed, by id):` | always | `[E<k>] <result text>` per result, blank line between; cut at 60,000 characters with `... (cut)` | `agent/writer.py`, `prompt` |
 | `WHAT THE CURVES ARE (...)` | always | The provenance card ([The provenance card](#the-provenance-card)) | `agent/writer.py`, `curve_card` |
-| `THE ZONE TABLE (...)` | full form, shape `list` or `report`, and a table could be built | The code-composed table (section 6) | `agent/writer.py`, `zone_table` |
+| `THE LAYER TABLE (...)` | full form, shape `list` or `report`, and a table could be built | The code-composed table (section 6) | `agent/writer.py`, `zone_table` |
 | `THE MAP` | always | The map without its `Notes on this interval` block | `agent/writer.py`, `writer_map` |
 
 - The settled claims themselves are not in the message. They reach the writer through the points, the limits
@@ -327,7 +327,7 @@ and the settled claims name, shows it to the writer, and inserts it where the dr
 zone table lacks, is left out at delivery (section 9). The packaged style, `by_interval`, gives one row per zone. The
 second
 Brent answer's table, as delivered (first columns and rows): PERM_CC is log-shaped, so its geometric mean follows its
-mean, and Z2 (silt) and Z3 (coal) have no PERM_CC.
+mean, and L2 (silt) and L3 (coal) have no PERM_CC.
 
 ```text
 | Depth Interval (m) | Lithology | Mean PERM (mD) | Mean PERM_CC (mD) | Geometric mean PERM_CC (mD) | Mean PHIE (v/v) | ...
@@ -345,7 +345,7 @@ The rules below are in `agent/writer.py` (`prompt`, `zone_table`) unless named o
 - Full form only (`brief=False`), shape `list` or `report`.
 - At least one curve named in the question or the settled claims ([Which curves it holds](#which-curves-it-holds)).
 - The interval has at least one zone.
-- `TABLE_RULE` (rule 9) and the `THE ZONE TABLE` part are shown only when the table is not empty.
+- `TABLE_RULE` (rule 9) and the `THE LAYER TABLE` part are shown only when the table is not empty.
 
 </details>
 
@@ -408,9 +408,9 @@ classes, at most 6) lead, then the named curves. The first Brent answer's claims
 ```text
 | Zone | Lithology | Depth (m) | Curve | n | Min | Median | Mean | Max |
 |---|---|---|---|---|---|---|---|---|
-| Z1 (SAND_GROUP_1) | Sand | 2841.3242-2845.7439 | SW | 30 | 0.4706 | 0.8176 | 0.7765 | 1 |
-| Z1 (SAND_GROUP_1) | Sand | 2841.3242-2845.7439 | PERM | 29 | 0 | 4.3714 | 37.4195 | 180.0791 |
-| Z2 (SILT_GROUP_4) | Silt | 2856.1069-2858.6977 | PERM_CC | 0 | - | - | - | - |
+| L1 (SAND_GROUP_1) | Sand | 2841.3242-2845.7439 | SW | 30 | 0.4706 | 0.8176 | 0.7765 | 1 |
+| L1 (SAND_GROUP_1) | Sand | 2841.3242-2845.7439 | PERM | 29 | 0 | 4.3714 | 37.4195 | 180.0791 |
+| L2 (SILT_GROUP_4) | Silt | 2856.1069-2858.6977 | PERM_CC | 0 | - | - | - | - |
 ...
 ```
 
@@ -503,14 +503,14 @@ unsupported numbers once each, in order.
 | Read first | every citation removed (`compose.strip_citations`), the task's well name removed from the draft and the question (`checks.well_name_pattern`), each `numbers.ignore` pattern removed; numbers written in words read as digits where 20 or more or with a decimal (`numbers.spelled_as_digits`); thousands grouped by spaces ("3 114.1112") read as one number where that number is shown (`checks._regrouped`) | `agent/checks.py`, `_prepared` |
 | Minus signs | U+2212, U+FE63 and U+FF0D read as `-` (`checks.ascii_minus`); an en or em dash right before a digit, not after a word character, `.`, `%`, `)` or `]`, reads as `-` (`writer._DASH_MINUS`) | `agent/checks.py`, `agent/writer.py` |
 
-Real results on 30/6-5 Brent, against one result (`stats` of PHIE and SW: SW means 0.2265 in Z7 and 0.314 in Z5),
+Real results on 30/6-5 Brent, against one result (`stats` of PHIE and SW: SW means 0.2265 in L7 and 0.314 in L5),
 for the question "What is SW at the 25th percentile?":
 
 ```python
-number_provenance("SW is 23% in Z7 and 77% elsewhere.", ...)         # ([], 2)         fraction and its complement
-number_provenance("Z5 SW 0.314 exceeds Z7 0.2265 by 0.0875.", ...)   # ([], 3)         a difference in the sentence
-number_provenance("Z5 SW 0.314 exceeds Z7 by 0.0875.", ...)          # (['0.0875'], 2)
-number_provenance("Z7 is 30/6-5's thickest sand.", ...)              # ([], 0)         the well's name is no number
+number_provenance("SW is 23% in L7 and 77% elsewhere.", ...)         # ([], 2)         fraction and its complement
+number_provenance("L5 SW 0.314 exceeds L7 0.2265 by 0.0875.", ...)   # ([], 3)         a difference in the sentence
+number_provenance("L5 SW 0.314 exceeds L7 by 0.0875.", ...)          # (['0.0875'], 2)
+number_provenance("L7 is 30/6-5's thickest sand.", ...)              # ([], 0)         the well's name is no number
 number_provenance("SW 0.42 at the 25th percentile.", ...)            # (['0.42'], 1)   25th is an ordinal, no number
 ```
 
@@ -760,7 +760,7 @@ removes spaces before `.`, `,`, `;` and `:`. `strip_citations` applies these ste
 
 - A claim id alone is not removed (`C1-C5` also names mud gases); it goes only inside a bracket that opens with a
   claim id or `MAP`, or when joined to an evidence id by a slash. Ordinary text is kept, for example `C1-C5 gas ratios
-  (C1/C2 = 12) and the C3 map` and `porosity from the E-log (Z2/Z3) and E3.5 units`.
+  (C1/C2 = 12) and the C3 map` and `porosity from the E-log (L2/L3) and E3.5 units`.
 - `tests/test_citations.py` holds every form with its expected output; the examples are taken from it, except
   `(n = 18, E4)`, the case `compose.py` documents. Each was rerun through `strip_ids` for this page.
 
@@ -814,7 +814,7 @@ CDLA-Sharing-1.0.
 
 - **Question:** What are the VCL, PHIE and SW of the McKee Formation, and which zones are clean?
 - **Interval:** 1935.02-2017.78 m (544 samples; tops file formations_tuhua-7.csv, base: stated base)
-- **Lithology:** no lithology log: lithology zones from Petrophys's mineral solver (LITHO, clastic domain, canonical multi mineral solver)
+- **Lithology:** no lithology log: lithology layers from Petrophys's mineral solver (LITHO, clastic domain, canonical multi mineral solver)
 ...
 ```
 

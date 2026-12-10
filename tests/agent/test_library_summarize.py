@@ -44,7 +44,7 @@ def test_the_records_cutoffs_by_default(teapot):
     assert "VCL < 0.3 (record), PHIE > 0.08 (record), SW < 0.7 (record)" in r.text
     from petroharness.well import summary as S
     whole = r.text.index(f"  {S.whole_label_of(teapot.view)}:")           # the whole selection first, its label shared
-    assert whole < r.text.index("zones pooled:") and "HCPT" in r.text
+    assert whole < r.text.index("layers pooled:") and "HCPT" in r.text
     assert "written:" not in r.text                                       # nothing asked: no flags written
     assert r.numbers and all(np.isfinite(x) for x in r.numbers)
 
@@ -62,7 +62,7 @@ def test_a_looser_sw_cutoff_never_shrinks_pay(teapot):
 
 @pytest.mark.data
 def test_zones_asked_and_bad_cutoffs(teapot):
-    r = summarize(teapot, zones=["Z9", "Z10"])
-    assert "Z9 " in r.text and "zones pooled (Z9, Z10)" in r.text and "whole interval" not in r.text
+    r = summarize(teapot, zones=["L9", "L10"])
+    assert "L9 " in r.text and "layers pooled (L9, L10)" in r.text and "whole interval" not in r.text
     with pytest.raises(ToolError, match="fraction between 0 and 1"):
         summarize(teapot, sw_cutoff=70)

@@ -156,7 +156,7 @@ r2 = ask(petrophys.sample("30/6-5"), "Which zone has the best reservoir quality?
 | `direct` | bool | True | The model first says whether the question is direct; False gives every question the full investigation. | `agent.graph.turn` |
 | `interpretation` | dict or None | None | Interpretation settings, `{setting: value}` ([CONFIGURATION.md](CONFIGURATION.md#5-interpretation-settings)); over the field notes' settings. | `interval._interpretation` |
 | `field_notes` | path or None | None | A field notes file: its settings are in force, its notes go with the question. | `well.notes.load` |
-| `zones` | path or None | None | Your zones: a table (CSV, TSV or Excel) of zone, top and bottom (optional `depth_unit` and `well` columns). They frame the answer in place of the lithology zones (Z1, Z2, ... under your names; the lithology zones are kept as L1, L2, ...). | `well.user_zones.read_zones` |
+| `zones` | path or None | None | Your zones: a table (CSV, TSV or Excel) of zone, top and bottom (optional `depth_unit` and `well` columns). They frame the answer in place of the lithology layers (Z1, Z2, ... under your names; the lithology layers are kept as L1, L2, ...). | `well.user_zones.read_zones` |
 | `zones_sheet` | str or None | None (the first sheet) | The Excel sheet of the zones. | `well.user_zones.read_zones` |
 
 </details>
@@ -237,7 +237,7 @@ asked about, and the files written. `ok` is True unless `status` starts with `er
          "interval": {"name": "BRENT GP.", "top": 2841.0, "base": 2958.0, "unit": "m", "samples": 768,
                       "from": "tops file formations_30_6-5.csv, base: stated base"},
          "lithology": {"source": "lithology log", "curve": "LITHOLOGY_GEOLINK", "how": "detected"},
-         "zones": [{"zone": "Z1", "lithology": "SAND", "top": 2841.3242, "base": 2845.7439}, "... (20 zones)"],
+         "zones": [{"zone": "L1", "lithology": "SAND", "top": 2841.3242, "base": 2845.7439}, "... (20 layers)"],
          "model": "K2-Horizon-7B", "settings": "built from the LAS",
          "skills": {"library": "researched", "version": "18c03ad5d3f8"}, "skills_given": null,
          "interpret": {"vcl_cutoff": 0.3, "sw_cutoff": 0.7}, "interpreter": null,
@@ -599,7 +599,7 @@ c.adopt_zones(None)                         # 'the lithology zones (your zones t
 | Method | Returns | Arguments (defaults) | Meaning | Defined in |
 |---|---|---|---|---|
 | `set_scope(scope, by="user", chosen=False)` | list | `scope`: units of the tops file, your zones, depth ranges `TOP-BASE` or the whole well; `[]` for the interval. `chosen`: the user's answer to a question back, the next question's stretch | The stretches the questions from the next one on are about. The question session keeps it until it is changed; a question that names other stretches computes on those. | `Conversation.set_scope`, `agent.state.Session.take_user_scope` |
-| `set_frame(frame, by="user")` | str or None | `frame`: `"lithology"`, or `"zones"`, `"none"` or None for the zones in force | `"lithology"`: every lookup reports by the lithology zones under your zones. | `Conversation.set_frame` |
+| `set_frame(frame, by="user")` | str or None | `frame`: `"lithology"`, or `"zones"`, `"none"` or None for the zones in force | `"lithology"`: every lookup reports by the lithology layers under your zones. | `Conversation.set_frame` |
 | `adopt_zones(zones, sheet=None, by="user")` | str | `zones`: a zones file, or None to take your zones away; `sheet`: its Excel sheet | Your zones from the next question on. The interval is prepared again under them (no new interpretation) and the live session moves to it; earlier results say they were read under the earlier zones. | `Conversation.adopt_zones`, `Conversation._zones` |
 
 - Each change is logged with the question it takes effect at: a `scope` event (`scope`, `by`, `interval` when the
@@ -701,8 +701,8 @@ starts with `error`.
 ```python
 second.figures[0]
 # {'id': 'F9', 'kind': 'crossplot', 'source': 'E17', 'spec': {...},
-#  'caption': 'Figure 1. Crossplot of PERM_CC [mD] against PERM [mD] (zones Z1, Z4, Z5, Z6, Z7, Z9, Z13, Z14, Z15,
-#              Z18, Z19, Z20), with the 1:1 line; 343 samples. Drawn by Petrophys (pp.crossplot) from result E17.',
+#  'caption': 'Figure 1. Crossplot of PERM_CC [mD] against PERM [mD] (zones L1, L4, L5, L6, L7, L9, L13, L14, L15,
+#              L18, L19, L20), with the 1:1 line; 343 samples. Drawn by Petrophys (pp.crossplot) from result E17.',
 #  'file': 'figures/figure_1_crossplot.png', 'samples': 343}
 [(b["step"], b["why"]) for b in second.basis][:4]
 # [('normalization', 'named'), ('vclay', 'named'), ('porosity', 'named'), ('core_correction', 'named')]

@@ -220,7 +220,7 @@ logged (real output, abridged):
 ```text
 range_screening: "DTC": {"low": 38.5, "high": 300.0, "unit": "us/ft", "masked": 4914, "finite": 9427, ..., "whole_curve": true},
                  "RDEP": {"low": 0.0, "high": 100000.0, "unit": "ohm.m", "masked": 4, "finite": 14777, ...}
-stats:           Z4 HALITE 2154.6799-2568.446 m, RDEP: n 2716 of 2716, mean 3481.5028, median 3689.899, ..., max 4852.8579
+stats:           L4 HALITE 2154.6799-2568.446 m, RDEP: n 2716 of 2716, mean 3481.5028, median 3689.899, ..., max 4852.8579
 ```
 
 <details>
@@ -737,15 +737,15 @@ The Brent Group's lithology log reads 51 runs; 20 are thicker than 2 m and becom
 samples (real output, abridged):
 
 ```text
-Z1  SAND_GROUP_1              2841.3242-2845.7439 m  30 samples
-Z2  SILT_GROUP_4              2856.1069-2858.6977 m  18 samples
+L1  SAND_GROUP_1              2841.3242-2845.7439 m  30 samples
+L2  SILT_GROUP_4              2856.1069-2858.6977 m  18 samples
 ...
-Z7  SAND_GROUP_3              2877.5955-2890.8542 m  88 samples
+L7  SAND_GROUP_3              2877.5955-2890.8542 m  88 samples
 ...
-Z20 SILT_GROUP_20             2955.167-2957.9102 m   19 samples
+L20 SILT_GROUP_20             2955.167-2957.9102 m   19 samples
 ```
 
-Z7 is `SAND_GROUP_3` because the second sand run (2846.9629-2848.0298 m, 8 samples) was too thin and dropped; group
+L7 is `SAND_GROUP_3` because the second sand run (2846.9629-2848.0298 m, 8 samples) was too thin and dropped; group
 numbers count every run of a label.
 
 <details>
@@ -796,13 +796,13 @@ hold 393 of the 544 samples (real output, abridged; Data: Taranaki Basin Curated
 Petroleum & Minerals), CDLA-Sharing-1.0.):
 
 ```text
-Z1  SHALE_GROUP_1      1936.3944-1940.3568 m  27 samples
-Z2  SANDSTONE_GROUP_3  1941.576-1944.7764 m   22 samples
+L1  SHALE_GROUP_1      1936.3944-1940.3568 m  27 samples
+L2  SANDSTONE_GROUP_3  1941.576-1944.7764 m   22 samples
 ...
-Z11 SHALE_GROUP_21     2011.68-2017.776 m     41 samples
+L11 SHALE_GROUP_21     2011.68-2017.776 m     41 samples
 ```
 
-The answer header says `no lithology log: lithology zones from Petrophys's mineral solver (LITHO, clastic domain,
+The answer header says `no lithology log: lithology layers from Petrophys's mineral solver (LITHO, clastic domain,
 canonical multi mineral solver)` (`ask._lithology_text`).
 
 - The domain is Petrophys's `lithology_domain` setting, clastic unless set
@@ -835,10 +835,10 @@ BAND)_GROUP_5` was no thicker than 2 m and dropped). The harness itself zones th
 into 3 zones.
 
 ```text
-Z1 NO_LITHOLOGY_DATA_GROUP_1       590.55-604.4184 m    92 samples
-Z2 SHALE-PRONE (VCL BAND)_GROUP_1  604.5708-625.7544 m  140 samples
+L1 NO_LITHOLOGY_DATA_GROUP_1       590.55-604.4184 m    92 samples
+L2 SHALE-PRONE (VCL BAND)_GROUP_1  604.5708-625.7544 m  140 samples
 ...
-Z6 SHALE-PRONE (VCL BAND)_GROUP_6  859.6884-873.8616 m  94 samples
+L6 SHALE-PRONE (VCL BAND)_GROUP_6  859.6884-873.8616 m  94 samples
 ```
 
 - VCL is Petrophys's clay volume, so the bands follow its GR endpoints; state endpoints you know with `gr_min` and
@@ -858,7 +858,7 @@ Defined in `formation.segment_zones` unless noted.
 |---|---|---|
 | runs | `zone_layout: lithology_runs` | contiguous samples with one label |
 | minimum | 2.0 m | a run is kept only when base minus top (first to last sample) is strictly greater than the minimum; the minimum is in metres and converted to the reporting unit (`formation.segment_zones`, `FormationView.build`) |
-| ids |  | `Z1`, `Z2`, ... over the kept zones, top down |
+| ids |  | `L1`, `L2`, ... over the kept zones, top down |
 | names |  | `<LABEL>_GROUP_<k>`, k counting every run of that label, dropped ones too |
 | one zone | `zone_layout: formation` | `Z1` over every sample, labelled by the majority label other than `NO_LITHOLOGY_DATA`, else the operator's lithology, else `NO_LITHOLOGY_DATA` (`formation.formation_zone`) |
 | `stated` |  | the operator's lithology kept on the one zone where the log reads another (`formation.formation_zone`) |
@@ -867,7 +867,7 @@ Defined in `formation.segment_zones` unless noted.
 rounded to 4 decimals), `n_samples`, `indices` (interval sample indices), `stated`, and the property `thickness`
 (`base - top`).
 
-- A run of `NO_LITHOLOGY_DATA` thicker than the minimum is a zone too: Z1 of tuhua-7's Mount Messenger Formation
+- A run of `NO_LITHOLOGY_DATA` thicker than the minimum is a zone too: L1 of tuhua-7's Mount Messenger Formation
   (590.55-604.4184 m, 92 samples), where the solved lithology has no label and VCL no value.
 - Samples outside every zone stay in the interval: the whole-interval statistics include them and say how many
   ([section 14](#14-statistics-and-the-summary-layer)); on the Brent Group, 201 samples.
@@ -1002,9 +1002,9 @@ values are ([ARCHITECTURE.md](../ARCHITECTURE.md) describes its rules). Each res
 bases; on the Brent Group, whose 20 zones hold 567 of its 768 samples:
 
 ```text
-zones pooled
-whole interval (201 samples outside any zone)
-outside any zone (201 samples; not a zone)
+layers pooled
+whole interval (201 samples outside any layer)
+outside any layer (201 samples; not a layer)
 ```
 
 <details>
@@ -1167,7 +1167,7 @@ Defined in `map.render` unless noted.
 Two notes of the Brent Group (real output):
 
 ```text
-- Bad hole (BAD_HOLE > 0.5): Z2 88.9%, Z3 65% of the zone's samples; there the pad tools read mud (RHOB low, density porosity high; NPHI, PEF affected)
+- Bad hole (BAD_HOLE > 0.5): L2 88.9%, L3 65% of the layer's samples; there the pad tools read mud (RHOB low, density porosity high; NPHI, PEF affected)
 - hydrocarbon.geophysical_hydrocarbon_indicators: NO_INDICATION on 100% of the samples, but its method needs DTS, not here: samples it could not compute, not a negative result
 ```
 
@@ -1190,9 +1190,9 @@ The first look of the Brent conversation's first question opened `stats` on PHIT
 PHI_SEC, VCL, SW, PERM and PERM_CC (real output, abridged):
 
 ```text
-FIRST LOOK (each zone's key curves for the topics you chose: porosity, water_saturation, permeability_rock_quality, hydrocarbon_detection; opened for you):
+FIRST LOOK (each layer's key curves for the topics you chose: porosity, water_saturation, permeability_rock_quality, hydrocarbon_detection; opened for you):
 [E1] Each zone, every curve (its mean; a flag: the share set; class codes: each class's share):
-  Z1: PHIT mean 0.1912; PHIE mean 0.1382; PHIE_CC mean 0.1264; ...; SW mean 0.7765; PERM mean 37.4195; PERM_CC mean 135.9845
+  L1: PHIT mean 0.1912; PHIE mean 0.1382; PHIE_CC mean 0.1264; ...; SW mean 0.7765; PERM mean 37.4195; PERM_CC mean 135.9845
   ...
 ```
 

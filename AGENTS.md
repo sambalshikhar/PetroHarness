@@ -36,6 +36,6 @@ What the harness is: `README.md`, `docs/ARCHITECTURE.md`, `docs/GRAPH.md`. The c
     evaluation label enters the run; every model-facing line has a stated provenance; the harness states no
     conclusion; no rule is keyed to question wording; no evaluation text or words in model-facing text; where several
     bases or conventions are valid, the tools show them and the model chooses; the zones in force (the user's, else
-    lithology zones, called lithology layers under `layer_words`) are the unit of analysis; the model decides, and code never decides for it or corrects its
-    decisions. *Why:
+    the lithology layers: `src/petroharness/well/words.py`) are the unit of analysis; the model decides, and code
+    never decides for it or corrects its decisions. *Why:
     the harness must be general, so that no gain comes from fitting a particular set of questions.*

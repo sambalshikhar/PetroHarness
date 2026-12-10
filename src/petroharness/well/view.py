@@ -214,9 +214,8 @@ def _zones_over(depth: np.ndarray, labels: np.ndarray, layout: str, min_thicknes
 
 def _layers(layout: str) -> bool:
     """Whether a view's units are lithology layers (well.words): runs of the lithology reading (not the formation
-    layout's one zone, not the user's zones), under the layer_words switch."""
-    from petroharness import options
-    return layout != "formation" and options.get().layer_words
+    layout's one zone, not the user's zones)."""
+    return layout != "formation"
 
 
 def _as_layers(zones: list) -> list:
@@ -343,8 +342,8 @@ class FormationView:
     calc_flags: set = field(default_factory=set)     # flag curves a verb wrote in this question (unit "flag")
     # every zone of the formation, on a view narrowed to some of them (of_zones; None: `zones` are all of them)
     all_zones: Optional[list] = None
-    # what the units are called (well.words): "layer" when they are runs of the lithology reading under the layer_words
-    # switch (ids L1..), else "zone"; lithology_words: what the lithology units under the user's zones (L1..) are called
+    # what the units are called (well.words): "layer" when they are runs of the lithology reading (ids L1..), else
+    # "zone"; lithology_words: what the lithology units under the user's zones (L1..) are called
     unit_words: str = "zone"
     lithology_words: str = "zone"
 

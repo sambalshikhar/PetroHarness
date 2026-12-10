@@ -311,8 +311,8 @@ model's name and the runs folder replaced):
  "verbs": {"stats": "Describe", "profile": "Describe", "runs": "Describe", "values_at": "Describe", "section": "Describe",
            "step": "Describe", "formation_summary": "Describe", "compare": "Compare and group", "crossplot": "Compare and group", […]},
  "petrophys_verbs": ["check", "calculate", "what_if", "estimate", "classify", "summarize", "calibrate"],
- "tool_about": {"stats": "Statistics of one or more curves over each zone and the zones pooled",
-                "runs": "Where a condition holds, zone by zone", "section": "One analyzer section as recorded", […]},
+ "tool_about": {"stats": "Statistics of one or more curves over each layer and the layers pooled",
+                "runs": "Where a condition holds, layer by layer", "section": "One analyzer section as recorded", […]},
  "skills_env": "", "settings_env": ""}
 ```
 
@@ -412,8 +412,8 @@ curl -s -X POST localhost:7931/api/preview -H 'Content-Type: application/json' -
               "from": "tops file formations_30_6-5.csv, base: stated base"},
  "lithology": {"source": "lithology log", "curve": "LITHOLOGY_GEOLINK", "how": "detected"},
  "unit": "m",
- "zones": [{"zone": "Z1", "lithology": "SAND", "top": 2841.3242, "base": 2845.7439},
-           {"zone": "Z2", "lithology": "SILT", "top": 2856.1069, "base": 2858.6977}, […]],
+ "zones": [{"zone": "L1", "lithology": "SAND", "top": 2841.3242, "base": 2845.7439},
+           {"zone": "L2", "lithology": "SILT", "top": 2856.1069, "base": 2858.6977}, […]],
  "zoned": 83.3629, "interval_thickness": 117.0, "min_thickness": 2.0,
  "used": {"vcl_cutoff": {"value": 0.3, "step": "net_pay"}, "phie_cutoff": {"value": "lithology_dependent", "step": "net_pay"},
           "sw_cutoff": {"value": 0.7, "step": "net_pay"}, […], "gr_min": {"value": 20.0, "step": "vclay"}, […],
@@ -441,8 +441,8 @@ curl -s -X POST localhost:7931/api/preview -H 'Content-Type: application/json' -
                "domain": "carbonate", "inputs": ["RHOB", "VCL", "PHIE"],
                "decisions": ["No lithology curve or lithology intervals were available -> inferred LITHO from mineral volumes", […]],
                "solved": 410, "samples": 431},
- "unit": "ft", "zones": [{"zone": "Z1", "lithology": "LIMESTONE", "top": 7805.0, "base": 7844.5},
-                         {"zone": "Z2", "lithology": "LIMESTONE", "top": 7845.5, "base": 7854.5}, […]],
+ "unit": "ft", "zones": [{"zone": "L1", "lithology": "LIMESTONE", "top": 7805.0, "base": 7844.5},
+                         {"zone": "L2", "lithology": "LIMESTONE", "top": 7845.5, "base": 7854.5}, […]],
  "zoned": 179.0, "interval_thickness": 215.0, "min_thickness": 6.5617,
  "used": {"vcl_cutoff": {"value": 0.3, "step": "net_pay"}, "phie_cutoff": {"value": 0.045, "step": "net_pay"}, […],
           "lithology_domain": {"value": "carbonate", "step": "vclay"}, "matrix_type": {"value": "limestone", "step": "porosity"},
@@ -667,7 +667,7 @@ Data: Taranaki Basin Curated Well Logs Dataset (New Zealand Petroleum & Minerals
 
 Reads the user's zones from a zones file, as Petrophys reads formation tops, and returns them with what is wrong in
 them before a question is asked (`adapter.zones_info`, `well.user_zones.read_zones`). A question takes the file as its
-`zones` input: the zones then frame the answer in place of the lithology zones.
+`zones` input: the zones then frame the answer in place of the lithology layers.
 
 | Name | Type | Default | Meaning | Defined in |
 |---|---|---|---|---|
@@ -819,7 +819,7 @@ waits for a worker (`App.submit`, `adapter.arguments`).
 | `depth` | string | `""` | `investigate` gives every question the full investigation (`direct=False`); `""` or `auto` lets the model say whether the question is direct. | `adapter.arguments` |
 | `interpretation` | object | `{}` | Interpretation settings, setting name to value (`GET /api/settings`). | `adapter.arguments`, `well.settings.validate` |
 | `field_notes` | string | none | A field notes file on the server (a path, or the `path` an upload returned). | `adapter.arguments`, `adapter.notes_info` |
-| `zones` | string | none | A zones file on the server (a path, or the `path` an upload returned): the user's zones frame the answer in place of the lithology zones ([`GET /api/zones`](#get-apizones)). | `adapter.arguments`, `adapter.zones_info` |
+| `zones` | string | none | A zones file on the server (a path, or the `path` an upload returned): the user's zones frame the answer in place of the lithology layers ([`GET /api/zones`](#get-apizones)). | `adapter.arguments`, `adapter.zones_info` |
 | `follow` | string | none | A run id: the question becomes the next question of that run's conversation ([section 11](#11-conversations-and-follow-ups)). | `App.submit` |
 | `scope` | list of strings | none | The stretches the question is about, each a depth range or a unit's name, set before it runs as the user's choice (a choice of a question back, [section 11](#answering-a-question-back)); a first question or a follow-up. At most 12, each under 200 characters; anything but a list of texts answers 400 `WHAT: scope must be a list of stretches ...`. | `adapter.scope_input`, `App.submit`, `adapter.run` |
 
@@ -1342,7 +1342,7 @@ of step 2.
 ```json
 {"t": 12.5, "kind": "results", "stage": "step_1", "items": [{"id": "E1",
   "title": "Each zone, every curve (its mean; a flag: the share set; class codes: each class's share):",
-  "text": "Each zone, every curve (its mean; a flag: the share set; class codes: each class's share):\n  Z1: PHIT mean 0.1912; PHIE mean 0.1382; PHIE_CC mean 0.1264; […]", "digest": false}]}
+  "text": "Each layer, every curve (its mean; a flag: the share set; class codes: each class's share):\n  L1: PHIT mean 0.1912; PHIE mean 0.1382; PHIE_CC mean 0.1264; […]", "digest": false}]}
 {"t": 7.9, "kind": "call", "stage": "repair_1", "type": "repair", "n": 13, "number": 1,
  "findings": "These statements contradict this interval's data; correct each: WHAT: the answer says core-calibrated porosity/permeability is unavailable. […]"}
 {"t": 12.5, "kind": "reply", "stage": "step_2", "type": "step", "n": 3, "seconds": 0.0, "prompt_tokens": 22961,
@@ -1429,7 +1429,7 @@ The Brent Group's 768 samples are fewer than 1500, so nothing is thinned. Its `p
  "made": {"run": {"kind": "dynamic workflow"}, "steps": ["normalization", "input_context", […], "net_pay"],
           "lithology": {"source": "lithology log", "curve": "LITHOLOGY_GEOLINK", "codes": 36},
           "zone_rule": {"layout": "lithology_runs", "user": false, "file": null, "min_thickness": 2.0}},
- "zones": [{"zone": "Z1", "lithology": "SAND", […]}, […],
+ "zones": [{"zone": "L1", "lithology": "SAND", […]}, […],
            {"zone": "Z4", "lithology": "CROSSBEDDED SAND", "top": 2865.9, "base": 2869.4, "thickness": 3.5054,
             "samples": 24, "stats": {"VCL": 0.15634, "PHIE": 0.18894, "SW": 0.41102, "PERM": 43.725,
                                      "NET_ROCK": 95.833, "NET_RES": 95.833, "NET_PAY": 95.833, "RESFLAG": 95.833}}, […]],
@@ -1528,7 +1528,7 @@ The Brent question's `result`, cut:
 {"status": "ok", "seconds": 5.8,
  "interval": {"name": "BRENT GP.", "top": 2841.0, "base": 2958.0, "unit": "m", "samples": 768, "from": "tops file formations_30_6-5.csv, base: stated base"},
  "question_sent": null, "lithology": {"source": "lithology log", "curve": "LITHOLOGY_GEOLINK", "how": "detected"},
- "zones": [{"zone": "Z1", "lithology": "SAND", "top": 2841.3242, "base": 2845.7439}, […]],
+ "zones": [{"zone": "L1", "lithology": "SAND", "top": 2841.3242, "base": 2845.7439}, […]],
  "settings": "built from the LAS", "interpret": {"vcl_cutoff": 0.3, "sw_cutoff": 0.7}, "petrophys": "3.0.0@files-c5de047fe601",
  "read": {"topics": ["porosity", "water_saturation", "permeability_rock_quality", "hydrocarbon_detection"],
           "named": ["porosity", "water saturation", "permeability", "Brent Group", "hydrocarbon-bearing"], "parse": "ok", "depth": "investigate"},

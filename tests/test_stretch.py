@@ -161,7 +161,7 @@ def test_the_zones_of_every_stretch_are_its_label_runs_thicker_than_the_minimum(
         seen = np.zeros(n, dtype=bool)
         for k, z in enumerate(s.zones, start=1):
             idx = np.asarray(z.indices)
-            assert z.zone_id == f"Z{k}", what
+            assert z.zone_id == f"L{k}", what
             assert np.array_equal(idx, np.arange(idx[0], idx[-1] + 1)) and not seen[idx].any(), what
             seen[idx] = True
             assert set(labels[idx]) == {z.lithology}, what

@@ -243,7 +243,7 @@ class Conversation:
         return items
 
     def set_frame(self, frame: str | None, by: str = "user") -> str | None:
-        """The frame of the next questions (/frame): "lithology" (every lookup reports by the lithology zones under the
+        """The frame of the next questions (/frame): "lithology" (every lookup reports by the lithology layers under the
         user's zones) or None (the zones in force); logged as set_scope is."""
         frame = None if str(frame or "").strip().lower() in ("", "zones", "none") else str(frame).strip().lower()
         if frame not in (None, "lithology"):
@@ -253,7 +253,7 @@ class Conversation:
         return frame
 
     def adopt_zones(self, zones, sheet: str | None = None, by: str = "user") -> str:
-        """The user's zones from the next question on (/zones FILE; None: back to the lithology zones): the well's view
+        """The user's zones from the next question on (/zones FILE; None: back to the lithology layers): the well's view
         made again under them (no new interpretation), the live session moved to it as a settings change moves it, the
         change logged and named to the model."""
         if self.p is None:
@@ -286,7 +286,7 @@ class Conversation:
             self.inputs.pop("zones_sheet", None)
         then = self._zone_rows()
         self.p = self._prepared(self.p.las, self.key, self.folder, self.inputs, self.on_view)
-        said = f"your zones from {Path(path).name}" if path else "the lithology zones (your zones taken away)"
+        said = f"your zones from {Path(path).name}" if path else "the lithology layers (your zones taken away)"
         if self.live is not None:
             from petroharness.agent import graph
             task, _ = I.task_for(self.p, "(the interval)", n)

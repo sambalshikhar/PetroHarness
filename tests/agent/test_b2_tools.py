@@ -88,7 +88,7 @@ def test_t1_stats_match_numpy():
                 blocks = []
             else:
                 blocks = [(f"  {z.zone_id} ", x[z.indices], z.zone_id) for z in f.view.zones]
-            blocks += [("  zones pooled:", x[f.view.zoned], None)]
+            blocks += [("  layers pooled:", x[f.view.zoned], None)]
             away = ~np.asarray(f.view.zoned)
             if np.isfinite(np.asarray(x, dtype=float)[away]).any():      # the whole interval where it differs
                 blocks.append(("  whole interval (", x, None))
@@ -97,7 +97,7 @@ def test_t1_stats_match_numpy():
             for head, xs, zid in blocks:
                 src = r
                 if zid and not any(ln.startswith(head) for ln in r.text.splitlines()):
-                    if "zones left out to keep this short" not in r.text:
+                    if "layers left out to keep this short" not in r.text:
                         bad.append((t.well, c, zid, "missing without a left-out line"))
                     src = stats(f, c, zones=[zid])                   # asked for, it comes
                 ln = line(src.text, head)
@@ -138,13 +138,13 @@ def test_t1_runs_match_numpy():
                 continue
             # each zone: its samples where the condition holds, as their share of the zone's thickness (first to last
             # sample); a zone with none is named as such
-            by = line(r.text, "  by zone: ")
+            by = line(r.text, "  by layer: ")
             for z in f.view.zones:
                 n = int(m[z.indices].sum())
                 th = (z.base - z.top) * n / z.n_samples
-                if n and f"{z.zone_id} {num(th)} {u} ({100 * n / z.n_samples:.1f}% of the zone)" not in by:
+                if n and f"{z.zone_id} {num(th)} {u} ({100 * n / z.n_samples:.1f}% of the layer)" not in by:
                     bad.append((t.well, t.formation, text, z.zone_id, by, th))
-                if not n and not re.search(rf"; none in (?:Z\d+, )*{z.zone_id}(?:, |$)", by):
+                if not n and not re.search(rf"; none in (?:L\d+, )*{z.zone_id}(?:, |$)", by):
                     bad.append((t.well, t.formation, text, z.zone_id, "not named as holding none", by))
             # the interval: every sample where it holds, as its share of the gross (first to last sample)
             d = np.asarray(f.depth, dtype=float)
@@ -168,11 +168,11 @@ def test_t1_compare_matches_numpy_and_scipy():
         for a, b in pairs:
             r = compare(f, a, b, tolerance=0.02)
             xa, xb = f.view.values(a), f.view.values(b)
-            for head, idx in [(f"  {z.zone_id} ", z.indices) for z in f.view.zones] + [("  zones pooled:", f.view.zoned)]:
+            for head, idx in [(f"  {z.zone_id} ", z.indices) for z in f.view.zones] + [("  layers pooled:", f.view.zoned)]:
                 pa, pb = xa[idx], xb[idx]
                 ok = np.isfinite(pa) & np.isfinite(pb)
                 if not any(ln.startswith(head) for ln in r.text.splitlines()):
-                    if "zones left out to keep this short" not in r.text:
+                    if "layers left out to keep this short" not in r.text:
                         bad.append((t.well, a, b, head, "missing without a left-out line"))
                     continue
                 ln = line(r.text, head)
@@ -229,7 +229,7 @@ def test_t1_profile_matches_numpy():
                 meds.append((z, float(np.median(x))))
                 if field(ln, "median") != num(float(np.median(x))) or field(ln, "mean") != num(float(x.mean())):
                     bad.append((t.well, c, z.zone_id, ln, np.median(x), x.mean()))
-            hi_line = next((ln for ln in r.text.splitlines() if ln.startswith("  highest zone by each statistic:")), "")
+            hi_line = next((ln for ln in r.text.splitlines() if ln.startswith("  highest layer by each statistic:")), "")
             if len(meds) >= 2 and len({m for _, m in meds}) > 1:
                 top = max(m for _, m in meds)
                 his = [z.zone_id for z, m in meds if m == top]
@@ -283,8 +283,8 @@ def test_t2_absent_curve_names_what_is_available():
         stats(f, "NO_SUCH_CURVE")
     with pytest.raises(ToolError, match="curves with data"):
         compare(f, "NO_SUCH_CURVE", keys(f)[0])
-    with pytest.raises(ToolError, match="zones: Z1"):
-        stats(f, keys(f)[0], zones=["Z999"])
+    with pytest.raises(ToolError, match="layers: L1"):
+        stats(f, keys(f)[0], zones=["L999"])
     first = stats(f, keys(f)[0], statistics=["skewness"]).shown.splitlines()[0]          # said, with how to derive it
     assert first.startswith("no statistic 'skewness' in this tool (it computes n, mean") and "calc" in first
     with pytest.raises(ToolError, match="sections: "):
@@ -425,9 +425,9 @@ def test_t5_labelled():
                 if not head.startswith(f"{c}{f' [{cv.unit}]' if cv.unit else ''} = {cv.meaning} ({E.status(f, c)}"):
                     bad.append((t.well, c, head[:80]))
                 for ln in text.splitlines()[1:]:
-                    if not re.match(r"  (Z\d+ |zones pooled:|these zones pooled:|whole interval \(\d+ samples outside any zone\):|"
-                                    r"outside any zone \(\d+ samples; not a zone\):|"
-                                    r"highest zone by each statistic:|lowest zone by each statistic:|with depth \(rank|"
+                    if not re.match(r"  (L\d+ |layers pooled:|these layers pooled:|whole interval \(\d+ samples outside any layer\):|"
+                                    r"outside any layer \(\d+ samples; not a layer\):|"
+                                    r"highest layer by each statistic:|lowest layer by each statistic:|with depth \(rank|"
                                     r"  (upper|middle|lower) third )", ln):     # a single zone's thirds
                         bad.append((t.well, c, ln[:80]))
     assert not bad, bad[:10]
@@ -456,7 +456,7 @@ def real(c):
     for t, f in F():
         if c in f.inv.curves and len(f.view.zones) >= 2 and np.isfinite(f.view.zone_values(f.view.zones[0], c)).any():
             return t, f
-    pytest.skip(f"no formation with {c} and two zones")
+    pytest.skip(f"no formation with {c} and two layers")
 
 
 @pytest.mark.data
@@ -471,8 +471,8 @@ def test_t6_nan_zone():
     g = Formation(f.inv, Mutated(f.view, c, drop), f.store)
     before, after = stats(f, c).text, stats(g, c).text
     assert re.search(r": n 0 of \d+$", line(after, f"  {z1.zone_id} "))
-    n_before = int(field(line(before, "  zones pooled:"), "n"))
-    n_after = int(field(line(after, "  zones pooled:"), "n"))
+    n_before = int(field(line(before, "  layers pooled:"), "n"))
+    n_after = int(field(line(after, "  layers pooled:"), "n"))
     assert n_before - n_after == int(np.isfinite(f.view.zone_values(z1, c)).sum())
     assert line(after, f"  {f.view.zones[1].zone_id} ") == line(before, f"  {f.view.zones[1].zone_id} ")
 
@@ -483,22 +483,22 @@ def test_t6_flat_curve():
     g = Formation(f.inv, Mutated(f.view, "PHIE", lambda x: np.where(np.isfinite(x), 0.15, np.nan)), f.store)
     r = stats(g, "PHIE").text
     r = stats(g, "PHIE", statistics=["mean", "std"]).text
-    assert field(line(r, "  zones pooled:"), "std") == "0" and field(line(r, "  zones pooled:"), "mean") == "0.15"
+    assert field(line(r, "  layers pooled:"), "std") == "0" and field(line(r, "  layers pooled:"), "mean") == "0.15"
     p = profile(g, "PHIE").text                                   # equal values: no ranking, no order with depth
-    assert "highest zone by" not in p and "with depth" not in p
+    assert "highest layer by" not in p and "with depth" not in p
 
 
 @pytest.mark.data
 def test_t6_shift_moves_means_and_differences():
     t, f = real("PHIE")
     g = Formation(f.inv, Mutated(f.view, "PHIE", lambda x: x + 0.05), f.store)
-    a = float(field(line(stats(f, "PHIE").text, "  zones pooled:"), "mean"))
-    b = float(field(line(stats(g, "PHIE").text, "  zones pooled:"), "mean"))
+    a = float(field(line(stats(f, "PHIE").text, "  layers pooled:"), "mean"))
+    b = float(field(line(stats(g, "PHIE").text, "  layers pooled:"), "mean"))
     assert abs(b - a - 0.05) < 1e-3
     other = next((c for c in ("PHIE_CC", "PHIT") if c in f.inv.curves), None)
     if other:
-        d0 = float(field(line(compare(f, "PHIE", other).text, "  zones pooled:"), "difference mean"))
-        d1 = float(field(line(compare(g, "PHIE", other).text, "  zones pooled:"), "difference mean"))
+        d0 = float(field(line(compare(f, "PHIE", other).text, "  layers pooled:"), "difference mean"))
+        d1 = float(field(line(compare(g, "PHIE", other).text, "  layers pooled:"), "difference mean"))
         assert abs(d1 - d0 - 0.05) < 1e-3
 
 
@@ -508,11 +508,11 @@ def test_t6_condition_follows_the_data():
     g = Formation(f.inv, Mutated(f.view, "SW", lambda x: x - 10.0), f.store)
     z = f.view.zones[0]
     share = 100 * np.isfinite(f.view.zone_values(z, "SW")).mean()
-    by = line(runs(g, "SW < 0").text, "  by zone: ")
+    by = line(runs(g, "SW < 0").text, "  by layer: ")
     if share:
-        assert re.search(rf"\b{z.zone_id} [\d.]+ \S+ \({share:.1f}% of the zone\)", by), (z.zone_id, share, by)
+        assert re.search(rf"\b{z.zone_id} [\d.]+ \S+ \({share:.1f}% of the layer\)", by), (z.zone_id, share, by)
     else:
-        assert re.search(rf"; none in (?:Z\d+, )*{z.zone_id}(?:, |$)", by), (z.zone_id, by)
+        assert re.search(rf"; none in (?:L\d+, )*{z.zone_id}(?:, |$)", by), (z.zone_id, by)
     g2 = Formation(f.inv, Mutated(f.view, "SW", lambda x: x + 10.0), f.store)
     assert runs(g2, "SW < 1").text.startswith("No interval where SW < 1")
 

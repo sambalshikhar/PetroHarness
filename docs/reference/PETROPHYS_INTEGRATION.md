@@ -35,7 +35,7 @@ flowchart TB
 |---|---|---|
 | Petrophys build | release 3.0.0 from PyPI (`pip install petrophys==3.0.0`) | `pyproject.toml`, `README.md` (install) |
 | Interpretation of the raw LAS | Petrophys, once per well and setting, cached by content | `well/prepare.py`, `prepare_well` |
-| Lookups | Petrophys's six analyzers on each lithology zone; every statistic from `curve_statistics` | `record/catalog.py`, `well/stats.py` |
+| Lookups | Petrophys's six analyzers on each lithology layer; every statistic from `curve_statistics` | `record/catalog.py`, `well/stats.py` |
 | Verbs over Petrophys | `check`, `calculate`, `what_if`, `estimate`, `classify`, `summarize`, `calibrate` | `agent/library/` |
 | Functions reachable by `search` and `run` | 304 public functions from 103 modules, generated at import | `agent/library/api.py`, `registry()` |
 | Figures | Petrophys `visualization`; the harness has no drawing code | `figures.py` |
@@ -98,7 +98,7 @@ python3.10 -m venv .venv
 ## 4. Petrophys during preparation
 
 Three uses of Petrophys stand behind every lookup: its interpretation of the well (the step record), its analyzers run
-on each lithology zone, and its `curve_statistics` for every statistic shown.
+on each lithology layer, and its `curve_statistics` for every statistic shown.
 
 <details>
 <summary>The interpretation</summary>
@@ -233,7 +233,7 @@ A Petrophys function named where an object belongs is run, on 30/6-5 Brent:
 ```text
 {"classify": {"what": "detect_gas_effect"}}
 [E1] Petrophys petrophys.interpretation.porosity.total_porosity.detect_gas_effect: Detect gas effect from neutron-density crossover. Inputs: nphi NPHI; phi_d PHID (it is filed under calculate). It returns: bool or np.ndarray True where gas effect detected
-  result: written as DETECT_GAS_EFFECT; share set (%) 1.94 zones pooled; Z1 3.3333; Z2 0; ...; Z5 12.1212; ...
+  result: written as DETECT_GAS_EFFECT; share set (%) 1.94 layers pooled; L1 3.3333; L2 0; ...; L5 12.1212; ...
   curves of this question: DETECT_GAS_EFFECT (every lookup reads them)
 ```
 
@@ -316,8 +316,8 @@ A limestone matrix on 30/6-5 Brent (the per-zone lines and the later curves cut)
 
 ```text
 [E33] porosity recomputed by Petrophys with matrix limestone; inputs: method density (record), matrix limestone (asked), fluid_density 1 (record), fluid_slowness 189 (record), clay_porosity 0.2307 (record); then saturation, permeability, rock_quality, bvw, mhi, net_pay (they read its outputs)
-  PHID: mean 0.1603 -> 0.1894 (+0.02907) zones pooled; 566 samples changed
-    each zone (mean, baseline -> changed): Z1 0.1586 -> 0.1881; Z2 0.2269 -> 0.254; ...
+  PHID: mean 0.1603 -> 0.1894 (+0.02907) layers pooled; 566 samples changed
+    each layer (mean, baseline -> changed): L1 0.1586 -> 0.1881; L2 0.2269 -> 0.254; ...
     the baseline reproduces the record's PHID (99.1% of samples within 1%)
   ...
 ```
@@ -345,10 +345,10 @@ same parameter; `zones` limits the samples to those zones.
 | `matrix` | `apparent` | `interpretation.lithology.apparent_matrix`: `apparent_total_porosity`, `apparent_matrix_density`, `apparent_matrix_volumetric_pe`; `matrix_properties.MINERAL_PROPERTIES` | Zone medians; Umaa needs PEF | `RHOMAA`, `UMAA` |
 | `temperature` | `gradient` | `interpretation.temperature.temp_gradient.gradient_from_bht` | The record's TEMP per zone; BHT and TD from `bht_f` and `td`, else the LAS header | - |
 
-A Pickett fit on the water-bearing sands of 30/6-5 Brent (Z13, Z14, Z15 and Z19, where SW is at or near 1):
+A Pickett fit on the water-bearing sands of 30/6-5 Brent (L13, L14, L15 and L19, where SW is at or near 1):
 
 ```json
-{"estimate": {"parameter": "rw", "method": "pickett", "zones": ["Z13", "Z14", "Z15", "Z19"]}}
+{"estimate": {"parameter": "rw", "method": "pickett", "zones": ["L13", "L14", "L15", "L19"]}}
 ```
 
 ```text
@@ -376,7 +376,7 @@ Held readings on 30/6-5 Brent, every measured log:
 ```text
 {"check": {"what": "held_readings"}}
 [E42] Held readings (Petrophys find_held_readings: one value repeated over 10 or more samples, repeat tolerance 0 in each log's unit) in CALI, NPHI, RHOB, DTE, RDEP, SP, RSHA, RMED
-  CALI: 12.4% of its samples here held; 6 runs, 14.4776 m in all: 2879.729-2881.1006 m, 2882.9294-2884.9106 m, ...; held at 8.453, 8.469, 8.492; by zone: Z7 65.9%; Z8 18.8%; Z15 38.8%; written: HELD_CALI
+  CALI: 12.4% of its samples here held; 6 runs, 14.4776 m in all: 2879.729-2881.1006 m, 2882.9294-2884.9106 m, ...; held at 8.453, 8.469, 8.492; by layer: L7 65.9%; L8 18.8%; L15 38.8%; written: HELD_CALI
   none held: NPHI, RHOB, DTE, RDEP, SP, RSHA, RMED
 ```
 
@@ -402,7 +402,7 @@ available -> mineral volumes computed, LITHO not inferred or overwritten`); `cla
 ```text
 {"classify": {"what": "minerals"}}
 [E1] minerals by Petrophys MultiMineralSolver (porosity solved with the minerals, VCL given) on rows RHOB, NPHI, PEF, DT; solved 100.0% of samples; poor fit (residual over the library's tolerance) 3.4%
-  quartz mean volume over solved samples: Z2 0.4306; Z1 0.4123; Z4 0.3625; ... (30 other zones lower); pooled 0.06248
+  quartz mean volume over solved samples: L2 0.4306; L1 0.4123; L4 0.3625; ... (30 other layers lower); pooled 0.06248
   ...
   written: V_QUARTZ, V_CALCITE, V_DOLOMITE, V_ANHYDRITE, MM_POOR_FIT (curves of this question)
 ```
@@ -426,7 +426,7 @@ available -> mineral volumes computed, LITHO not inferred or overwritten`); `cla
 ```text
 {"summarize": {"what": "pay", "sw_cutoff": 0.5}}
 [E27] pay by Petrophys summarize_pay, cutoffs VCL < 0.3 (record), PHIE > 0.08 (library standard), SW < 0.5 (asked): flags recomputed ... with this one cutoff set and no exclusions (...); ...
-  zones pooled: gross 86.7162, net rock 55.6261, net reservoir 54.2546, net pay 21.4883 (141 of 567 samples); net-to-gross reservoir 0.6257, pay 0.2478, pay PHIE 0.2243, pay SW 0.2474; HCPT 3.6274 m
+  layers pooled: gross 86.7162, net rock 55.6261, net reservoir 54.2546, net pay 21.4883 (141 of 567 samples); net-to-gross reservoir 0.6257, pay 0.2478, pay PHIE 0.2243, pay SW 0.2474; HCPT 3.6274 m
   ...
   written: NET_RES_SW0_5, NET_PAY_SW0_5 (flags of this question: runs, stats and conditions read them)
 ```
@@ -612,7 +612,7 @@ apparent_water_resistivity needs rt (curve, ohm.m; Deep Resistivity here: RDEP o
 
 {"estimate": {"run": "apparent_water_resistivity", "args": {"rt": "RDEP", "phi": "PHIE", "m": 2}}}
 [E4] Petrophys petrophys.interpretation.electrical.rw.rwa.apparent_water_resistivity: Apparent water resistivity ``Rwa = Rt * phi**m / a`` (ohm.m). Inputs: rt RDEP (asked); phi PHIE (asked); m 2 (asked). It returns: float or array Rwa in ohm.m; NaN where Rt or porosity is missing or not positive.
-  result: written as APPARENT_WATER_RESIS; mean 0.4631 zones pooled; Z1 0.1235; Z2 0.0683; Z3 0.06196; Z4 0.4163; Z5 1.1193; Z6 0.2317; Z7 1.7013; ...
+  result: written as APPARENT_WATER_RESIS; mean 0.4631 layers pooled; L1 0.1235; L2 0.0683; L3 0.06196; L4 0.4163; L5 1.1193; L6 0.2317; L7 1.7013; ...
   curves of this question: APPARENT_WATER_RESIS (every lookup reads them)
 ```
 
@@ -777,7 +777,7 @@ On 30/6-5 Brent (four parts cut):
 ```text
 {"calculate": {"run": "thomas_stieber", "args": {"phi_sand": 0.25, "phi_shale": 0.1}, "label": "TS"}}
 [E23] Petrophys petrophys.interpretation.clay_volume.thomas_stieber.thomas_stieber: Decompose total porosity and shale volume into laminar, dispersed and structural shale. Inputs: phit PHIT; vsh VCL; phi_sand 0.25 (asked); phi_shale 0.1 (asked)
-  v_laminar: written as TS_V_LAMINAR; mean 0.2346 zones pooled; Z1 0.1959; Z2 0.09039; ...
+  v_laminar: written as TS_V_LAMINAR; mean 0.2346 layers pooled; L1 0.1959; L2 0.09039; ...
   ...
   regime: written as TS_REGIME; classes, share of the zones' samples: 0 20.6%; 1 57.3%; 2 22.0%
   curves of this question: TS_V_LAMINAR, TS_V_DISPERSE, TS_V_STRUCTUR, TS_SAND_POROS, TS_NET_TO_GRO, TS_REGIME (every lookup reads them)
@@ -924,7 +924,7 @@ THE ANSWER:
 <the answer as written>
 
 CANDIDATE FIGURES:
-F1: Histogram of PHIE_CC [v/v] by zone (all zones) (from result E9)
+F1: Histogram of PHIE_CC [v/v] by layer (all layers) (from result E9)
 ...
 F16: Buckles plot: Sw against porosity, with hyperbolas of constant bulk-volume water (porosity x Sw) (the interval's PHIE, SW) (a standard display of the interval)
 ```

@@ -46,7 +46,7 @@ def test_the_map_names_the_reach_and_the_units_with_their_depths(brent):
     for part in ("NORDLAND GP. 181-726 m", "Ness Fm. 2841-2865 m", "DUNLIN GP. 2958-3223 m", "Statfjord Fm. 3223-3556 m"):
         assert part in units, (part, units[:300])
     lines = text.splitlines()
-    assert lines.index(reach) < next(i for i, l in enumerate(lines) if l.startswith("Zones: "))
+    assert lines.index(reach) < next(i for i, l in enumerate(lines) if l.startswith("Lithology layers: "))
 
 
 def test_the_map_counts_the_units_beyond_the_ones_it_lists(brent):

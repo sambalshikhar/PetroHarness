@@ -188,7 +188,7 @@ samples; tops file formations_costa.csv, base: stated base)`.
 | `zone_vcl_bands` | two numbers or null | null (the policy's `[0.3, 0.6]`) | The VCL edges of the clean, shaly and shale-prone bands that zone a well with neither a lithology log nor a solved lithology. | `DataPaths.zone_vcl_bands` |
 | `reach` | `well` or `focus` | `well` | What a question can reach. `well`: any stretch of the well (a unit of the tops file, the user's zones, a depth range) through a tool's zones, a verb's run under `where`, and the question's scope; intervals listed uncut by zones. `focus`: the interval only, as a benchmark frames its answers (every welllogbench config sets it). | `DataPaths.reach`, `agent.selection` |
 | `units` | list | `[]`; a question sets it | The tops file's units over the whole well (name, top, base), selectable by name under `reach: well`. Set by `interval.prepare` from the tops file. | `DataPaths.units`, `interval._units` |
-| `zones` | list | `[]`; `--zones` sets it | The user's zones (name, top, base), which frame the question in place of the lithology zones; read from a zones file by `well.user_zones.read_zones`. | `DataPaths.zones`, `well.view._user_zones` |
+| `zones` | list | `[]`; `--zones` sets it | The user's zones (name, top, base), which frame the question in place of the lithology layers; read from a zones file by `well.user_zones.read_zones`. | `DataPaths.zones`, `well.view._user_zones` |
 | `zones_source` | text or null | null | The zones file's name, as the map names it. | `DataPaths.zones_source` |
 | `basis` | `all` or `zones` | `all` | The tools' statistics: each zone, the zones pooled and the whole interval (`all`), or the zones only (`zones`; the record keeps all three). | `DataPaths.basis` |
 | `analyzer_class_tables` | text or null | null (the policy's `analyzers.class_tables`, `current`: the library's own tables) | The class-table set the Petrophys analyzers classify with: a set a Petrophys context package ships, for data that package's context interprets. | `DataPaths.analyzer_class_tables`, `well.view.FormationView.build` |
@@ -664,7 +664,7 @@ Notes:
 | Two lithology logs and none named | `ValueError` naming both | `well.formation.find_lithology_curve` |
 | A bad skill library | `LibraryError` with each problem | `agent.direction.load` |
 | A field notes file with an unknown key, bad settings or too many or too long notes | `ValueError` per entry, with the fix | `well.notes.load` |
-| `PETROHARNESS_SET` naming no switch | `ValueError: PETROHARNESS_SET: no option '<name>'; options: cell_thickness, every_sample, layer_words, tight_numbers` | `options.parse` |
+| `PETROHARNESS_SET` naming no switch | `ValueError: PETROHARNESS_SET: no option '<name>'; options: cell_thickness, every_sample, tight_numbers` | `options.parse` |
 | Hosted tracing switched on | `RuntimeError` at import; the process stops | `agent.graph.no_hosted_tracing` |
 | No endpoint for a question | `ValueError: WHAT: no model endpoint. ...` | `ask._model_key` |
 

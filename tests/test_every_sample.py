@@ -1,7 +1,7 @@
-"""The every_sample switch (petroharness.options): on, the samples outside the zones are classified by each analyzer's
-run over the whole interval and reported as class shares and depth runs "between zones"; off (benchmark questions),
+"""The every_sample switch (petroharness.options): on, the samples outside the layers are classified by each analyzer's
+run over the whole interval and reported as class shares and depth runs "between layers"; off (benchmark questions),
 nothing changes. On for a question on the user's own well (options.own_well), off otherwise. A real well (HW-3,
-KHARAIB-2: 49 samples outside its eight zones)."""
+KHARAIB-2: 49 samples outside its eight lithology layers)."""
 from __future__ import annotations
 
 from functools import lru_cache
@@ -10,9 +10,9 @@ import numpy as np
 
 from petroharness import options
 from petroharness.record.analyzers import between_rows, sample_labels
-from petroharness.well.words import ZONES
+from petroharness.well.words import LAYERS
 
-BETWEEN = ZONES.between      # the zones' words: these tests build the view with layer_words off
+BETWEEN = LAYERS.between
 
 from _wells import CASES, task_cfg
 
@@ -59,7 +59,7 @@ def test_off_no_run_between_zones_and_no_label_outside_them():
     assert all(x is None for x in labs[rows])
     from petroharness.agent.schemas import call
     text = _with(False, lambda: call(f, "section", {"key": KEY}).text)
-    assert BETWEEN not in text and "no class (the analyzers classify the zones' samples)" in text
+    assert BETWEEN not in text and "no class (the analyzers classify the layers' samples)" in text
 
 
 # --- on: every sample ----------------------------------------------------------------------------------------------
@@ -86,7 +86,7 @@ def test_on_runs_between_zones_hold_only_samples_outside_them_and_count_each_onc
             if r.zone != BETWEEN:
                 continue
             held = (d >= r.top) & (d <= r.base)
-            assert out[held].all(), f"run {r.top}-{r.base} crosses a zone"      # never joined across a zone
+            assert out[held].all(), f"run {r.top}-{r.base} crosses a layer"      # never joined across a zone
             seen += held
     assert (seen[rows] == 1).all() and (seen[~out] == 0).all()
 
@@ -95,12 +95,12 @@ def test_on_the_section_counts_the_samples_between_zones_apart_and_lists_their_r
     from petroharness.agent.schemas import call
     f = formation(True)
     text = _with(True, lambda: call(f, "section", {"key": KEY}).text)
-    assert "the 49 samples outside the zones are classified too" in text
-    assert "POTENTIAL_PAY in all:" in text and "between zones: 45 of the 49 samples outside the zones (91.8%)" in text
+    assert "the 49 samples outside the layers are classified too" in text
+    assert "POTENTIAL_PAY in all:" in text and "between layers: 45 of the 49 samples outside the layers (91.8%)" in text
     pay = next(ln for ln in text.splitlines() if ln.startswith("  POTENTIAL_PAY: "))
-    assert pay.index("Z8") < pay.index("between zones 7805.5-7806.5")   # the zones first, then the runs between
+    assert pay.index("L8") < pay.index("between layers 7805.5-7806.5")   # the zones first, then the runs between
     assert "7846.5, 7866.5-7867.5" in pay                             # two gaps either side of a zone: two runs
-    whole = next(ln for ln in text.splitlines() if "samples outside any zone (" in ln)
+    whole = next(ln for ln in text.splitlines() if "samples outside any layer (" in ln)
     assert "POTENTIAL_PAY 91.8%; where: POTENTIAL_PAY" in whole
 
 

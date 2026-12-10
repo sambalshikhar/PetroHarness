@@ -76,16 +76,18 @@ porosity and water saturation of the Brent Group, and is any of it hydrocarbon-b
 | Nodes | What happened |
 |---|---|
 | `build → read → first_look` | The READ call chose four topics and an investigation; the first look opened E1 |
-| `ask → plan → decide → act` | Step 1: four claims, all hypotheses; the points asked for in one more call (`step_1_points`); 2 guides read, a `compare` and a `runs`: E2–E8 opened |
-| `ask → decide → act`, six times | Steps 2, 3 and 5 opened E9, E10–E12 and E13. Steps 4, 6 and 7 opened nothing new and went on because each showed results held back from the step before |
-| `ask → decide → close` | Step 8, the cap: done |
-| `settle → write → verify` | The checker found statements the record contradicts, among other findings, in the draft |
-| `repair → verify`, twice | Each round's patches (`repair_1`, `repair_2`) were placed, but the checker still found one of the round's findings in the patched draft, so the round asked for the whole answer from it (`repair_1_whole`, `repair_2_whole`) |
-| `verify → finalize` | Both rounds used; status `ok` |
+| `ask → plan → decide → act` | Step 1: three claims, all hypotheses; the points asked for in one more call (`step_1_points`); two guides read and a section asked for: E2–E8 opened |
+| `ask → decide → act` | Step 2: the three claims revised on the results, each now moderate; three sections and a `runs` asked for: E9–E12 opened |
+| `ask → decide → act` | Step 3: only `get` calls, nothing new opened; it went on because it showed results held back from step 2 |
+| `ask → decide → act → close` | Step 4: the second step in a row that started settled, changed no claim and opened nothing new: converged |
+| `settle → write → verify` | The checker found nothing to correct in the draft |
+| `verify → finalize` | Status `ok` |
 
-Sixteen model calls in the graph: READ, eight steps, the points request, settle, the writer and four repair calls. In
-the same recording the second question ended before the cap: its step 7 asked only for two `get` calls, with no result
-held back from step 6, so it opened nothing new and ended the investigation.
+Eight model calls in the graph: READ, four steps, the points request, settle and the writer. In the same recording the
+second question took the repair loop: its step 7 opened nothing new, with no result held back from step 6, and ended
+the investigation; the checker then found one unsupported number in the draft. The first round's patch was placed but
+the number stood, so the round asked for the whole answer (`repair_1_whole`); the second round's patch (`repair_2`)
+left nothing to correct.
 
 ### Why a graph
 

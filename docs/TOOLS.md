@@ -33,7 +33,7 @@ Petrophys where the record cannot give the answer.
 
 | Group | What users ask | The record's lookups | Over Petrophys |
 |---|---|---|---|
-| **describe** | "what is the porosity in Z2?", "where is SW below 0.5?" | stats, profile, runs, values_at, section, step, formation_summary | |
+| **describe** | "what is the porosity in L2?", "where is SW below 0.5?" | stats, profile, runs, values_at, section, step, formation_summary | |
 | **compare and group** | "is porosity higher where shale is lower?", "by rock type?" | compare, crossplot, overlap, lithology_stats, zone_contrast, curve_order, vertical_sequence | |
 | **check** | "where are the washouts?", "held readings?", "is core depth-matched?" | spike_flags, adjacent_jumps, threshold_exceedance, data_record, lag_correlation | `check` |
 | **calculate** | "SW with Indonesia", "porosity with a dolomite matrix", "what Rw does the well suggest?", "what is m?" | | `calculate`, `what_if`, `estimate` |
@@ -61,16 +61,16 @@ Each case below comes from a sample well that ships with Petrophys, with the res
 {"what_if": {"property": "net_pay", "parameter": "sw_cutoff", "values": [0.5, 0.6, 0.7], "target": "NET_PAY"}}
 ```
 
-and Petrophys runs the net-pay step once per value, every other input taken from the record (zones Z10 to Z20 hold
+and Petrophys runs the net-pay step once per value, every other input taken from the record (zones L10 to L20 hold
 no pay at any cutoff and are cut here):
 
 ```text
-net_pay: sw_cutoff tried at 0.5, 0.6, 0.7 (the record's: 0.7); NET_PAY (share set (%)), zones pooled and each zone; every other input is the record's
-  baseline (record's parameters): 29.9824 pooled; Z1 43.3333; Z2 0; Z3 0; Z4 95.8333; Z5 90.9091; Z6 33.3333; Z7 100; Z8 6.25; Z9 60; […]
+net_pay: sw_cutoff tried at 0.5, 0.6, 0.7 (the record's: 0.7); NET_PAY (share set (%)), layers pooled and each layer; every other input is the record's
+  baseline (record's parameters): 29.9824 pooled; L1 43.3333; L2 0; L3 0; L4 95.8333; L5 90.9091; L6 33.3333; L7 100; L8 6.25; L9 60; […]
     the baseline reproduces the record's NET_PAY (every sample within 1%)
-  sw_cutoff 0.5: 24.8677 pooled; Z1 13.3333; Z2 0; Z3 0; Z4 83.3333; Z5 87.8788; Z6 26.6667; Z7 95.4545; Z8 0; Z9 0; […]
-  sw_cutoff 0.6: 27.1605 pooled; Z1 23.3333; Z2 0; Z3 0; Z4 91.6667; Z5 87.8788; Z6 33.3333; Z7 100; Z8 0; Z9 20; […]
-  sw_cutoff 0.7: 29.9824 pooled; Z1 43.3333; Z2 0; Z3 0; Z4 95.8333; Z5 90.9091; Z6 33.3333; Z7 100; Z8 6.25; Z9 60; […]
+  sw_cutoff 0.5: 24.8677 pooled; L1 13.3333; L2 0; L3 0; L4 83.3333; L5 87.8788; L6 26.6667; L7 95.4545; L8 0; L9 0; […]
+  sw_cutoff 0.6: 27.1605 pooled; L1 23.3333; L2 0; L3 0; L4 91.6667; L5 87.8788; L6 33.3333; L7 100; L8 0; L9 20; […]
+  sw_cutoff 0.7: 29.9824 pooled; L1 43.3333; L2 0; L3 0; L4 95.8333; L5 90.9091; L6 33.3333; L7 100; L8 6.25; L9 60; […]
 ```
 
 **"Does the log porosity match the core plugs?"** on 25/5-1 between 2990 and 3290 m (no tops file: the interval is
@@ -79,9 +79,9 @@ pooled and zone by zone:
 
 ```text
 PHIE against core PHIC (Petrophys calibrate_porosity: R2 of the core-log correlation, bias = mean(log - core), RMSE, and the fitted line log = slope * core + intercept; a slope near 1 with a small bias is a calibrated log). core_vs_log gives the values side by side.
-  zones pooled: n 331 plugs, R2 0.1853, bias -0.03806 (log - core), RMSE 0.094; line: log = 0.6065 * core + 0.02465
+  layers pooled: n 331 plugs, R2 0.1853, bias -0.03806 (log - core), RMSE 0.094; line: log = 0.6065 * core + 0.02465
   […]
-  Z4: n 89 plugs, R2 0.1129, bias 0.01446 (log - core), RMSE 0.03795; line: log = -0.2562 * core + 0.2613
+  L4: n 89 plugs, R2 0.1129, bias 0.01446 (log - core), RMSE 0.03795; line: log = -0.2562 * core + 0.2613
   […]
 ```
 
@@ -181,8 +181,8 @@ begins (Data: GeoLink, NLOD 2.0):
 
 ```text
 minerals by Petrophys MultiMineralSolver (porosity solved with the minerals, VCL given) on rows RHOB, NPHI, PEF, DT; solved 100.0% of samples; poor fit (residual over the library's tolerance) 7.4%
-  quartz mean volume over solved samples: Z45 0.4433; Z2 0.4306; Z43 0.4296; Z1 0.4123; Z4 0.3625; Z44 0.3069; Z42 0.2945; Z40 0.1044; Z41 0.0879; Z28 0.06492; Z12 0.05345; Z46 0.04966 (34 other zones lower); pooled 0.1865
-  calcite mean volume over solved samples: Z6 0.8518; Z15 0.8393; Z9 0.8101; Z8 0.7932; Z7 0.7789; Z11 0.7692; Z22 0.7689; Z21 0.7481; Z26 0.7471; Z25 0.7423; Z20 0.7402; Z23 0.7393 (34 other zones lower); pooled 0.3766
+  quartz mean volume over solved samples: L45 0.4433; L2 0.4306; L43 0.4296; L1 0.4123; L4 0.3625; L44 0.3069; L42 0.2945; L40 0.1044; L41 0.0879; L28 0.06492; L12 0.05345; L46 0.04966 (34 other layers lower); pooled 0.1865
+  calcite mean volume over solved samples: L6 0.8518; L15 0.8393; L9 0.8101; L8 0.7932; L7 0.7789; L11 0.7692; L22 0.7689; L21 0.7481; L26 0.7471; L25 0.7423; L20 0.7402; L23 0.7393 (34 other layers lower); pooled 0.3766
   […]
   written: V_QUARTZ, V_CALCITE, V_DOLOMITE, V_ANHYDRITE, MM_POOR_FIT (curves of this question)
 ```
@@ -211,12 +211,12 @@ It takes any cutoffs given; `pay_summary` gives the record's own flags.
 
 ## Where a call computes: zones, where and by
 
-Every tool takes `zones`. A zone id of the interval (`"Z3"`) works as it always has. With `reach: well` (the
+Every tool takes `zones`. A zone id of the interval (`"L3"`) works as it always has. With `reach: well` (the
 default outside a benchmark) `zones` can also name:
 
 | You name | It computes on | Example |
 |---|---|---|
-| a unit of the tops file | that unit, framed by its own lithology zones (rows R1, R2, ... of that result) | `"zones": ["Dunlin GP."]` |
+| a unit of the tops file | that unit, framed by its own lithology layers (rows R1, R2, ... of that result) | `"zones": ["Dunlin GP."]` |
 | one of your zones | that zone, anywhere in the well | `"zones": ["Etive"]` |
 | a depth range | that stretch, in metres or feet | `"zones": ["2870-2890"]`, `"zones": ["9100-9400 ft"]` |
 | several of these | one row each, in depth order (a sample on a shared boundary goes to the deeper one) | `"zones": ["Ness Fm.", "3000-3050"]` |
@@ -233,7 +233,7 @@ where it holds. A Pickett plot of the water leg: `{"estimate": {"parameter": "ar
 (select by zones or a depth range instead). A unit written in `where`, or a depth window that reaches outside the
 interval, is refused, with the `zones` call to write.
 
-Where your zones frame the interval, `"by": "lithology"` reports a call by the lithology zones (L1, L2, ...).
+Where your zones frame the interval, `"by": "lithology"` reports a call by the lithology layers (L1, L2, ...).
 
 `runs` lists every interval where a condition holds, top to base, with each interval's thickness and the zones it
 crosses, then the thickness each zone holds.

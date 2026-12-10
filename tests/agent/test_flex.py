@@ -101,8 +101,8 @@ def test_one_zone_drops_zone_mean_lines_and_the_map_says_how_to_read_it():
     t, f = _one_zone()
     cond = "GR > 0"
     on, m_on = runs(f, cond).text, render(f.inv)
-    assert "zones whose means meet it" not in on
-    assert "One zone: its variation is read by depth" in m_on
+    assert "layers whose means meet it" not in on
+    assert "One layer: its variation is read by depth" in m_on
 
 
 @pytest.mark.data

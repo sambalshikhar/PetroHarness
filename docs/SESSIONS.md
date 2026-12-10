@@ -173,10 +173,10 @@ changed before question 3: sw_cutoff the default (0.7) -> 0.6
 
   ```text
   The zones were cut anew: 4 before, 3 now. A zone id in a result or an answer from before names the zone as it was then, and the same id may name another stretch now:
-    then Z1 SHALE 4010-4021.5 ft: now outside any zone
-    then Z2 SANDSTONE 4031.5-4048.5 ft: now inside Z2 LIMESTONE (4031.5-4051 ft)
-    then Z3 SANDSTONE 4050-4059.5 ft: now Z2 LIMESTONE over 4050-4051 ft; the rest outside any zone
-    then Z4 SHALE 4060-4068 ft: now Z3 NO_LITHOLOGY_DATA (the same depths)
+    then L1 SHALE 4010-4021.5 ft: now outside any layer
+    then L2 SANDSTONE 4031.5-4048.5 ft: now inside L2 LIMESTONE (4031.5-4051 ft)
+    then L3 SANDSTONE 4050-4059.5 ft: now L2 LIMESTONE over 4050-4051 ft; the rest outside any layer
+    then L4 SHALE 4060-4068 ft: now L3 NO_LITHOLOGY_DATA (the same depths)
   ```
 
   Data: Kansas Geological Survey (kgs.ku.edu).
@@ -190,7 +190,7 @@ A conversation's stretches of the well can change from one question to the next,
 question> /scope Dunlin GP., 2900-3000
 from question 4: scope Dunlin GP., 2900-3000
 question> /frame lithology
-from question 4: by the lithology zones
+from question 4: by the lithology layers
 question> /zones ness_etive.csv
 from question 4: your zones from ness_etive.csv
 ```
@@ -202,7 +202,7 @@ from question 4: your zones from ness_etive.csv
 - **`/scope ITEMS`** (comma-separated) sets a default for the questions from the next one on, until you change it. A
   question that names other stretches is computed on those, for that question only. `/scope` alone returns to the
   interval. A scope that names nothing in the well is refused when you give it.
-- **`/frame lithology`** reports every lookup by the lithology zones (where your zones frame the interval); `/frame
+- **`/frame lithology`** reports every lookup by the lithology layers (where your zones frame the interval); `/frame
   zones` takes it back.
 - **`/zones FILE`** gives your zones from the next question on (the well is not interpreted again; earlier results say
   they were read under the earlier zones, and the next questions are shown the zones of before with where each lies

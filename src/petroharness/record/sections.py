@@ -12,7 +12,7 @@ from petroharness.well.derived import DerivedCurves
 from petroharness.record.analyzers import _ANALYZERS, between_rows, label_runs, whole_results, zone_results
 from petroharness.record.catalog import Evidence
 from petroharness.well.view import FormationView, fmt, fmt_depth, sig
-from petroharness.well.words import of as words_of
+from petroharness.well.words import of as words_of, say
 
 # --- store and index ---------------------------------------------------------------------------------------------
 
@@ -190,7 +190,7 @@ def basis_line(view: FormationView, basis: dict, derived: frozenset = frozenset(
     after the analyzers ran (derived) was not there for them: the section rests on what it did without it."""
     c = basis["curve"]
     if c in derived:
-        return f"basis: {basis['derived']}"
+        return say(f"basis: {basis['derived']}", words_of(view))
     x = view.values(c) if view.available(c) else None
     if x is None or not np.isfinite(x).any():
         if not any(all(view.available(i) and np.isfinite(view.zone_values(z, i)).any() for i in basis.get("inputs", []))

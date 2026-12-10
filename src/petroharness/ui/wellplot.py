@@ -85,8 +85,8 @@ def made(view) -> dict:
     workflow with the settings given, a context profile, an interpreter or an engine) and the steps its workflow ran;
     where the lithology came from (the LAS's own lithology log; Petrophys's mineral solver, with its step record:
     method, domain, input curves, decisions, samples solved; or shale-volume bands, with the shale-volume step's
-    method); and the zone rule (layout, minimum thickness in the reporting unit, the user's zones; under the
-    layer_words switch "words": "layer" where the units are lithology layers, and "lithology_words": "layer" for
+    method); and the zone rule (layout, minimum thickness in the reporting unit, the user's zones;
+    "words": "layer" where the units are lithology layers, and "lithology_words": "layer" for
     what the runs of the lithology reading are called, also under the user's zones)."""
     prep = view.prep
     adj = prep.policy_adjustments or {}
