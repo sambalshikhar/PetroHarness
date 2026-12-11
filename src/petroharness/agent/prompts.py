@@ -5,6 +5,7 @@ from __future__ import annotations
 from petroharness.agent.replies import VERBS
 from petroharness.agent.state import ACTIONS
 
+from petroharness import options
 from petroharness.agent import direction, vocabulary
 from petroharness.agent.engine import Formation
 from petroharness.agent.schemas import named
@@ -34,7 +35,8 @@ def tools_text(reach: str = "focus") -> str:
                    'or ["ALL"]; anywhere in the well, a depth range ["2870-2890"] or a unit of the tops file by its name '
                    '["<unit name>"], the call computing on that stretch with rows of its own; several, one row each; '
                    'left out, every zone. A verb\'s run also takes "where": only the samples where a condition holds '
-                   '(e.g. the water leg, "SW > 0.95"). runs lists every interval unless given a limit')
+                   '(e.g. the water leg, "SW > 0.95").'
+                   + ("" if options.get().interval_values else " runs lists every interval unless given a limit"))
     return "\n".join(out)
 
 
@@ -78,6 +80,11 @@ CORE_CURVES = ("VCL", "PHIE", "SW", "PERM")
 
 
 CORE_LOOK_CAP = 14
+
+
+# the flags whose intervals the first look opens where the layers are too many to list (map.too_many), each where it is
+# among the look's curves
+LOOK_FLAGS = ("NET_RES", "NET_PAY")
 
 
 # the mineral volumes a workflow computes (the composition, when the model chose this topic)

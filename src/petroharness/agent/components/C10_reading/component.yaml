@@ -9,5 +9,6 @@ texts:
   settle_weaknesses: settle_weaknesses.md
   absent_note: absent_note.md
   empty_note: empty_note.md      # a named curve the record holds, with no value in this interval
+  units_note: units_note.md      # the question's quantities in the units of the record
 frames:
 - agent/vocabulary.py

@@ -521,7 +521,7 @@ These are every environment variable read in `src/petroharness`.
 | the card's `api_key_env` (for example `OPENAI_API_KEY`) | text | not set | The API key for that card. | `config.HarnessConfig.api_key` |
 | `PETROHARNESS_SKILLS` | folder or `none` | not set | The skill library, when `--skills` is not given. The web UI shows it in `/api/config` (`skills_env`). | `config.skills_setting`, `ui.server.App.config` |
 | `PETROHARNESS_COMPONENTS` | folder | not set (`src/petroharness/agent/components`) | Another copy of the component texts, read at import, to compare two versions. | `agent.components.HERE` |
-| `PETROHARNESS_SET` | `name=value,...` | not set | Switches under test (`tight_numbers`, `cell_thickness`, `every_sample`, `interbedded`: [EXTENDING.md](EXTENDING.md#12-make-a-behaviour-change-a-switch)); another name raises `ValueError`. | `options.get` |
+| `PETROHARNESS_SET` | `name=value,...` | not set | Switches under test (`tight_numbers`, `cell_thickness`, `every_sample`, `interbedded`, `interval_values`, `short_overview`: [EXTENDING.md](EXTENDING.md#12-make-a-behaviour-change-a-switch)); another name raises `ValueError`. | `options.get` |
 | `LANGSMITH_TRACING`, `LANGSMITH_TRACING_V2`, `LANGCHAIN_TRACING`, `LANGCHAIN_TRACING_V2` | `true`/`1` or other | not set | When any is `true` or `1` (any case), the harness refuses to run: hosted tracing would send every prompt, with the well data, to its service. | `agent.graph.no_hosted_tracing` |
 
 Notes:
@@ -664,7 +664,7 @@ Notes:
 | Two lithology logs and none named | `ValueError` naming both | `well.formation.find_lithology_curve` |
 | A bad skill library | `LibraryError` with each problem | `agent.direction.load` |
 | A field notes file with an unknown key, bad settings or too many or too long notes | `ValueError` per entry, with the fix | `well.notes.load` |
-| `PETROHARNESS_SET` naming no switch | `ValueError: PETROHARNESS_SET: no option '<name>'; options: cell_thickness, every_sample, interbedded, tight_numbers` | `options.parse` |
+| `PETROHARNESS_SET` naming no switch | `ValueError: PETROHARNESS_SET: no option '<name>'; options: cell_thickness, every_sample, interbedded, interval_values, short_overview, tight_numbers` | `options.parse` |
 | Hosted tracing switched on | `RuntimeError` at import; the process stops | `agent.graph.no_hosted_tracing` |
 | No endpoint for a question | `ValueError: WHAT: no model endpoint. ...` | `ask._model_key` |
 

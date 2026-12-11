@@ -138,7 +138,7 @@ Each trace records the library it read (`skills`: its name and a hash of its fil
 | `PETROHARNESS_API_KEY` | the API key sent to the endpoints (a model card can name another variable) |
 | `PETROHARNESS_SKILLS` | the skill library: a folder or `none` |
 | `PETROHARNESS_COMPONENTS` | another copy of the component texts (`src/petroharness/agent/components`), to compare two versions |
-| `PETROHARNESS_SET` | switches under test, `name=true,...`: `tight_numbers`, `cell_thickness`, `every_sample`, `interbedded` (`options.py`) |
+| `PETROHARNESS_SET` | switches under test, `name=true,...`: `tight_numbers`, `cell_thickness`, `every_sample`, `interbedded`, `interval_values`, `short_overview` (`options.py`) |
 
 Hosted tracing stays off: the harness refuses to start when `LANGSMITH_TRACING` (or a LangChain equivalent) is on,
 because LangSmith would send every prompt, with the well data, to its service.

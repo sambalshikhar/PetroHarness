@@ -205,6 +205,15 @@ def test_the_composer_continues_the_open_conversation():
     assert "S.followId = null" in fresh and "emptyPage()" in fresh
 
 
+def test_a_result_is_laid_out_on_its_own():
+    """The run view and a result's text have their own style names: sharing one put every opened result in the run
+    view's two columns, its tables squeezed into the steps column."""
+    page = (U.STATIC / "index.html").read_text()
+    assert '<div class="rtext">' in _js_function(page, "resultHtml")
+    assert re.search(r"const KV = .*none\$\|no value\$", page)            # "BAD_HOLE none" in its curve's column, as a number is
+    assert page.count('class="rv') == 1 and "grid-template-columns" not in re.search(r"\.rtext \{[^}]*\}", page).group(0)
+
+
 def test_the_page_names_no_benchmark_or_version_history():
     page = (U.STATIC / "index.html").read_text().lower()
     for word in ("benchmark", "category", "playbook", "classify", "legacy", "v3.", "v5", "judge"):

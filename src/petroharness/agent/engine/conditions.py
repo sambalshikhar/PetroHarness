@@ -7,10 +7,12 @@ import re
 from dataclasses import dataclass
 from typing import Optional
 import numpy as np
+from petroharness import options
 from petroharness.agent.map import num
 from petroharness.agent import components as C  # noqa: E402  (the texts: src/petroharness/agent/components)
 from petroharness.agent.engine.base import Formation, ToolError
 from petroharness.agent.engine.curves import curve, uncomputed, zone_name, zones
+from petroharness.agent.engine.units import conversion
 from petroharness.well.words import of as words_of, say
 
 
@@ -200,6 +202,8 @@ def select(f: Formation, condition: str) -> Selection:
     if not cond:
         raise ToolError(f"the condition is empty; {grammar(f)}")
     cond = re.sub(r"\s*\(p\d{1,2} of [A-Za-z0-9_]+ = [^()]*\)\s*$", "", cond)       # its own read-back's note
+    if options.get().interval_values:
+        cond = _READ_BACK.sub("", cond)                                              # copied with it, or beside a term
     cond = re.sub(r"\babs\s*\(\s*([A-Za-z][A-Za-z0-9_]*)\s*\)", r"|\1|", cond, flags=re.I)          # abs(X) is |X|
     cond = _connectives(cond)
     cond = re.sub(r"\b([A-Za-z][A-Za-z0-9_]*)\s+(?:is\s+)?(?:finite|valid|present|available|defined|not null"
@@ -212,7 +216,9 @@ def select(f: Formation, condition: str) -> Selection:
             term, said = _percentile_term(f, term)
             if said:
                 notes.append(said)
-            term = _unit_number(f, term)
+            written, term = term, _unit_number(f, term)
+            if options.get().interval_values:
+                notes += [x for x in _units_said(f, written, term) if x not in notes]
             hit = _TERM.match(term)
             if hit:
                 (x, ux), op, (v, uv) = _side(f, hit.group(1)), hit.group(2), _side(f, hit.group(3))
@@ -232,6 +238,26 @@ def select(f: Formation, condition: str) -> Selection:
         total |= both
     single = len(reads) == 1 and reads[0] is not None              # one name alone reads back as what it means
     return Selection(total, (reads[0] if single else cond) + (f" ({'; '.join(notes)})" if notes else ""))
+
+
+# a note a condition was read back with: a percentile's value ("p25 of GR = 45.1"), the units (_units_said)
+_READ_BACK = re.compile(r"\s*\((?:p\d{1,2} of [A-Za-z0-9_]+ = |[A-Z][A-Z0-9_]* in |-?[\d.]+ ?[A-Za-z%][^\s()]* = )[^()]*\)")
+
+
+def _units_said(f: Formation, written: str, term: str) -> list:
+    """What the numbers of a term are in, for its read-back: the conversion where the number was written in another unit
+    ("1 darcy = 1000 mD"), else each compared curve's unit ("PERM in mD"); nothing for a term without a number."""
+    hit = _TERM.match(term)
+    if not hit or not any(re.fullmatch(_NUMBER, hit.group(k).strip()) for k in (1, 3)):
+        return []
+    names = [x.upper() for x in re.findall(r"[A-Za-z][A-Za-z0-9_]*", f"{hit.group(1)} {hit.group(3)}")]
+    units = {c: f.inv.depth_unit if c == "DEPTH" else (f.inv.curves[c].unit or "") for c in names
+             if c == "DEPTH" or (c in f.inv.curves and not f.view.is_flag(c))}
+    m = _UNIT_AFTER.match(written)
+    if m and len(units) == 1:
+        number, unit = hit.group(3).strip(), next(iter(units.values()))
+        return [f"{m.group('num')} {m.group('unit')} = {num(float(number))} {unit}"] if float(m.group("num")) != float(number) else []
+    return [f"{c} in {u}" for c, u in units.items() if u]
 
 
 _UNIT_AFTER = re.compile(rf"^(?P<left>.*?(?:<=|>=|==|!=|=|<|>)\s*)(?P<num>-?{_UNSIGNED})\s*(?P<unit>[A-Za-z%][A-Za-z0-9/%.]*)\s*$")
@@ -255,8 +281,7 @@ def _unit_number(f: Formation, term: str) -> str:
         target = f.inv.curves[c].unit or f.view.unit(c) or ""
     else:
         return term                                   # the name is refused where it is read
-    from petrophys.preprocessing.standardization.unit_converter import conversion_factor
-    factor = conversion_factor(m.group("unit"), target) if target else None
+    factor = conversion(m.group("unit"), target)
     if factor is None:
         raise ToolError(f"{term.strip()!r}: {c} is in {target or 'no unit'}; write the number in {target or 'its unit'}, "
                         "or without a unit")

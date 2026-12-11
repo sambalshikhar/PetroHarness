@@ -24,6 +24,7 @@ MODULES = {"catalog": "src/petroharness/record/catalog.py", "analyzers": "src/pe
            "summary": "src/petroharness/well/summary.py", "tools": "src/petroharness/agent/tools.py",
            "compute": "src/petroharness/agent/compute.py", "engine": "src/petroharness/agent/engine/__init__.py",
            "base": "src/petroharness/agent/engine/base.py", "curves": "src/petroharness/agent/engine/curves.py",
+           "units": "src/petroharness/agent/engine/units.py", "intervals": "src/petroharness/agent/engine/intervals.py",
            "conditions": "src/petroharness/agent/engine/conditions.py", "output": "src/petroharness/agent/engine/output.py",
            "measures": "src/petroharness/agent/engine/measures.py"}
 # Reaching any of these runs a petrophys analyzer (imported by name at run time).

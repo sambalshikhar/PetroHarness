@@ -1,5 +1,6 @@
 """The engine every tool computes with, by job: base (Formation, Result, ToolError), curves (names, status, what a
-curve is), conditions (which samples), output (writing a result), measures (bases and statistics).
+curve is), units (numbers written in another unit), conditions (which samples), intervals (where they hold), output
+(writing a result), measures (bases and statistics).
 
 Callers import it as one module (`from petroharness.agent import engine as E`); each name lives in one submodule."""
 
@@ -89,12 +90,18 @@ from petroharness.agent.engine.conditions import (  # noqa: F401
     where,
     where_none,
 )
+from petroharness.agent.engine.units import (  # noqa: F401
+    conversion,
+    metres_in,
+    restated,
+)
 from petroharness.agent.engine.output import (  # noqa: F401
     CUT_GET,
     KEPT,
     Out,
     cut_note,
 )
+from petroharness.agent.engine import intervals  # noqa: F401  (where a condition holds, each stretch with its values)
 from petroharness.agent.engine.measures import (  # noqa: F401
     _ranks,
     bases,

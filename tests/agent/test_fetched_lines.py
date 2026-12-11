@@ -47,6 +47,18 @@ def _intervals(las, curve: str, below: float) -> int:
     return int(on[0]) + int(np.sum(on[1:] & ~on[:-1]))
 
 
+def _cells(lines) -> int:
+    """The intervals kept lines give ("other intervals in L4: 1200-1204 (4.1), at 1210 (0.1)")."""
+    return sum(len(re.findall(r"\d \(\d", ln)) for ln in lines if ln.startswith("  other intervals in "))
+
+
+def _held(item, block: str) -> tuple:
+    """(the intervals listed each on its line, those with the kept ones and the ones the head counts as not listed)."""
+    listed = len(re.findall(r"^    (?:at )?\d", block, re.M))
+    left = re.search(r"the other (\d+), each at most", item.text)
+    return listed, listed + _cells(item.lines) + (int(left.group(1)) if left else 0)
+
+
 def _get_the_cut_line(messages):
     eid, find = re.search(r'get (E\d+) with find "([^"]+)"', messages[-1]["content"]).groups()
     return {"next": [{"get": eid, "find": find}], "done": False}
@@ -95,10 +107,8 @@ def test_the_writer_reads_the_intervals_get_fetched_beyond_the_cut_list(asked):
     block = writer.split(f"[{eid}] ", 1)[1].split("\n\n[E", 1)[0]
     for ln in got:
         assert ln in block                                             # read with their result, under it
-    cells = sum(len(re.findall(r"\d-\d", ln.split(":", 1)[1])) for ln in got)
-    listed = len(re.findall(r"^    (?:at )?\d", block.split("other intervals:")[0], re.M))
-    left = re.search(r"the other (\d+), each at most", item.text)
-    assert listed == 3 and listed + cells + (int(left.group(1)) if left else 0) == total
+    assert _held(item, block) == (3, total)                            # what the result holds and what it says it leaves out
+    assert _cells(got) > 150                                           # one get: as many whole lines as a result shows
     assert t.trace["fetched_lines"] == {eid: len(got)}
     lo, hi = c.live.f.inv.well_span                                    # the writer is told the question's stretch
     assert f"THE QUESTION'S STRETCH: {lo:g}-{hi:g} m (the stretches the question is about" in writer
@@ -164,7 +174,9 @@ class WholeModel(Model):
 
 def test_a_direct_questions_writer_reads_a_list_cut_at_the_size_limit_whole(tmp_path, monkeypatch):
     """Live (Xg): the whole-well list was cut at the size limit, the look step said 'the answer's writer reads it
-    whole', and the answer stopped at 2622 m. The direct writer reads every line of its results, in order."""
+    whole', and the answer stopped at 2622 m. The direct writer reads every line of its results, in order: the intervals
+    listed with their values, and the others by depth and thickness (tools.INTERVALS_LISTED and as many more as a get
+    returns)."""
     from petroharness.session import Conversation
     for key in ("PETROHARNESS_DATA", "PETROHARNESS_SKILLS"):
         monkeypatch.delenv(key, raising=False)
@@ -174,10 +186,11 @@ def test_a_direct_questions_writer_reads_a_list_cut_at_the_size_limit_whole(tmp_
     t = c.ask("List every interval in the whole well where GR is below 60 API, with its depths.")
     assert t.ok, t.trace.get("error")
     item = next(e for e in c.live.ledger.items if e.tool == "runs")
-    assert "to keep within the size limit" in item.text                 # cut for the steps
+    assert re.search(r"the first 20 of \d+, .*; the next \d+ by thickness: get", item.text)      # cut for the steps
     writer = model.last("writer")
     total = int(re.search(r"\((\d+) intervals", item.text).group(1))
     assert total == _intervals(sample("30/6-5"), "GR", 60.0)
+    assert _held(item, item.text) == (20, total) and 20 + _cells(item.lines) > 200
     shown = set(item.text.splitlines())
     cut = [ln for ln in item.lines if ln not in shown]                 # held at the size limit, and kept for get
     assert cut and all(ln in writer for ln in item.lines)              # every line it holds, the cut ones too

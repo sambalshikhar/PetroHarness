@@ -388,9 +388,9 @@ They take both routes a question can take:
 
 | Question | Route | Status | Steps | Model calls | Figures chosen |
 |---|---|---|---|---|---|
-| 1 | investigation | ok | 8 | 13 | 3 |
+| 1 | investigation | ok | 8 | 15 | 3 |
 | 2 | investigation | ok | 8 | 14 | 3 |
-| 3 | direct (a short answer) | ok | 1 look step | 4 | 2 |
+| 3 | direct (a short answer) | ok | 2 look steps | 5 | 2 |
 
 The model calls are the recorded ones on each tape; the last is the call that chooses the figures. Every request the
 code builds must equal the recorded one byte for byte, and everything else a user gets must come out the same:
@@ -407,9 +407,9 @@ flowchart TD
 
 An answer the replay must reproduce word for word (question 3, `turns/03.answer.md`):
 
-> The saturation used the RW step’s formation-water resistivity at formation temperature: mean 0.07196 ohm.m over the
-> 768 Brent Group samples (0.07099–0.07295 ohm.m in the interval), corrected from LAS metadata 0.0700 ohm.m at 230F
-> along the temperature profile, with Rcl = 2.906 ohm.m and salinity 30,489 ppm. […]
+> The saturation step used formation water resistivity RW from the rw step — LAS metadata temperature-profile corrected
+> from 0.07 ohm·m at 230 °F — and across the Brent Group interval 2841.0193–2957.9102 m RW runs 0.07099–0.07295 ohm·m,
+> pooled mean 0.07196 ohm·m. […]
 
 The set is recorded with Petrophys `3.0.0@files-6ddae85c6081`, installed from PyPI, as CI installs it. Running it and
 re-recording it by replay:
@@ -580,8 +580,8 @@ component's version, a hash of its files, is stamped into every trace and the se
 mini set was recorded with (`tests/gate/mini/brent/set.json`, `setup.components`):
 
 ```json
-{"C1": "07d1417c992e", "C2": "bb1ca8bc0801", "C3": "92b6374c6803", "C4": "e0005bcd56a9", "C5": "bea7a1588e9c",
- "C6": "677b211bf74b", "C7": "f2d6271f6a3a", "C8": "bf8a0b883bc2", "C9": "ff6c25fdc54f", "C10": "933d94291935"}
+{"C1": "07d1417c992e", "C2": "bb1ca8bc0801", "C3": "92b6374c6803", "C4": "ddfd20ab8f72", "C5": "2d0ede32ac02",
+ "C6": "677b211bf74b", "C7": "24c8f3a0b397", "C8": "62a2596dacf1", "C9": "64a7fabe7f14", "C10": "984a5092772c"}
 ```
 
 A stamp is not behaviour: a comment edited in a frame file changes the version and the setup hash, while every gate

@@ -386,6 +386,7 @@ Where the way a number is summarised changes the answer (per zone or overall; zo
 | `zones_left_note` | `zones_left_note.md` | `{items}` | your zones with no sample in the interval, named so the answer can say so | `read.say_zones_left` |
 | `absent_unit_note` | `absent_unit_note.md` | `{items}`, `{units}` | a name the question gives that is not a unit of the tops file | `read.ask_back` |
 | `empty_note` | `empty_note.md` | `{items}` | curves the question names that the record holds with no values in this interval | `vocabulary.kept` |
+| `units_note` | `units_note.md` | `{items}` | your own well: the question's quantities in the record's units, `In this well's units: 1 darcy = 1000 mD` | `vocabulary.note` |
 
 On GeoLink 16/7-1 (2000–2560 m), which has no neutron and no PEF, for a question that names both (`vocabulary.note`
 on that well; data: GeoLink, NLOD 2.0):
@@ -498,14 +499,14 @@ A direct question's step: one call that states the results are open, or names at
 
 A recorded look step: the public mini set's third question, "What water resistivity did the saturation use?", read
 as direct (`tests/gate/mini/brent/turns/03.tape.jsonl.gz`, line `n` 1, the first look step). After the head
-(`QUESTION:`, `EARLIER IN THIS SESSION (`, `THE MAP`, `DIRECTION`; 37,435 of its 47,489 characters). The well is the user's
+(`QUESTION:`, `EARLIER IN THIS SESSION (`, `THE MAP`, `DIRECTION`; 37,941 of its 47,995 characters). The well is the user's
 own, with no zones file, so the units are lithology layers:
 
 ```text
 YOUR TOPICS: water_saturation
 
 FIRST LOOK (each layer's key curves for the topics you chose: water_saturation; opened for you):
-[E30] Each layer, every curve (its mean; a flag: the share set; class codes: each class's share):
+[E29] Each layer, every curve (its mean; a flag: the share set; class codes: each class's share):
   L1: SW mean 1; RDEP mean 5.1585; RW mean 0.07295; ...
   L2: SW mean 0.7787; RDEP mean 5.2172; RW mean 0.0729; ...
   L3: SW mean COAL 0.7323, SILT 0.8275, CROSSBEDDED SAND 0.6666, SAND 0.9052; ...
@@ -698,8 +699,8 @@ A version changes when the component's texts or framing code change. The ten ver
 record (`tests/gate/mini/brent/set.json`, `setup.components`; a trace records the same in `trace["components"]`):
 
 ```json
-{"C1": "07d1417c992e", "C2": "bb1ca8bc0801", "C3": "92b6374c6803", "C4": "e0005bcd56a9", "C5": "bea7a1588e9c",
- "C6": "677b211bf74b", "C7": "f2d6271f6a3a", "C8": "bf8a0b883bc2", "C9": "ff6c25fdc54f", "C10": "933d94291935"}
+{"C1": "07d1417c992e", "C2": "bb1ca8bc0801", "C3": "92b6374c6803", "C4": "ddfd20ab8f72", "C5": "2d0ede32ac02",
+ "C6": "677b211bf74b", "C7": "24c8f3a0b397", "C8": "62a2596dacf1", "C9": "64a7fabe7f14", "C10": "984a5092772c"}
 ```
 
 To try other texts, copy the folder and point `PETROHARNESS_COMPONENTS` at the copy before the process starts:

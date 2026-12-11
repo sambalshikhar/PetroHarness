@@ -403,10 +403,11 @@ span by span to its components. A change touches one component, so its version s
 <summary>Switches</summary>
 
 `options.py` holds the switches under test. A switch exists only while a comparison needs it: it defaults off,
-and once measured it becomes the default or goes. Four are defined: `tight_numbers` and `cell_thickness`, off
-everywhere, and `every_sample` and `interbedded`, on for a question on the user's own well and off for a benchmark
-question ([EXTENDING](reference/EXTENDING.md#12-make-a-behaviour-change-a-switch)); `depth` (the direct route for every
-question: [GRAPH](GRAPH.md#the-direct-route)) was measured on the whole benchmark with both models and is the code.
+and once measured it becomes the default or goes. Six are defined: `tight_numbers` and `cell_thickness`, off
+everywhere, and `every_sample`, `interbedded`, `interval_values` and `short_overview`, on for a question on the user's
+own well and off for a benchmark question ([EXTENDING](reference/EXTENDING.md#12-make-a-behaviour-change-a-switch));
+`depth` (the direct route for every question: [GRAPH](GRAPH.md#the-direct-route)) was measured on the whole benchmark
+with both models and is the code.
 `PETROHARNESS_SET` sets switches for one run, and every trace records the options in force.
 
 </details>

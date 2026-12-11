@@ -655,9 +655,9 @@ note = C.fill("C10", "empty_note", items=", ".join(names))
 A switch exists only while a comparison needs it: it defaults off, and once measured it becomes the code or goes
 (`src/petroharness/options.py`). A switch can be on for questions on the user's own well (the page, `petroharness
 ask`: inside `options.own_well()`) while benchmark questions keep it off until it is measured. `tight_numbers` and
-`cell_thickness` change answers and wait on a fix before they can become the code; `every_sample` and `interbedded`
-are on for the user's own well and off for benchmark questions. A saved run keeps the switches it was answered under
-(`options.recorded`):
+`cell_thickness` change answers and wait on a fix before they can become the code; `every_sample`, `interbedded`,
+`interval_values` and `short_overview` are on for the user's own well and off for benchmark questions. A saved run keeps
+the switches it was answered under (`options.recorded`):
 
 <!-- generated: switches (tests/docs_tables.py) -->
 | Switch | On | Off (today) | Own well |
@@ -666,6 +666,8 @@ are on for the user's own well and off for benchmark questions. A saved run keep
 | `cell_thickness` | n regularly spaced samples are n steps thick (Petrophys's cells): a zone, a count of samples, the interval | first to last sample: one sample step less than Petrophys's gross for the same interval | off |
 | `every_sample` | every sample of the interval is classified: the samples outside the zones take their class from one more run of each analyzer, over the whole interval, and the sections and class views give them as class shares and depth runs 'between zones' | the analyzers classify the zones' samples only: a sample outside every zone has no class | on |
 | `interbedded` | the thin beds between two lithology layers (runs no thicker than the minimum) are a layer of their own, an interbedded layer with the share of each lithology, so every sample lies in a layer and is analyzed there, an average rock by rock | runs no thicker than the minimum lie between layers, in none | on |
+| `interval_values` | runs lists the intervals of a condition each with its own values (porosity, water saturation, permeability, the pay inside, the bad hole, the share at a curve's limit), thickest first or in the order the call asks for, and joins those closer than a gap it names; a condition reads back its curves' units, and darcy is read; the question's quantities are said in the record's units under it | runs lists their depths and thickness, top to base; a number in darcy is refused | on |
+| `short_overview` | past 60 lithology layers the map, the first look and the answer's table say what the layers are as a whole and name only those that matter, and the first look opens the intervals of net reservoir and net pay | every layer is listed, as many as fit | on |
 <!-- end generated: switches -->
 
 ```python
@@ -810,7 +812,7 @@ mistakes fail a named test.
 | A display kind with characters other than lower-case letters and `_` | The UI cannot serve the figure (404) | `ui.store.Store.figure` |
 | A new zone-rule field without its `_zone_default` entry | `schema()` raises `KeyError` | `well.settings._zone_default` |
 | A zone-rule field without a `DataPaths` field | The data settings are refused as an unknown key | `config.DataPaths` |
-| `PETROHARNESS_SET` naming no switch | `ValueError: PETROHARNESS_SET: no option '<name>'; options: cell_thickness, every_sample, interbedded, tight_numbers` | `options.parse` |
+| `PETROHARNESS_SET` naming no switch | `ValueError: PETROHARNESS_SET: no option '<name>'; options: cell_thickness, every_sample, interbedded, interval_values, short_overview, tight_numbers` | `options.parse` |
 | A recording with a switch the replay turns on | The golden comparison fails: `trace.options: new switches on: [...]` | `tape.compare_run` |
 
 </details>

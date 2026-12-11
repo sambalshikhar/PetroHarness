@@ -14,6 +14,7 @@ import re
 
 CAPS = re.compile(r"(?<![A-Za-z0-9_])[A-Z][A-Z0-9_]+(?![A-Za-z0-9_])")      # a word in capitals: a mnemonic as written
 NAME_CHARS = 80                                                            # a name as the note shows it
+UNITS_SAID = 8                                                             # quantities of a question said in the record's units
 
 
 def _phrase(phrase: str) -> re.Pattern:
@@ -126,11 +127,14 @@ def note(s) -> str:
     DTC, held and screened out here, was said to be not in the record, and the answer said the well had no
     sonic log). A quantity the workflow derives (the catalog's derived curves) also names the Petrophys functions that
     may compute it (library.api.computes), so the model reaches for them before saying it cannot be had; empty when
-    every named item has data here. The same items as data, for the answer's reader: facts()."""
+    every named item has data here. Then, on the user's own well (options.interval_values), the question's quantities
+    written in another unit than the record's, each in the record's ("1 darcy = 1000 mD"). The same items as data, for
+    the answer's reader: facts()."""
     from petroharness.agent import components as C
     got = facts(s)
     out = [f for f in got if f["kind"] == "absent"]
     here = [f for f in got if f["kind"] == "empty"]
+    units = next((f["said"] for f in got if f["kind"] == "units"), [])
     unit = getattr(s, "unit_note", "") or ""             # a unit the tops file does not have (read.ask_back)
 
     def item(f):
@@ -141,7 +145,7 @@ def note(s) -> str:
         return f"{f['name']} ({'; '.join(f'{x[0]}: {x[1]}' if x[1] else x[0] for x in ((c['curve'], c['why']) for c in f['curves']))})"
     lines = ([C.fill("C10", "absent_note", items="; ".join(item(f) for f in out))] if out else []) \
         + ([C.fill("C10", "empty_note", items="; ".join(kept(f) for f in here))] if here else []) \
-        + ([unit] if unit else [])
+        + ([unit] if unit else []) + ([C.fill("C10", "units_note", items="; ".join(units))] if units else [])
     return "\n".join(lines)
 
 
@@ -149,7 +153,10 @@ def facts(s) -> list:
     """note()'s items as data, for the answer's reader (the web UI words them): {"kind": "absent", "name", "curves",
     "computes"} for a named item the record does not hold, {"kind": "empty", "name", "curves": [{"curve", "why"}]} for
     one it holds with no value in this interval, then the session's own (read.ask_back: a unit the tops file does not
-    have, the user's zones with no sample here)."""
+    have, the user's zones with no sample here), and {"kind": "units", "said"} for the quantities the question writes in
+    another unit than the record's (engine.restated)."""
+    from petroharness import options
+    from petroharness.agent.engine import restated
     from petroharness.well.summary import screened
     items = absent(s)
     out, here = [], []
@@ -168,4 +175,6 @@ def facts(s) -> list:
                 from petroharness.agent.library.api import computes
                 fns = computes(n)
             out.append({"kind": "absent", "name": n[:NAME_CHARS], "curves": list(c), "computes": list(fns)})
-    return out + here + list(getattr(s, "unit_facts", None) or [])
+    units = restated(s.f, s.task.question) if options.get().interval_values else []
+    return (out + here + list(getattr(s, "unit_facts", None) or [])
+            + ([{"kind": "units", "said": units[:UNITS_SAID]}] if units else []))

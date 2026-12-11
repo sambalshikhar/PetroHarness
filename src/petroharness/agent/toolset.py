@@ -13,6 +13,7 @@ here alters no request of the measured runs.
 """
 from __future__ import annotations
 
+from petroharness import options
 from petroharness.agent import components as C  # the texts: src/petroharness/agent/components
 from petroharness.agent import compute as K
 from petroharness.agent import library as P
@@ -51,6 +52,30 @@ STATS = {"type": "array", "items": {"type": "string"},
                         "than two orders of magnitude)"}
 CURVE = {"type": "string", "description": "a curve, e.g. DTC"}
 CURVES = {"type": "array", "items": {"type": "string"}, "description": "curve names, e.g. [\"GR\", \"VCL\"]"}
+
+
+# --- the intervals of a condition ----------------------------------------------------------------------------------------
+
+def _runs_text() -> str:
+    """runs' description: with each interval's own values under the interval_values switch, else their depths."""
+    return _text("runs_values" if options.get().interval_values else "runs")
+
+
+def _runs_arguments() -> dict:
+    out = {"condition": {"type": "string", "description": CONDITION},
+           "zones": ZONES,
+           "limit": {"type": "integer", "description": "how many of the longest runs to list (20)"},
+           "min_thickness": {"type": "number", "description": "only runs at least this thick"},
+           "max_thickness": {"type": "number", "description": "only runs at most this thick (thin beds)"}}
+    if options.get().interval_values:                            # a thickness with its unit; the order; the joining
+        out["limit"]["description"] = "how many intervals to list (20)"
+        for k in ("min_thickness", "max_thickness"):
+            out[k]["type"] = ["number", "string"]
+        out["sort"] = {"type": "string", "description": "thickness (the default), depth, or a curve"}
+        out["order"] = {"type": "string", "description": "high to low, or low to high"}
+        out["gap"] = {"type": ["number", "string"], "description": "a thickness: intervals with at most that much between them "
+                      "are joined; left out, each stands as it is"}
+    return out
 
 
 # --- the verbs over Petrophys ------------------------------------------------------------------------------------------
@@ -102,13 +127,8 @@ TOOLSET.add(
          {"curve": {"type": "string", "description": "a curve, e.g. PHIE"}, "zones": ZONES, "statistics": STATS,
           "where": WHERE},
          ("curve",), main="curve", lead="curve"),
-    Tool("runs", T.runs, DESCRIBE, _text("runs"),
-         {"condition": {"type": "string", "description": CONDITION},
-          "zones": ZONES,
-          "limit": {"type": "integer", "description": "how many of the longest runs to list (20)"},
-          "min_thickness": {"type": "number", "description": "only runs at least this thick"},
-          "max_thickness": {"type": "number", "description": "only runs at most this thick (thin beds)"}},
-         ("condition",), main="condition", lead="condition"),
+    Tool("runs", T.runs, DESCRIBE, _runs_text, _runs_arguments, ("condition",), main="condition", lead="condition",
+         conditional=("sort", "order", "gap")),
     Tool("values_at", T.values_at, DESCRIBE, _text("values_at"),
          {"curves": CURVES,
           "depths": {"type": "array", "items": {"type": ["number", "string"]},

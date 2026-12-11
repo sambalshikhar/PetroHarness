@@ -235,8 +235,25 @@ interval, is refused, with the `zones` call to write.
 
 Where your zones frame the interval, `"by": "lithology"` reports a call by the lithology layers (L1, L2, ...).
 
-`runs` lists every interval where a condition holds, top to base, with each interval's thickness and the zones it
-crosses, then the thickness each zone holds.
+`runs` lists the intervals where a condition holds, with each interval's thickness and the zones it crosses, then the
+thickness each zone holds. On your own well each interval also has its own values (the condition's curves, porosity,
+water saturation, permeability, the net pay inside it and the bad hole), and the call chooses the order and may join
+intervals with a thin break between them:
+
+```json
+{"runs": {"condition": "NET_PAY", "sort": "PERM_CC", "order": "high to low", "gap": "0.5 m", "limit": 3}}
+```
+
+```text
+Intervals where NET_PAY > 0.5, joined where at most 0.5 m of other samples lies between them (9 intervals, 28.1573 m, 24.1% of the gross)
+  by PERM_CC, highest first (the first 3 of 9, 5.9359 m of 28.1573 m; the other intervals: get E4 with find "other intervals"); each: top-base, thickness, layers: PERM_CC median [mD], PHIE_CC mean [v/v], SW mean [v/v], BAD_HOLE set:
+    2863.8794-2864.3367 m, 0.6088 m, outside any layer: PERM_CC 1263.9981, PHIE_CC 0.2375, SW 0.5889, BAD_HOLE none
+    2870.1279-2874.7 m, 4.7183 m, L5 and outside any layer: PERM_CC 950.7597, PHIE_CC 0.2239, SW 0.2548, BAD_HOLE none
+    ...
+```
+
+A condition may give its number in another unit of the curve ("PERM > 1 darcy"); the result says what it was read as
+(1 darcy = 1000 mD).
 
 ## Search and run: every Petrophys function
 

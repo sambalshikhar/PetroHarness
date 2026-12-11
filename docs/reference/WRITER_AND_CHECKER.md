@@ -116,6 +116,7 @@ WELL 30_6-5, FORMATION BRENT GP.
 | `QUESTION:` | always | The question as sent to the model, with the operator's lithology and the field notes appended when given | `interval.py`, `task_for` |
 | `EARLIER IN THIS SESSION (...)` | a later question of a conversation | Each earlier question, how its answer opened, its settled claims with their result ids | `session/earlier.py`, `block` |
 | `Named but not in this well's record: ...` | the question names a measurement with no data here | One line: C10 `absent_note` filled with each name and its curves | `agent/vocabulary.py`, `note` |
+| `In this well's units: ...` | your own well, and the question writes a quantity in another unit than the record's | One line: C10 `units_note` (`1 darcy = 1000 mD`) | `agent/vocabulary.py`, `note` |
 | `THIS DATA'S REPORTING CONVENTIONS (...)` | the data config sets `data.conventions` | One `- ` line per convention | `agent/writer.py`, `conventions_block` |
 | `THE QUESTION'S POINTS (the answer covers each):` | always | `Point k: <point>` for each point of step 1; a direct question has one point, the question cut to 240 characters | `agent/writer.py`, `readings` |
 | `LIMITS THE INVESTIGATION FOUND (...)` | a settled claim has a weakness note | `Point k: <weak note>` ([The limits by point](#the-limits-by-point)) | `agent/writer.py`, `readings`, `doubts` |
@@ -353,7 +354,8 @@ The rules below are in `agent/writer.py` (`prompt`, `zone_table`) unless named o
 <details>
 <summary>Which curves it holds</summary>
 
-The writer calls `writer.zone_table(s, claims, wide=True, style)`.
+The writer calls `writer.zone_table(s, claims, wide=True, style)`. On your own well, past 60 lithology layers, the table
+has the layers the question and the claims name, and none without one.
 
 | Step | Rule |
 |---|---|

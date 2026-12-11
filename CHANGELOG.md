@@ -57,6 +57,23 @@ The answer reads as one piece, after the work that led to it.
   layer stays the layer's: thickness, net pay and every flag, and sample counts. So do the classes that compare a layer
   with its neighbours in depth (`contact`, `trend`: `rules/topics.yaml` `along_depth`). One rule holds it
   (`formation.readings`), and benchmark questions, which have no interbedded layers, are unchanged.
+- **A list of intervals says what each interval holds, on your own well** (the `interval_values` switch). `runs` gave
+  depths and thickness only, so a pay interval inside one thick layer could be read only as that layer's mean. Each
+  interval now has its own line: the condition's curves, porosity, water saturation and permeability (the core-calibrated
+  curve where the record holds one), the net pay inside it and the bad hole, with a word where a curve has no value or
+  sits at its limit. The call chooses the order (thickness, depth or any curve) and may join intervals with a thin break
+  between them; the list says how much of the whole it shows. A condition reads back its units, takes darcy, and a
+  thickness takes its own (`"5 m"` on a well in feet) (`agent/engine/intervals.py`, `agent/engine/units.py`).
+- **The question's quantities in the well's units, on your own well.** Asked for "permeability above 1 darcy", the model
+  searched above 1000 mD and then answered about 1 mD. A quantity the question writes in another unit than the record's
+  is now said in the record's under the question, at every step and to the writer: `In this well's units: 1 darcy =
+  1000 mD` (`engine.restated`).
+- **A well of many layers opens on what matters, on your own well** (the `short_overview` switch). Past 60 lithology
+  layers the map, the first look and the answer's table listed one row per layer, up to what fits. They now give each
+  lithology's layers together, and the first look opens the intervals of net reservoir and net pay with their values;
+  every layer is still there to look up. Your own zones are always listed one by one.
+- **An opened result is laid out across the page again** (Evidence and the claims' results). Its tables were squeezed into
+  the narrow column of the run view's steps, with which a result shared a style name.
 - **One log viewer, with the layers on top** (`ui/static/js/logviewer.js`, `ui/logview.py`, `ui/logstyle.py`). The well's
   card, the panel beside the conversation, the Well logs tab and the full screen are the same viewer. Every layer is
   in a list on top: click one, or its name anywhere in the answer, to see it alone, zoomed to fill the plot however

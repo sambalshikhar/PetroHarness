@@ -17,6 +17,8 @@ from petroharness.agent.compose import strip_citations
 
 from petroharness.agent.claims import Claims, _Item
 from petroharness.agent.ledger import get_lines
+from petroharness.agent.map import too_many
+from petroharness.agent.schemas import zones_written
 from petroharness.agent import numbers as N  # the one grammar for written numbers
 from petroharness.agent import components as C  # noqa: E402  (the texts: src/petroharness/agent/components)
 from petroharness.agent import vocabulary
@@ -264,6 +266,9 @@ def zone_table(s, claims: Claims, wide: bool = False, style: str = "by_curve") -
                 and not set(same_as(f, tok)) & set(named):          # one row for curves with the same values
             named.append(tok)
     zs = S.readings(f.view.zones)
+    if too_many(f.view):                                            # of too many layers, those the claims name
+        said = set(zones_written(text, words_of(f.view).prefix))
+        zs = [z for z in zs if z.layer.zone_id in said][:TABLE_ROWS]
     most = 8 if wide else 5
     keep = named[:max(1, min(most, (TABLE_ROWS + (20 if wide else 0)) // max(len(zs), 1)))] if named else []
     if not keep or not zs:

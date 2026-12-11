@@ -76,18 +76,19 @@ porosity and water saturation of the Brent Group, and is any of it hydrocarbon-b
 | Nodes | What happened |
 |---|---|
 | `build → read → first_look` | The READ call chose four topics and an investigation; the first look opened E1 |
-| `ask → plan → decide → act` | Step 1: the first claims; the points asked for in one more call (`step_1_points`); two guides read, five sections and three `stats` asked for: E2–E9 opened |
-| `ask → decide → act` | Step 2: the intervals of net pay and of net reservoir, and the reservoir-quality section: E10–E12 opened |
-| `ask → decide → act` | Step 3: a third guide read and three more sections: E13–E15 opened |
-| `ask → decide → act`, twice | Step 4 opened nothing new and went on because it showed results held back from earlier steps; step 5 opened the pay summary, E16 |
-| `ask → decide → act`, twice | Step 6 said done with eight results still held back, so the done waited; step 7 asked for five of them again |
+| `ask → plan → decide → act` | Step 1: the first claims; two guides read, a `stats` and a `profile` asked for: E2 and E3 opened |
+| `ask → decide → act` | Step 2: a `stats` over the net pay, its overlap with the bad hole, the integrated hydrocarbon section and a `profile` of the porosity: E4–E7 opened |
+| `ask → decide → act` | Step 3: the intervals of net pay, top to base: E8 opened |
+| `ask → decide → act` | Step 4: its reply was not readable JSON and was asked for again (`step_4_fix`); the pay summary, two more sections and a `stats`: E9–E12 opened |
+| `ask → decide → act`, twice | Step 5 opened E13 and E14; step 6 opened nothing new and went on because it showed results held back from earlier steps |
+| `ask → decide → act` | Step 7: the samples where SW is 1: E15 opened |
 | `ask → decide` | Step 8, the last a question may take, said done |
-| `settle → write → verify` | The checker found nothing to correct in the draft |
+| `settle → write → verify` | The checker found words of the harness's own process in the draft ("opened", "not opened") and a statement the record contradicts (that there is no invaded-zone resistivity) |
+| `repair → verify` | One round: a patch (`repair_1`), then the whole answer (`repair_1_whole`); the checker found nothing left to correct |
 | `verify → finalize` | Status `ok` |
 
-Twelve model calls in the graph: READ, eight steps, the points request, settle and the writer. In the same recording the
-second question took eight steps too, with one more call (`step_3_fix`) for a step's reply that was not readable JSON.
-Neither draft needed the repair loop.
+Fourteen model calls in the graph: READ, eight steps, the one asked for again, settle, the writer and the two of the repair
+round. In the same recording the second question took eight steps and one repair round too.
 
 ### Why a graph
 

@@ -520,6 +520,7 @@ interval for: ..." or "No curve named ... (did you mean ...?)"). Curves written 
 | Term | Example | Selects |
 |---|---|---|
 | CURVE OP NUMBER, CURVE OP CURVE | `SW < 0.5`, `NPHI < PHID` | Samples where both sides have values and the comparison holds; OP is one of `<` `<=` `>` `>=` `=` `!=` (`=` is `==`) |
+| A number with its unit | `DTC > 330 us/m`, `PERM > 1 darcy` | The number converted to the curve's unit by Petrophys's unit table (`engine.units.conversion`); on your own well also darcy, and lengths in words. A unit that does not convert is refused with the curve's own |
 | Sums and differences | `PHIT - PHIE > 0.03` | Either side may add and subtract curves and numbers |
 | Absolute value | `abs(DRHO) > 0.05` | `abs(X)` is read as the absolute value of X |
 | Depth | `DEPTH >= 2880` | `DEPTH` is the sample depth in the reporting unit |
@@ -542,7 +543,8 @@ interval for: ..." or "No curve named ... (did you mean ...?)"). Curves written 
 **Notes**
 
 The selection reads back in the result's first line (`Samples where NET_PAY > 0.5`). A flag that is not computed at
-some samples says so on that line (`engine.uncomputed_said`).
+some samples says so on that line (`engine.uncomputed_said`). On your own well the line also says what the numbers are
+in: the curve's unit (`PERM in mD`), or the conversion (`1 darcy = 1000 mD`). A later call may copy the line as written.
 
 | Condition problem | Error |
 |---|---|
@@ -919,7 +921,7 @@ What the interpreted interval holds, read without recomputing it.
 |---|---|
 | [`stats`](#stats) | Statistics of one or more curves over each zone, the zones pooled and the whole interval, from the summary layer |
 | [`profile`](#profile) | One curve zone by zone from the top, with the zones ranked by each statistic and each statistic's trend with depth |
-| [`runs`](#runs) | Where a condition holds: the intervals top to base (uncut by zone boundaries), their total and share of the gross, and each zone's thickness and share |
+| [`runs`](#runs) | Where a condition holds: the intervals (uncut by zone boundaries), on your own well each with its own values, their total and share of the gross, and each zone's thickness and share |
 | [`values_at`](#values_at) | Curves read at depths: each depth's nearest sample, where it lies and each curve's value there; a range lists its samples |
 | [`section`](#section) | One analyzer section as recorded, its classes as located runs, then its classes both ways |
 | [`step`](#step) | One workflow step as recorded: method, inputs, the curves it wrote, equations, parameters and the record's lines |
@@ -1024,8 +1026,30 @@ RDEP [ohm.m] = Resistivity - Deep (model output of the normalization step); posi
 | `limit` | integer | 20 | How many intervals to list; more are cut to the thickest, the rest kept for `get` | `tools.runs` |
 | `min_thickness` | number | none | Only intervals at least this thick, in the depth unit | `tools.runs` |
 | `max_thickness` | number | none | Only intervals at most this thick (thin beds) | `tools.runs` |
+| `sort` | string | `thickness` | Your own well: what the list is ordered by, `thickness`, `depth` or a curve (the interval's value of it) | `engine.intervals.order` |
+| `order` | string | `high to low` (depth: from the top) | Your own well: `high to low` or `low to high` | `engine.intervals.order` |
+| `gap` | number or text | 0 | Your own well: join intervals with at most this much between them (`0.5`, `"0.5 m"`, `"2 ft"`) | `engine.intervals.find` |
 
-**Example**
+`sort`, `order` and `gap`, a thickness written with its unit (`"5 m"` on a well in feet) and a limit written in darcy are
+read on your own well (the `interval_values` switch, [EXTENDING.md](EXTENDING.md)); a benchmark question's call takes the
+first five arguments.
+
+**Example** (your own well)
+
+```json
+{"runs": {"condition": "SW < 0.6 and PHIE > 0.1", "limit": 2}}
+```
+
+```text
+[E1] Intervals where SW < 0.6 and PHIE > 0.1 (SW in v/v; PHIE in v/v) (17 intervals, 28.9183 m, 24.7% of the gross)
+  thickest first (the first 2 of 17, 19.3297 m of 28.9183 m; the other intervals: get E1 with find "other intervals"); each: top-base, thickness, layers: SW mean [v/v], PHIE mean [v/v], PHIE_CC mean [v/v], PERM_CC median [mD], NET_PAY set, BAD_HOLE set:
+    2876.6811-2890.8542 m, 14.307 m, L6-L7: SW 0.2378, PHIE 0.2225, PHIE_CC 0.2154, PERM_CC 344.2747 (93 of 94 samples), NET_PAY 14.1548 m (98.9%), BAD_HOLE none
+    2869.6707-2874.5474 m, 5.0227 m, L5 and outside any layer: SW 0.2611, PHIE 0.2227, PHIE_CC 0.217, PERM_CC 971.469 (30 of 33 samples), NET_PAY 4.566 m (90.9%), BAD_HOLE none
+  by layer: L1 1.0313 m (23.3% of the layer); ...; L7 13.2587 m (100.0% of the layer); ...; none in L10, ..., L20
+  layers whose means meet it (on PHIE, SW; each layer by its mean values): L4-L5, L7 (3 of 20 layers, 26.0% of their thickness)
+```
+
+**Example** (benchmark mode)
 
 ```json
 {"runs": {"condition": "SW < 0.6 and PHIE > 0.1", "limit": 5}}
@@ -1050,7 +1074,19 @@ RDEP [ohm.m] = Resistivity - Deep (model output of the normalization step); posi
   times their share of its samples).
 - The intervals a cut list does not show are kept as `other intervals` lines for `get`, up to `KEPT_CHARS` = 4500
   characters, thickest first; any further ones are counted with their largest thickness.
-- Errors: a negative thickness, `max_thickness` of 0, or `limit` below 1 raise `ToolError`.
+- On your own well each interval's line gives the condition's curves, then PHIE and SW (means) and PERM (median), each
+  with its core-calibrated twin in its place where the record holds one, then the thickness of NET_PAY and BAD_HOLE inside
+  it. A curve without a value at some samples says how many have one; a curve held at one of its limits says for what share
+  of the interval. An interval joined across a gap says how many it joins and its length top to base; its thickness is the
+  selected samples' only, so a gap never changes a total.
+- The head says the order and how much of the whole the listed intervals are. As many are listed as fit one result, at most
+  `limit`. The others are kept by depth and thickness: at least `INTERVALS_LISTED` = 200 intervals of the whole (the
+  `limit` when it is larger), and as many more as one `get` returns; a direct question's writer reads every one kept.
+- Past 60 lithology layers (the `short_overview` switch) the `by layer` line names the 8 layers that hold the most and the 8
+  it fills the most; every layer's share is kept for `get` with find `"by layer:"`.
+- Errors: a negative thickness, `max_thickness` of 0, or `limit` below 1 raise `ToolError`; so do a `gap` that is no
+  thickness, a `sort` that is neither `thickness`, `depth` nor one curve with data, and an `order` that names no direction.
+  Each says what to send.
 
 </details>
 

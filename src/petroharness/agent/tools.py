@@ -9,9 +9,10 @@ from typing import Optional
 
 import numpy as np
 
+from petroharness import options
 from petroharness.agent import engine as E
 from petroharness.agent.engine import STATISTICS, Formation, Out, Result, ToolError  # noqa: F401
-from petroharness.agent.map import num  # noqa: F401
+from petroharness.agent.map import num, too_many  # noqa: F401
 from petroharness.record.analyzers import between_rows
 from petroharness.well.formation import reading_name
 from petroharness.well.words import of as words_of
@@ -171,6 +172,10 @@ def _render(f: Formation, out: Out, zs: list, blocks: list, after: list) -> None
     while k and size([r for rs in ([across] if across else shown.values()) for r in first(rs)]) > room - 120 * bool(across):
         k -= 1                                                    # the same zones of every curve
     W = words_of(f.view)
+    if k < len(zs) and too_many(f.view, zs):                      # the first by depth stand for nothing: none of them
+        k, across, tails = 0, [], full
+        out.add(f"{len(zs)} {W.many} do not fit one result: the lines below are theirs together; name in zones those whose "
+                "values you need, or ask runs where a condition holds")
     if across:
         out.add(f"Each {W.one}, every curve (its mean; a flag: the share set; class codes: each class's share):")
         for rid, ln, row in across[:k]:
@@ -340,13 +345,16 @@ class _ZoneMeanView:
         return getattr(self._f.view, name)
 
 
-RUNS_LISTED = 20           # the runs a list shows when the call gives no limit (reach focus)
+RUNS_LISTED = 20           # the runs a list shows when the call gives no limit (reach focus; with values, every reach)
 INTERVALS_LISTED = 200     # reach well: every interval, up to this many, unless the call gives a limit
+OTHER_INTERVALS = "other intervals"
 
 
 def _runs_defaults(f: Formation) -> dict:
-    """runs' limit as the view decides it: every interval under reach well, the 20 longest runs under focus."""
-    return {"limit": INTERVALS_LISTED if getattr(f.view, "reach", "focus") == "well" else RUNS_LISTED}
+    """runs' limit as the view decides it: every interval under reach well, the 20 longest runs under focus; with each
+    interval's own values (interval_values), the first 20 of the order asked."""
+    every = getattr(f.view, "reach", "focus") == "well" and not options.get().interval_values
+    return {"limit": INTERVALS_LISTED if every else RUNS_LISTED}
 
 
 def _count_limit(limit, default: int) -> tuple:
@@ -364,8 +372,14 @@ def _said_first(r: Result, note: str) -> Result:
     return Result(note + "\n" + r.text, list(r.numbers), [(note, [])] + list(r.rows)) if note else r
 
 
-def runs(f: Formation, condition: str, zones=None, limit: Optional[int] = None, min_thickness: Optional[float] = None,
-         max_thickness: Optional[float] = None) -> Result:
+def runs(f: Formation, condition: str, zones=None, limit: Optional[int] = None, min_thickness=None, max_thickness=None,
+         sort: Optional[str] = None, order: Optional[str] = None, gap=None) -> Result:
+    """The intervals where the condition holds, anywhere in the interval and uncut by zone boundaries, under every
+    reach. sort, order and gap, and a thickness written with its unit, are read under the interval_values switch (the
+    tool's arguments: agent.toolset)."""
+    if options.get().interval_values:
+        min_thickness, max_thickness, gap = (E.intervals.length(f, n, v) for n, v in (
+            ("min_thickness", min_thickness), ("max_thickness", max_thickness), ("gap", gap)))
     for name, v in (("min_thickness", min_thickness), ("max_thickness", max_thickness)):
         if v is not None and not (isinstance(v, (int, float)) and not isinstance(v, bool) and np.isfinite(v) and v >= 0):
             raise ToolError(f"{name} must be a thickness of at least 0, not {v!r}")
@@ -373,28 +387,22 @@ def runs(f: Formation, condition: str, zones=None, limit: Optional[int] = None, 
         raise ToolError(f"max_thickness {max_thickness!r} keeps no run (every run is at least one sample thick); leave it "
                         "out for all runs, or give the largest thickness of the thin beds you want")
     limit, said = _count_limit(_runs_defaults(f)["limit"] if limit is None else limit, _runs_defaults(f)["limit"])
-    return _said_first(_runs(f, condition, zones, limit, min_thickness, max_thickness), said)
-
-
-def _runs(f: Formation, condition: str, zones, limit: int, min_thickness, max_thickness) -> Result:
-    """The intervals where the condition holds, anywhere in the interval and uncut by zone boundaries (_runs_intervals),
-    under every reach."""
-    return _runs_intervals(f, E.select(f, condition), E.zones(f, zones), zones, condition, limit, min_thickness,
-                           max_thickness)
-
-
-OTHER_INTERVALS = "other intervals"
+    return _said_first(_runs(f, condition, zones, limit, min_thickness, max_thickness, sort, order, gap or 0.0), said)
 
 
 runs.defaults_for = _runs_defaults          # the ledger keys a call by the limit it is computed with
 
-def _runs_intervals(f: Formation, sel, zs: list, zones, condition: str, limit: int, min_thickness, max_thickness) -> Result:
+
+def _runs(f: Formation, condition: str, zones, limit: int, min_thickness, max_thickness, sort, order, gap: float) -> Result:
     """The intervals where the condition holds over the whole interval (or the selection, or the zones asked),
     consecutive samples uncut by zone boundaries, each with its thickness (the whole interval's convention: its gross x
-    the share of its samples) and the zones it touches;
-    the thickest `limit` when there are more (the others kept for get); then each zone's thickness of them (the zones'
-    convention) and the zones whose means meet the condition."""
-    d, n_all, u = f.depth, f.depth.size, f.inv.depth_unit
+    the share of its samples) and the zones it touches; then each zone's thickness of them (the zones' convention) and
+    the zones whose means meet the condition. The list itself: _depths_listed, or under the interval_values switch
+    _values_listed."""
+    sel, zs = E.select(f, condition), E.zones(f, zones)
+    n_all, u = f.depth.size, f.inv.depth_unit
+    values = options.get().interval_values
+    by = E.intervals.order(f, sort, order) if values else None      # an order that cannot be read is refused first
     mask = np.asarray(sel.mask, dtype=bool).copy()
     asked = ""
     if zones:                                                       # the zones asked: the intervals inside them
@@ -403,83 +411,171 @@ def _runs_intervals(f: Formation, sel, zs: list, zones, condition: str, limit: i
             inside[np.asarray(z.indices)] = True
         mask &= inside
         asked = " in " + ", ".join(z.zone_id for z in zs)
-    zone_of = np.full(n_all, -1)
-    for k, z in enumerate(f.view.zones):
-        zone_of[np.asarray(z.indices)] = k
-    word = "row" if getattr(f.view, "selection", None) else words_of(f.view).one
     lo, hi = (min_thickness or 0.0), (np.inf if max_thickness is None else max_thickness)
-    items = []
-    idx = np.flatnonzero(mask)
-    if idx.size:
-        br = np.flatnonzero(np.diff(idx) > 1)
-        for a, b in zip(np.r_[idx[0], idx[br + 1]], np.r_[idx[br], idx[-1]]):
-            n = int(b - a + 1)
-            t = f.inv.gross * n / max(n_all, 1)
-            if not lo <= t <= hi:
-                continue
-            ks = [k for k in dict.fromkeys(zone_of[a:b + 1].tolist()) if k >= 0]
-            names = ", ".join(f.view.zones[k].zone_id for k in ks)
-            out_of = bool((zone_of[a:b + 1] < 0).any())
-            where = (names + (f" and outside any {word}" if out_of else "")) if names else f"outside any {word}"
-            items.append((float(d[a]), float(d[b]), n, t, where, int(a), int(b)))
+    kept_by = lambda found: [it for it in found if lo <= it.thickness <= hi]
+    found = kept_by(E.intervals.find(f, mask, gap))
     read = sel.read + "".join([f", intervals at least {num(float(min_thickness))} {u} thick" if min_thickness is not None
                                else "", f", intervals at most {num(float(max_thickness))} {u} thick"
-                               if max_thickness is not None else ""])
+                               if max_thickness is not None else "",
+                               f", joined where at most {num(gap)} {u} of other samples lies between them" if gap else ""])
     out = Out(f)
-    if not items:
+    if not found:
         out.add(f"No interval where {read}{asked}" + E.uncomputed_said(f, condition))
         return out.result()
-    total = sum(r[3] for r in items)
-    out.add(f"Intervals where {read}{asked} ({out.i(len(items))} interval{'' if len(items) == 1 else 's'}, "
+    total = sum(it.thickness for it in found)
+    out.add(f"Intervals where {read}{asked} ({out.i(len(found))} interval{'' if len(found) == 1 else 's'}, "
             f"{out.v(total)} {u}, {out.pct(100 * total / f.inv.gross if f.inv.gross else 0.0)} of the gross)"
             + E.uncomputed_said(f, condition))
     every = np.asarray(sel.mask, dtype=bool)
     if zones and (every & ~mask).any():                 # the zones asked leave samples out: the interval's own line
-        groups = np.split(np.flatnonzero(every), np.flatnonzero(np.diff(np.flatnonzero(every)) > 1) + 1)
-        whole = [f.inv.gross * g.size / max(n_all, 1) for g in groups if g.size]
-        whole = [t for t in whole if lo <= t <= hi]      # (all 20 zones listed gave 57.08 m of 69.17 m)
-        row = out.child()
+        whole = [it.thickness for it in kept_by(E.intervals.find(f, every, gap))]     # (all 20 zones listed gave 57.08 m
+        row = out.child()                                                             #   of 69.17 m)
         out.add(f"  {S.whole_label(f.view)}: {row.i(len(whole))} interval{'' if len(whole) == 1 else 's'}, "
                 f"{row.v(sum(whole))} {u}, {row.pct(100 * sum(whole) / f.inv.gross if f.inv.gross else 0.0)} of the "
                 f"gross; the {words_of(f.view).many} asked leave out {row.v(max(sum(whole) - total, 0.0))} {u} outside them", row)
-    cut = len(items) > limit
-    listed = sorted(sorted(items, key=lambda r: -r[3])[:limit], key=lambda r: r[0]) if cut else items
-    kept = []
-    if cut:
-        rest = [(r[4], r[0], r[1], r[3]) for r in items if r not in listed]
-        kept, said = _keep_rest(f, OTHER_INTERVALS, rest, lambda r: r[3],
-                                lambda r: (f"at {num(r[1])}" if r[1] == r[2] else f"{num(r[1])}-{num(r[2])}")
-                                + f" ({num(r[3])})", shown=lambda r: (r[3],))      # the thickness its cell shows
-        said = said.replace("other runs", "other intervals")
-        out.add(f"  thickest intervals, top to base (top-base, thickness, {words_of(f.view).many}; {said}), {limit} of {len(items)}:")
+    tail = _by_unit(f, found, zs, zone_mean_verdict(f, condition, zs))
+    if values:
+        _values_listed(f, out, found, limit, by, E.intervals.columns(
+            f, np.concatenate([it.samples for it in found]),
+            ([by.by] if by.by in f.inv.curves else []) + E.intervals.named(f, condition)), after=tail.shown_chars)
     else:
-        out.add(f"  every interval, top to base (top-base, thickness, {words_of(f.view).many}), {len(items)} of {len(items)}:")
+        _depths_listed(f, out, found, limit)
+    out.extend(tail)
+    return out.result()
+
+
+def _others_kept(f: Formation, others: list, short: bool = False, **most) -> tuple:
+    """The intervals a cut list leaves out, kept for its get (_keep_rest; most: its `sure` and `a_line`): (the kept lines,
+    the clause that names it)."""
+    kept, said = _keep_rest(f, OTHER_INTERVALS, [(it.where(short), it.top, it.base, it.thickness) for it in others], lambda r: r[3],
+                            lambda r: (f"at {num(r[1])}" if r[1] == r[2] else f"{num(r[1])}-{num(r[2])}")
+                            + f" ({num(r[3])})", shown=lambda r: (r[3],), **most)      # the thickness its cell shows
+    return kept, said.replace("other runs", "other intervals")
+
+
+def _interval_line(f: Formation, row: Out, it, short: bool = False) -> str:
+    """An interval's line, its numbers written into row: its depths, its thickness and the zones it touches (short: a
+    run of their ids as a range)."""
+    span = f"at {row.depth(it.top)} (one sample)" if it.n == 1 else row.span(it.top, it.base)
+    return f"    {span}, {row.v(it.thickness)} {f.inv.depth_unit}, {it.where(short)}"
+
+
+def _depths_listed(f: Formation, out: Out, found: list, limit: int) -> None:
+    """The intervals top to base: all of them, or the thickest `limit` when there are more (the others kept for get)."""
+    n, many, kept = len(found), words_of(f.view).many, []
+    listed = found
+    if n > limit:
+        listed = sorted(sorted(found, key=lambda it: -it.thickness)[:limit], key=lambda it: it.top)
+        kept, said = _others_kept(f, [it for it in found if it not in listed])
+        out.add(f"  thickest intervals, top to base (top-base, thickness, {many}; {said}), {limit} of {n}:")
+    else:
+        out.add(f"  every interval, top to base (top-base, thickness, {many}), {n} of {n}:")
     rows = []
-    for top, base, n, t, where, a, b in listed:
+    for it in listed:
         row = out.child()
-        span = f"at {row.depth(top)} (one sample)" if n == 1 else row.span(top, base)
-        rows.append((f"{num(top)}-{num(base)}", f"    {span}, {row.v(t)} {u}, {where}", row))
+        rows.append((f"{num(it.top)}-{num(it.base)}", _interval_line(f, row, it), row))
     out.fit(rows, what="intervals")
     for ln, nums in kept:
         out.keep(ln, nums)
-    on = np.zeros(n_all, dtype=bool)                               # each zone's thickness of the intervals
-    for r in items:
-        on[r[5]:r[6] + 1] = True
+
+
+LIST_HEAD = 600            # room for the line that heads a list with values, beside its columns
+CELLS_A_LINE = 60          # the other intervals on one kept line: a get cut at its size limit still gives whole lines
+
+
+def _values_listed(f: Formation, out: Out, found: list, limit: int, by, cols: list, after: int) -> None:
+    """The intervals in the order asked, each with its own values (engine.intervals): the first `limit`, or as many as
+    fit (after: the characters of what follows the list); how much of the thickness they hold is said, the others kept
+    for get."""
+    u, heads = f.inv.depth_unit, ", ".join(c.head for c in cols)
+    ranked = E.intervals.ordered(f, found, by, cols)
+    room, rows = E.max_chars() - out.shown_chars - after - LIST_HEAD - len(heads), []
+    for it in ranked[:limit]:
+        row = out.child()
+        line = _interval_line(f, row, it, short=True)
+        if it.parts > 1:
+            line += f" ({row.i(it.parts)} joined, {row.v(it.span)} {u} top to base)"
+        own = E.intervals.said(f, row, cols, it)
+        rows.append((line + (f": {own}" if own else ""), row))
+        room -= len(rows[-1][0]) + 1
+        if room < 0 and len(rows) > 1:
+            rows.pop()
+            break
+    listed, others = ranked[:len(rows)], ranked[len(rows):]
+    kept, said = (_others_kept(f, others, short=True, sure=max(limit, INTERVALS_LISTED) - len(listed), a_line=CELLS_A_LINE)
+                  if others else ([], ""))                     # (a direct question's writer reads every line kept)
     row = out.child()
+    held = (f"the first {row.i(len(listed))} of {row.i(len(ranked))}, {row.v(sum(it.thickness for it in listed))} {u} of "
+            f"{row.v(sum(it.thickness for it in ranked))} {u}; {said}") if others else f"all {row.i(len(ranked))}"
+    out.add(f"  {by.said} ({held}); each: top-base, thickness, {words_of(f.view).many}" + (f": {heads}" if heads else "") + ":", row)
+    for line, row in rows:
+        out.add(line, row)
+    for ln, nums in kept:
+        out.keep(ln, nums)
+
+
+def _by_unit(f: Formation, found: list, zs: list, verdict) -> Out:
+    """What follows a list of intervals: each zone's thickness of them, then the zones whose means meet the condition
+    (verdict); of too many layers to list, those that lead (_units_leading)."""
+    on = np.zeros(f.depth.size, dtype=bool)
+    for it in found:
+        on[it.samples] = True
+    tail = Out(f)
+    if too_many(f.view, zs):
+        _units_leading(f, tail, on, zs, verdict)
+        return tail
+    line = _units_line(f, on, zs)
+    if line:
+        tail.add(*line)
+    if verdict:
+        tail.add(*verdict)
+    return tail
+
+
+def _units_line(f: Formation, on: np.ndarray, zs: list) -> Optional[tuple]:
+    """(line, its numbers): each zone's thickness of the samples set, and the zones that hold none."""
+    word = "row" if getattr(f.view, "selection", None) else words_of(f.view).one
+    row = Out(f)
     parts, empty = [], []
     for z in zs:
         k = int(on[np.asarray(z.indices)].sum())
         if k:
-            parts.append(f"{z.zone_id} {row.v(E.thickness(z, k))} {u} ({row.pct(100 * k / max(z.n_samples, 1))} of the "
-                         f"{word})")
+            parts.append(f"{z.zone_id} {row.v(E.thickness(z, k))} {f.inv.depth_unit} ({row.pct(100 * k / max(z.n_samples, 1))} "
+                         f"of the {word})")
         else:
             empty.append(z.zone_id)
-    if parts or empty:
-        out.add(f"  by {word}: " + "; ".join(parts) + (f"; none in {', '.join(empty)}" if empty else ""), row)
-    verdict = zone_mean_verdict(f, condition, zs)
+    if not parts and not empty:
+        return None
+    return f"  by {word}: " + "; ".join(parts) + (f"; none in {', '.join(empty)}" if empty else ""), row
+
+
+UNITS_LEADING = 8          # of too many layers, those named by thickness and by share
+UNITS_A_LINE = 20          # a kept line's layers
+
+
+def _units_leading(f: Formation, out: Out, on: np.ndarray, zs: list, verdict) -> None:
+    """Of too many layers to list (map.too_many): how many hold some, those that hold the most of it and those it fills
+    the most; every layer's kept for get, with the layers whose means meet the condition."""
+    W, u = words_of(f.view), f.inv.depth_unit
+    held = [(z, E.thickness(z, k), k / max(z.n_samples, 1)) for z in zs for k in [int(on[np.asarray(z.indices)].sum())] if k]
+    if not held:
+        return
+    cells = lambda row, hs: ", ".join(f"{z.zone_id} {row.v(t)} {u} ({row.pct(100 * share)})" for z, t, share in hs)
+    thickest = sorted(held, key=lambda h: (-h[1], h[0].top))[:UNITS_LEADING]
+    by_share = sorted(held, key=lambda h: (-h[2], -h[1], h[0].top))
+    fullest, last = by_share[:UNITS_LEADING], by_share[:UNITS_LEADING][-1][2]
+    ties = sum(1 for h in by_share[UNITS_LEADING:] if h[2] == last)
+    row = out.child()
+    both = "thickest" if thickest != fullest else "highest by thickness and by share"         # the same layers: once
+    out.add(f"  by {W.one} (thickness, and its share of the {W.one}), {row.i(len(held))} of {row.i(len(zs))} {W.many} hold some: the "
+            f"{both} {cells(row, thickest)}" + (f"; the highest shares {cells(row, fullest)}" if thickest != fullest else "")
+            + (f", and {row.i(ties)} more at {row.pct(100 * last)}" if ties else "")
+            + f"; each {W.one}'s: {E.CUT_GET} \"by {W.one}:\"" + (", and \"whose means\"" if verdict else ""), row)
+    for k in range(0, len(held), UNITS_A_LINE):
+        row = out.child()
+        out.keep(f"  by {W.one}: {cells(row, held[k:k + UNITS_A_LINE])}", row)
     if verdict:
-        out.add(*verdict)
-    return out.result()
+        out.keep(*verdict)
 
 
 def compare(f: Formation, a: str, b: str, zones=None, tolerance: Optional[float] = None, where=None) -> Result:
@@ -1023,12 +1119,14 @@ def _zone_shares(f: Formation, every: list) -> list:
 KEPT_CHARS = 4500          # the other runs of a cut list kept for its get: what one get returns (the thickest first)
 
 
-def _keep_rest(f: Formation, label: str, rest: list, thick, cell=None, find: str = None, shown=None) -> tuple:
+def _keep_rest(f: Formation, label: str, rest: list, thick, cell=None, find: str = None, shown=None, sure: int = 0,
+               a_line: int = 0) -> tuple:
     """The runs a cut list does not show, kept for its get (Out.keep), a zone a line, as many as one get returns
     (the thickest first, each zone's in depth order): ([(line, its numbers)], the clause the shown line ends with).
     rest: [(zone id, top, base, ...)]; thick(run) its thickness; cell(run) its text (the depths as recorded); find: the
     words of the get (the label when none); shown(run): the numbers its cell shows beside its depths, recorded with
-    them (a number a kept line shows is one the checker can find)."""
+    them (a number a kept line shows is one the checker can find); sure: so many are kept before that limit counts;
+    a_line: the most on one line (0: a zone's all on one)."""
     cell = cell or (lambda r: _depth_cell(f, r[1], r[2]))
     keep, used = [], 0
     for r in sorted(rest, key=lambda r: -thick(r)):
@@ -1036,13 +1134,13 @@ def _keep_rest(f: Formation, label: str, rest: list, thick, cell=None, find: str
         if keep and used + size > KEPT_CHARS:
             break
         keep.append(r)
-        used += size
+        used += size if len(keep) > sure else 0
     lines = []
     for zid in dict.fromkeys(r[0] for r in sorted(rest, key=lambda r: r[1])):
         mine = sorted((r for r in keep if r[0] == zid), key=lambda r: r[1])
-        if mine:
-            lines.append((f"  {label} in {zid}: " + ", ".join(cell(r) for r in mine),
-                          [v for r in mine for v in ((r[1],) if r[1] == r[2] else (r[1], r[2])) + tuple(shown(r) if shown else ())]))
+        for part in [mine[k:k + a_line] for k in range(0, len(mine), a_line)] if a_line else [mine] if mine else []:
+            lines.append((f"  {label} in {zid}: " + ", ".join(cell(r) for r in part),
+                          [v for r in part for v in ((r[1],) if r[1] == r[2] else (r[1], r[2])) + tuple(shown(r) if shown else ())]))
     left = [r for r in rest if r not in keep]
     u = f.inv.depth_unit
     said = f'the {"other runs" if not left else f"next {len(keep)} by thickness"}: {E.CUT_GET} "{find or label}"'

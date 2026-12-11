@@ -6,6 +6,7 @@ import math
 import re
 from typing import Iterable
 
+from petroharness import options
 from petroharness.agent import components as C
 from petroharness.agent.inventory import Inventory
 from petroharness.record.card import input_text, plain_inputs
@@ -117,6 +118,34 @@ def _compact(methods: list, by_step: dict, what, inv: Inventory) -> list:
     return out
 
 
+MANY = 60                 # lithology layers past which a list of them says less than what they are together
+
+
+def too_many(view, units=None) -> bool:
+    """Whether a list of the units (a view's or an inventory's zones, or those given) is left to the lookups: more than
+    MANY lithology layers, under the short_overview switch. The user's own zones are always listed."""
+    units = view.zones if units is None else units
+    return options.get().short_overview and words_of(view) is LAYERS and len(units) > MANY
+
+
+def _layers_together(inv: Inventory, W) -> list:
+    """The map's lines for too many layers to list: each lithology's count, thickness and range of thickness, and the
+    thickest layer, whose mean stands for no one part of it."""
+    u, of_gross = inv.depth_unit, lambda t: percent(t / inv.gross) if inv.gross else "0%"
+    rocks: dict = {}
+    for z in inv.zones:
+        rocks.setdefault(lithology_name(z), []).append(z.thickness)
+    out = [f"  By lithology ({W.many}, their thickness together, the thinnest to the thickest); a lookup's zones name a {W.one} "
+           f"by its id, a lithology or a depth range:"]
+    out += [f"    {rock}: {len(ts)} {W.many if len(ts) > 1 else W.one}, {num(round(sum(ts), 2))} {u} ({of_gross(sum(ts))} of the "
+            f"interval), {num(round(min(ts), 2))}-{num(round(max(ts), 2))} {u}"
+            for rock, ts in sorted(rocks.items(), key=lambda kv: -sum(kv[1]))]
+    big = max(inv.zones, key=lambda z: z.thickness)
+    out.append(f"  The thickest, {big.id} {lithology_name(big)} {num(big.top)}-{num(big.base)} {u}, is {of_gross(big.thickness)} of the "
+               f"interval: its mean stands for no one part of it; runs gives the intervals inside it")
+    return out
+
+
 UNITS_SHOWN = 30          # units of the tops file listed in the map (reach "well"); the rest counted
 
 
@@ -169,7 +198,9 @@ def render(inv: Inventory, families=None) -> str:
     if len(inv.zones) == 1 and not getattr(inv.zones[0], "rock_types", ()):    # one zone: no zone-by-zone reading; variation by depth
         lines.append(f"  One {W.one}: its variation is read by depth (runs of a condition, profile's upper, middle and "
                      f"lower thirds, crossplot with x DEPTH), not {W.one} by {W.one}")
-    for z in inv.zones:
+    if too_many(inv):
+        lines += _layers_together(inv, W)
+    for z in inv.zones if not too_many(inv) else ():
         lith = lithology_name(z)
         name = getattr(z, "name", "")
         if name and name.upper().startswith(lith.upper()):     # the record name holds the lithology: the name alone

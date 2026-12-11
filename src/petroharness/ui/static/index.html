@@ -439,14 +439,14 @@ h3.sec:first-child { margin-top: 0; }
 .evchip .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 360px; }
 .inres { border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); padding: 10px 12px; margin-top: 2px; }
 .inres .ih { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
-.rv { display: grid; gap: 10px; min-width: 0; }
+.rtext { display: grid; gap: 10px; min-width: 0; }
 .rb-head { font-size: 13px; color: var(--ink); line-height: 1.5; overflow-wrap: anywhere; }
 .rb-head b { font-family: var(--mono); font-size: 12.5px; color: var(--navy); }
 .rb-head span { color: var(--muted); }
 .rb-line { font-size: 12.5px; color: var(--ink-2); line-height: 1.55; padding-left: 10px; border-left: 2px solid var(--line); overflow-wrap: anywhere; }
 .rb-line b { color: var(--ink); font-weight: 650; }
 .rb-line.sub { margin-left: 14px; }
-.rv .tblwrap { margin: 0; }
+.rtext .tblwrap { margin: 0; }
 table.t.rt td, table.t.rt th { padding: 5px 10px; font-size: 12px; }
 table.t.rt td:first-child { font-weight: 600; color: var(--ink); }
 .rawtoggle { margin-left: auto; }
@@ -2991,7 +2991,7 @@ function resultHtml(text) {
     if (!/^\s/.test(l) || !blocks.length) blocks.push({head: /^\s/.test(l) ? "" : l, rows: /^\s/.test(l) ? [l] : []});
     else blocks[blocks.length - 1].rows.push(l);
   }
-  return `<div class="rv">${blocks.map(b => blockHtml(b)).join("")}</div>`;
+  return `<div class="rtext">${blocks.map(b => blockHtml(b)).join("")}</div>`;
 }
 function splitTop(s, sep) {                       // split at sep outside parentheses
   const out = []; let depth = 0, cur = "";
@@ -3005,7 +3005,7 @@ function splitTop(s, sep) {                       // split at sep outside parent
   out.push(cur);
   return out.map(x => x.trim()).filter(Boolean);
 }
-const KV = /^([A-Za-z_][^:]{0,44}?)\s+((?:[-+]?(?:\d|\.\d)|<\s?\d|n\/a\b)[\s\S]*)$/;
+const KV = /^([A-Za-z_][^:]{0,44}?)\s+((?:[-+]?(?:\d|\.\d)|<\s?\d|n\/a\b|none$|no value$)[\s\S]*)$/;     // "SW 0.31", "BAD_HOLE none"
 function rowParse(l) {
   const t = l.trim(), c = t.indexOf(": ");
   if (c < 1 || c > 140) return null;

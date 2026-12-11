@@ -23,6 +23,7 @@ from petroharness import reasoning as R
 from petroharness.agent import direction, ending, vocabulary
 from petroharness.agent.claims import Claims, coerce_edit
 from petroharness.agent.inventory import calibrated_twins
+from petroharness.agent.map import too_many
 from petroharness.agent import prompts as PR, read as RD, repairs as RP, settle as SE, state as ST                    # the loop's tunables and prompt texts, read where used (tests set them)
 from petroharness.agent.state import MAX_STEPS, Session
 from petroharness.agent.replies import action_text, coerce_action, parse, read_reply, split_actions
@@ -188,8 +189,23 @@ def first_look(state: State, runtime: Runtime[Run]) -> dict:
         if item is not None:
             chose = f" for the topics you chose: {', '.join(s.topics)};" if s.topics else ","
             look = f"FIRST LOOK (each {PR._words(s).one}'s key curves{chose} opened for you):\n{out}\n\n"
+        if too_many(s.f.view):                               # what the layers' rows would have shown: where it is set
+            look += _where_set(s, [c for c in PR.LOOK_FLAGS if c in curves])
     r.first_look = look
     return {"k": 1, "new": "", "shown_new": [], "withheld": [], "guides_new": [], "polish": 0}
+
+
+LOOK_INTERVALS = 12          # the intervals of each flag the first look opens
+
+
+def _where_set(s, flags: list) -> str:
+    """The first look's intervals of the flags among its curves, each with its own values (the runs tool)."""
+    said = ""
+    for flag in flags:
+        out, item = s.run(("tool", "runs", {"condition": flag, "limit": LOOK_INTERVALS}))
+        if item is not None:
+            said += f"WHERE {flag} IS SET (opened for you):\n{out}\n\n"
+    return said
 
 
 def ask(state: State, runtime: Runtime[Run]) -> dict:

@@ -204,6 +204,14 @@ def _plain_args(name: str, a: dict) -> None:
         a["op"] = E.op_sign(a["op"])                         # the condition grammar's table (engine.OP_WORDS)
 
 
+def _takes(name: str, fn) -> list:
+    """The arguments a call of a tool may give now: its function's, without those its definition withholds
+    (Tool.conditional)."""
+    t = TOOLSET.get(name)
+    withheld = t.withheld() if t is not None else ()
+    return [p for p in inspect.signature(fn).parameters if p != "f" and p not in withheld]
+
+
 def fit(name: str, args: dict, P: str = "Z", rocks=()) -> dict:
     """A call's arguments as the tool reads them, from the shapes models send: every zone (true, "all", "pooled"), zone
     numbers and ranges, statistics in any case and their usual names, no condition said in words ("all samples"),
@@ -232,7 +240,7 @@ def fit(name: str, args: dict, P: str = "Z", rocks=()) -> dict:
             if zids and "zones" not in a:
                 a["zones"] = zids
     fn = TOOLS.get(name)
-    params = set(inspect.signature(fn).parameters) if fn else set()
+    params = set(_takes(name, fn)) if fn else set()
     if "curves" in params and "curve" not in params and "curves" not in a and "curve" in a:    # one curve where a list belongs
         c = a.pop("curve")
         a["curves"] = c if isinstance(c, list) else [c]
@@ -312,7 +320,7 @@ def call(f: Formation, name: str, raw) -> Result:
     if frame is not None:
         from petroharness.agent import selection
         f = selection.by(f, frame)
-    params = [p for p in inspect.signature(fn).parameters if p != "f"]
+    params = _takes(str(name).strip(), fn)
     if (args.get("zones") and getattr(f.view, "reach", "focus") == "well" and ("zones" not in params or args.get("run"))
             and TOOLSET.stretch(name) != "whole_well"):     # zones do not apply to it: dropped, said
         # a tool that does not read zones itself, or a verb's run: it computes on the selection, focus zones included
@@ -401,5 +409,5 @@ def advice(names: list, name: str, params: list, args: dict) -> str:
 def known_args(name: str, args: dict) -> dict:
     """The arguments a tool takes (the others are ignored by call, with a note)."""
     fn = TOOLS.get(name)
-    params = set(inspect.signature(fn).parameters) - {"f"} if fn else set()
+    params = set(_takes(name, fn)) if fn else set()
     return {k: v for k, v in args.items() if k in params}

@@ -803,7 +803,8 @@ What `first_look` returns to start step 1:
 - A direct question's look steps do not take this rule: they end on `{"done": true}`, on a step that asks for no lookup,
   or after `DIRECT_STEPS` (2) steps. In the public mini set on 30/6-5 Brent (`tests/gate/mini/brent`), the third
   question, "What water resistivity did the saturation use?", was read as direct (`"depth": "direct"`): after the
-  first look (`E30`), its one look step asked for no lookup and said done.
+  first look (`E29`), its first look step opened two workflow steps (`saturation` and `rw`: `E30`, `E31`) and its second
+  said done.
 
 </details>
 
@@ -974,6 +975,7 @@ The part every look and investigation step opens with, built once in `graph.firs
 |---|---|---|---|
 | `QUESTION:` | always | the question | `graph.first_look` |
 | absent note | when something named has no data | C10 `absent_note`: `Named but not in this well's record: <name> (<curves>); ...` | `vocabulary.note` |
+| units line | your own well, when the question writes a quantity in another unit than the record's (a percent, centimetres, a temperature and a parameter such as `m=2` are left as written) | C10 `units_note`: `In this well's units: 5 m = 16.4042 ft; 1 darcy = 1000 mD` | `vocabulary.note`, `engine.restated` |
 | `EARLIER IN THIS SESSION (` | later questions | the earlier questions and what was found | `session/earlier.py` `block` |
 | conventions | when the data config sets them | `THIS DATA'S REPORTING CONVENTIONS (how its reports name and group what the record holds; follow them in the answer without naming them):` and one `- ` line each | `writer.conventions_block` |
 | `THE MAP` | always | the map with notes scoped to the topics | `map.render` |
@@ -1018,6 +1020,9 @@ How each call's user message is assembled; the system message is `prompts.brief(
 - The first look's header reads `FIRST LOOK (each layer's key curves for the topics you chose: <topics>; opened for
   you):`, or `FIRST LOOK (each layer's key curves, opened for you):` with no topics ("each zone's" where the units are
   your zones or the formation as one zone).
+- On your own well, past 60 lithology layers (the `short_overview` switch), the first look gives the layers pooled and
+  the whole interval without a row per layer, then `WHERE NET_RES IS SET (opened for you):` and the same for NET_PAY: the
+  intervals of each flag, thickest first, with their values (`graph._where_set`).
 - OPENED (`Session.opened`) is the listing of every item, then digests newest first, skipping the ids NEW shows
   whole, and stopping at the first digest that does not fit in `OPENED_CHARS`. Before anything is opened it reads
   `(nothing yet)`.
@@ -1062,7 +1067,7 @@ The first thing the model reads: the inventory as plain facts (`map.render`), fr
 | Part | Shown | What it holds | Defined in |
 |---|---|---|---|
 | well line | always | `WELL <well>, FORMATION <formation>`; the interval, gross thickness, samples and step | `map.render` |
-| zones | always | the count and share covered; each zone's id, name, lithology, top-base and thickness; the lithology log's shares where the zone is labelled otherwise | `map.render` |
+| zones | always | the count and share covered; each zone's id, name, lithology, top-base and thickness; the lithology log's shares where the zone is labelled otherwise. On your own well, past 60 lithology layers: each lithology's layers together (how many, their thickness and share, the thinnest and thickest) and the thickest layer | `map.render`, `map._layers_together` |
 | raw input | always | the input curves with what each is; measured logs not in the input (Petrophys's completeness list); logs with no values here; the LAS header parameters | `map.render`, `map.primary_absent` |
 | after the workflow | always | preparation steps; each workflow step's method, inputs, curves, equations, recorded values (`values (whole well, as recorded)`) and decisions scoped to the interval; QC and recomputation steps; other curves | `map.render`, `map._compact`, `map._coefficients` |
 | analyzer curves | when present | `Computed by the analyzers:` with each curve's catalog line | `map.render` |
@@ -1182,7 +1187,7 @@ What the question names, read through the curve registry's vocabulary: the one p
 | `in_text(text, reg, known)` | the names a text writes, each with its curves; where names overlap the longer wins | `vocabulary.in_text` |
 | `named(s)` | the READ reply's `named` list, then the question's own vocabulary | `vocabulary.named` |
 | `absent(s)` | the named items none of whose curves has data in the interval, one per set of curves | `vocabulary.absent` |
-| `note(s)` | the absent note (C10 `absent_note`); empty when nothing is absent | `vocabulary.note` |
+| `note(s)` | the absent note (C10 `absent_note`), and on your own well the question's quantities in the record's units (C10 `units_note`); empty when there is nothing to say | `vocabulary.note` |
 | registry keys | `synonyms`, `question_terms`, `named_measurements`, `families`, `inventory`, `flags`, `core`, `meanings` in [rules/curves.yaml](../../src/petroharness/resources/rules/curves.yaml) | `vocabulary.mnemonics` |
 
 With the packaged registry:

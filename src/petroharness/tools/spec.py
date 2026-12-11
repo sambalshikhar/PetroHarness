@@ -40,6 +40,7 @@ class Tool:
     focus_reason  for "focus_only": what it reads, as the refusal says it
     pair          the two arguments a list of two fills, in order ({"compare": ["PHIE", "PHIE_CC"]} is a and b); ()
     pair_word     the word that joins the pair in a one-line listing ("compare PHIE vs PHIE_CC"); "" for none
+    conditional   arguments a call may give only while `arguments` lists them (a switch offers them); () for none
     """
     name: str
     run: Callable
@@ -55,6 +56,7 @@ class Tool:
     focus_reason: str = ""
     pair: tuple = ()
     pair_word: str = ""
+    conditional: tuple = ()
 
     def text(self) -> str:
         """The description the model reads."""
@@ -74,6 +76,10 @@ class Tool:
     def parameters(self) -> list:
         """The names `run` takes beside the formation."""
         return list(inspect.signature(self.run).parameters)[1:]
+
+    def withheld(self) -> set:
+        """Its conditional arguments that `arguments` does not list now."""
+        return set(self.conditional) - set(self.properties()) if self.conditional else set()
 
 
 class Toolset:

@@ -55,6 +55,16 @@ class Options:
         "interbedded layer with the share of each lithology, so every sample lies in a layer and is analyzed there, "
         "an average rock by rock",
         "runs no thicker than the minimum lie between layers, in none", own_well=True)
+    interval_values: bool = _switch(
+        "runs lists the intervals of a condition each with its own values (porosity, water saturation, permeability, the "
+        "pay inside, the bad hole, the share at a curve's limit), thickest first or in the order the call asks for, and "
+        "joins those closer than a gap it names; a condition reads back its curves' units, and darcy is read; the "
+        "question's quantities are said in the record's units under it",
+        "runs lists their depths and thickness, top to base; a number in darcy is refused", own_well=True)
+    short_overview: bool = _switch(
+        "past 60 lithology layers the map, the first look and the answer's table say what the layers are as a whole and "
+        "name only those that matter, and the first look opens the intervals of net reservoir and net pay",
+        "every layer is listed, as many as fit", own_well=True)
 
 
 def parse(text: str, base: "Options | None" = None) -> Options:
