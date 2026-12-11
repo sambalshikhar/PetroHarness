@@ -207,7 +207,7 @@ How the interval is split into zones: the unit every answer reports on. These th
 <!-- generated: settings_zones (tests/docs_tables.py) -->
 | Name | Type | Default | Meaning | Choices | Unit | Label |
 |---|---|---|---|---|---|---|
-| `zone_min_thickness_m` | number | `2.0` | A run of one lithology (or one shale-volume band) no thicker than this is not a zone; its samples stay in the whole-interval statistics as samples outside the zones. | - | m | Minimum zone thickness |
+| `zone_min_thickness_m` | number | `2.0` | A run of one lithology (or one shale-volume band) no thicker than this is not a layer of its own. On your own well the thinner runs between two layers are taken together as one layer, with the share of each lithology; in a benchmark question they stay in the whole-interval statistics only. | - | m | Minimum zone thickness |
 | `zone_vcl_bands` | bands | `[0.3, 0.6]` | For a well with neither a lithology log nor a solved lithology: the VCL edges of the clean, shaly and shale-prone bands that zone it. | - | v/v | Shale-volume bands |
 | `zone_layout` | choice | `lithology_runs` | Split the interval into runs of one lithology, or keep it as one zone. | `lithology_runs`, `formation` | - | Zone layout |
 <!-- end generated: settings_zones -->

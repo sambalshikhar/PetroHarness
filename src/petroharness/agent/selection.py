@@ -45,7 +45,9 @@ class _Item:
 
 def _zone_item(f: Formation, z) -> "_Item":
     """A zone as an item, its limits its first and last samples' depths (a zone's top and base are kept rounded to 4
-    decimals: a stretch between them could leave out its end samples)."""
+    decimals: a stretch between them could leave out its end samples); for one lithology of an interbedded layer the
+    layer, whose beds it is spread over."""
+    z = z.layer
     d = np.asarray(f.view.depth, dtype=float)
     idx = np.asarray(z.indices)
     return _Item(z.zone_id, float(d[idx[0]]), float(d[idx[-1]]), True, z)
@@ -153,7 +155,7 @@ def units_named(f: Formation, written: str) -> list:
 
 
 def _is_focus(f: Formation, w: str) -> bool:
-    if w in _ALL or w in {z.zone_id.upper() for z in f.view.zones}:
+    if w in _ALL or w in {z.zone_id.upper() for layer in f.view.zones for z in [layer, *layer.rock_types]}:
         return True
     return any(E._lith_match(z, w) for z in f.view.zones)
 
@@ -443,8 +445,14 @@ def resolve(f: Formation, asked, force: bool = False, notes: list = None) -> tup
             raise ToolError(f"{it.label} {_g(it.top)}-{_g(it.base)} {f.view.report_unit}: no sample of the well lies in "
                             f"it; {_offer(f)}")
         rows.append(Zone(zone_id=f"R{k + 1}", name=it.label, lithology=it.label, top=round(float(d[idx[0]]), 4),
-                         base=round(float(d[idx[-1]]), 4), n_samples=int(idx.size), indices=idx))
+                         base=round(float(d[idx[-1]]), 4), n_samples=int(idx.size), indices=idx, **_beds(it, idx.size)))
     return _formation(f, replace(span, zones=rows, selection=said)), None
+
+
+def _beds(it, n: int) -> dict:
+    """An item's beds for its row, where it is an interbedded layer of the focus, whole (its n samples)."""
+    z = it.zone
+    return {"beds": z.beds, "step": z.step} if z is not None and z.beds and z.n_samples == n else {}
 
 
 def refuse_focus_only(tool: str, f: Formation) -> None:
@@ -720,7 +728,6 @@ def where_view(f: Formation, condition: str) -> Formation:
         zi = np.asarray(z.indices)
         keep = zi[sel[zi]]
         if keep.size:
-            zones.append(replace(z, indices=new[keep], n_samples=int(keep.size), top=round(float(d[keep[0]]), 4),
-                                 base=round(float(d[keep[-1]]), 4)))
+            zones.append(z.restricted(sel[zi], new[keep], d[keep]))
     name = f"where {condition}" + (f" in {v.selection}" if getattr(v, "selection", None) else "")
     return _formation(f, replace(v, mask=mask, zones=zones, all_zones=None, selection=name))

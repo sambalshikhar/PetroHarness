@@ -702,7 +702,7 @@ def run(f: Formation, verb: str, function: str, args: Optional[dict] = None, lab
                 out.add(f"  {part or 'result'}: written as {name}; classes, share of the samples of the "
                         f"{S.whole_label_of(f.view, row.i)}: {shares}", row)
             else:
-                over = E.over_bases(f, vals, row, lambda a: L._stat(a, flag))
+                over = E.over_bases(f, vals, row, lambda a: L._stat(a, flag), means=not flag)
                 out.add(f"  {part or 'result'}: written as {name}; {'share set (%)' if flag else 'mean'}: {over}", row)
         elif arr is not None and arr.dtype.kind in "biuf" and arr.size:
             row = out.child()

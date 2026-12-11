@@ -13,7 +13,7 @@ from typing import Optional
 
 import numpy as np
 
-from petroharness.agent.engine import CUT_GET, Formation, ToolError, max_chars
+from petroharness.agent.engine import CUT_GET, Formation, ToolError, max_chars, rock_names
 from petroharness.well.words import by_prefix as unit_words, of as words_of
 from petroharness.agent.schemas import arguments, call, fit, known_args
 from petroharness.agent.toolset import TOOLS, TOOLSET
@@ -397,7 +397,7 @@ class Ledger:
             shown = list(TOOLS)                                                            # the lookups the brief lists
             if name not in shown:
                 raise ToolError(f"no tool {name!r}; tools: {', '.join(shown)}")
-            args = fit(name, arguments(raw, name), self.words.prefix)
+            args = fit(name, arguments(raw, name), self.words.prefix, rock_names(self.f.view))
             key = normalize(name, door_args(self.f, name, args))
             if key in self._keys:
                 return self._keys[key], False

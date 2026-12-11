@@ -37,7 +37,7 @@ def runs_of(spec) -> np.ndarray:
 
 
 def view(depth, *, lithology=None, vcl=None, focus=None, layout="lithology_runs", min_thickness_m=2.0,
-         depth_scale=1.0, report_unit="m", m_per_unit=1.0, bands=(0.3, 0.6), table=None):
+         depth_scale=1.0, report_unit="m", m_per_unit=1.0, bands=(0.3, 0.6), table=None, interbedded=False):
     """A FormationView over a stand-in well: `lithology` codes (a lithology log, curve LITH) or `vcl` (shale-volume
     bands without one); `focus` (top, base) in the reporting unit, both included (default: the whole well). The labels
     and zones are made by the view's own path (stretch over the focus)."""
@@ -59,11 +59,11 @@ def view(depth, *, lithology=None, vcl=None, focus=None, layout="lithology_runs"
     code_table = dict(table) if table is not None else lithology_names()      # the library's built-in table
     labels = _labels(prep, mask, curve, use_bands, code_table)
     policy = {"zones": {"min_thickness_m": float(min_thickness_m)}}
-    zones = _zones_over(rep[mask], labels, layout, float(min_thickness_m) / m_per_unit, None)
+    zones = _zones_over(rep[mask], labels, layout, float(min_thickness_m) / m_per_unit, None, interbedded)
     return FormationView(task=None, prep=prep, interval=interval, mask=mask, zones=zones, policy=policy,
                          labels=labels, reg=None, lithology_curve=curve, vcl_bands=use_bands, code_table=code_table,
                          depth_scale=depth_scale, report_unit=report_unit, m_per_unit=m_per_unit,
-                         zone_layout=layout)
+                         zone_layout=layout, interbedded=interbedded)
 
 
 # --- files for the real pipeline ------------------------------------------------------------------------------------

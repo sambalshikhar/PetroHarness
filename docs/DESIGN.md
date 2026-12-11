@@ -222,6 +222,9 @@ Group of GeoLink 30/6-5, the lithology log `LITHOLOGY_GEOLINK` gives 20 zones of
 sand. Taranaki cheal-1 has no lithology log, and its Moki Formation is split into 37 zones of the solved lithology,
 shale and sandstone ([Evaluate a formation](USAGE.md)).
 
+A value averaged over two rocks describes neither, so on your own well an interbedded layer is averaged rock by rock
+(`formation.readings`); what adds up over a layer, its flags, thicknesses and counts, stays the layer's.
+
 **Why.** Petrophysical properties change with rock type, and a value pooled over different rocks describes none of
 them.
 

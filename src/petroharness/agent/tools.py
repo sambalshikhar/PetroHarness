@@ -4,6 +4,7 @@ how, measured how, on the framework in agent/engine/."""
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from typing import Optional
 
 import numpy as np
@@ -12,6 +13,7 @@ from petroharness.agent import engine as E
 from petroharness.agent.engine import STATISTICS, Formation, Out, Result, ToolError  # noqa: F401
 from petroharness.agent.map import num  # noqa: F401
 from petroharness.record.analyzers import between_rows
+from petroharness.well.formation import reading_name
 from petroharness.well.words import of as words_of
 from petroharness.well import summary as S
 
@@ -63,7 +65,8 @@ def _blocks(f: Formation, out: Out, cs: list, zs: list, asked, sel, suffix: str 
     """Each curve's block on the summary layer: its label (with what its values are and its status), a row per zone,
     then the zones pooled, and the whole interval only where it differs from them (a sample outside the zones has a
     value), followed by what those outside samples hold; each row naming its basis and the curve (with its short
-    cautions); (curve, values, kind, names, log, block, zone rows, tail lines). A flag gives the share set, class codes
+    cautions); (curve, values, kind, names, log, block, zone rows, tail lines). An interbedded layer's values are a row
+    for each of its lithologies (formation.readings), its flags and classes the layer's. A flag gives the share set, class codes
     the share of each class (labelled where the record maps them; a class held only outside the zones says so), one
     value that value; values the statistics. empty: the text of a zone without values, after its n 0 of N (the
     statistics' n 0 when left out)."""
@@ -89,14 +92,14 @@ def _blocks(f: Formation, out: Out, cs: list, zs: list, asked, sel, suffix: str 
         only_out = {code for code in on if on[code][away].any() and not on[code][~away].any()}
         rows, tail = [], []
         # the whole interval is the zones pooled when no sample outside them has a value: not shown then
-        shown = [b for b in E.bases(f, zs) if not (b.kind == "whole" and not S.differs(f.view, x))]
+        shown = [b for b in E.bases(f, zs, means=k.kind == "values") if not (b.kind == "whole" and not S.differs(f.view, x))]
         widest = next((kind for kind in ("whole", "pooled", "zone") if any(b.kind == kind for b in shown)), None)
         for b in shown:
             row = out.child()
             text = _basis_values(f, c, row, x, k, labels, names, log, b.idx, b, zs, on, empty, only_out,
                                  span=b.kind == widest)
             if b.zone is not None:
-                rows.append((b.zone.zone_id, f"  {row.zone(b.zone)}, {name}: " + text, row))
+                rows.append((b.zone.layer.zone_id, f"  {row.zone(b.zone)}, {name}: " + text, row))
             else:
                 head = f"  {_basis_label(row, b, sel)}, {name}: "
                 tail.append((head + text, row, (head, b.idx, b.kind == widest)))
@@ -154,7 +157,7 @@ def _render(f: Formation, out: Out, zs: list, blocks: list, after: list) -> None
     across = []                                                   # or one row per zone, every curve in it
     if len(zs) > 1 and size([r for b in blocks for r in b[6]]) > room:
         for stats_ in _short_sets(blocks):                        # the shorter rows, the tail lines alike
-            shown = {b[0]: [_short_row(f, b, z, stats_, out) for z in zs] for b in blocks}
+            shown = {b[0]: [_short_row(f, b, z, stats_, out) for z in _read_by(b, zs)] for b in blocks}
             tails = {b[0]: _short_tail(f, b, stats_, out) for b in blocks}
             room = E.max_chars() - 300 - fixed - lines(tails)
             if size([r for rs in shown.values() for r in rs]) <= room:
@@ -163,8 +166,9 @@ def _render(f: Formation, out: Out, zs: list, blocks: list, after: list) -> None
             if len(blocks) > 1:
                 shown = {b[0]: [] for b in blocks}
                 across = [_across_row(f, blocks, z, out) for z in zs]
-    k = len(zs)
-    while k and size([r for rs in ([across] if across else shown.values()) for r in rs[:k]]) > room - 120 * bool(across):
+    k, order = len(zs), {z.layer.zone_id: j for j, z in enumerate(zs)}
+    first = lambda rows: [r for r in rows if order[r[0]] < k]     # the rows of the first k zones
+    while k and size([r for rs in ([across] if across else shown.values()) for r in first(rs)]) > room - 120 * bool(across):
         k -= 1                                                    # the same zones of every curve
     W = words_of(f.view)
     if across:
@@ -175,11 +179,11 @@ def _render(f: Formation, out: Out, zs: list, blocks: list, after: list) -> None
             out.hold(ln, row, ("", rid, W.many + " {ids}"))
     for c, x, kind, names, log, block, rows, tail in blocks:
         short = shown[c] is not rows
-        for rid, ln, row in shown[c][:k]:
+        for rid, ln, row in first(shown[c]):
             block.add(ln, row)
-        for j, (rid, ln, row) in enumerate(rows):
-            if short or j >= k:
-                block.hold(ln, row, (c, rid, f"the full rows of {W.many} " + "{ids}" if short and (across or j < k)
+        for rid, ln, row in rows:
+            if short or order[rid] >= k:
+                block.hold(ln, row, (c, rid, f"the full rows of {W.many} " + "{ids}" if short and (across or order[rid] < k)
                                      else W.many + " {ids}"))
         for ln, row in tails[c]:
             block.add(ln, row)
@@ -211,8 +215,14 @@ def _short_tail(f: Formation, b, stats_: list, out: Out) -> list:
     return rows
 
 
+def _read_by(b, zs: list) -> list:
+    """What a curve's block has a row for: each zone, or for values each reading (an interbedded layer's lithologies)."""
+    return S.readings(zs) if b[2].kind == "values" else zs
+
+
 def _across_row(f: Formation, blocks: list, z, out: Out) -> tuple:
-    """One zone's row naming each curve with its mean (a flag: the share set; class codes: each class's share)."""
+    """One zone's row naming each curve with its mean (an interbedded layer's for each of its lithologies; a flag: the
+    share set; class codes: each class's share)."""
     row = out.child()
     parts = []
     for b in blocks:
@@ -227,9 +237,12 @@ def _across_row(f: Formation, blocks: list, z, out: Out) -> tuple:
             n, counts = S.class_counts(xz, kind.codes, E.codes(f, c))
             parts.append(f"{c} " + ", ".join(f"class {S.code_text(code, E.codes(f, c))} {row.pct(100 * m / n)}"
                                              for code, m in counts))
+        elif z.rock_types:
+            means = [(r.lithology, S.statistic(x[r.indices], "mean")) for r in z.rock_types]
+            parts.append(f"{c} mean " + ", ".join(f"{lith} {row.v(m) if np.isfinite(m) else 'no data'}" for lith, m in means))
         else:
             parts.append(f"{c} mean {row.v(S.statistic(xz, 'mean'))}")
-    return z.zone_id, f"  {z.zone_id}: " + "; ".join(parts), row
+    return z.layer.zone_id, f"  {z.zone_id}: " + "; ".join(parts), row
 
 
 def _short_sets(blocks: list) -> list:
@@ -242,7 +255,8 @@ def _short_sets(blocks: list) -> list:
 
 
 def _short_row(f: Formation, b, z, stats_: list, out: Out) -> tuple:
-    """A zone's shorter row of one curve (zone id, curve, fewer statistics, no depths): (zone id, line, its Out)."""
+    """A zone's (or a reading's) shorter row of one curve (its id, curve, fewer statistics, no depths): (zone id, line,
+    its Out)."""
     c, x, kind = b[0], b[1], b[2]
     row = out.child()
     xz = x[np.asarray(z.indices)]
@@ -260,7 +274,7 @@ def _short_row(f: Formation, b, z, stats_: list, out: Out) -> tuple:
     else:
         names = [s for s in stats_ if s in b[3]] or b[3][:2]
         text = E.values(row, xz, f.depth[np.asarray(z.indices)], names, b[4], at=False)
-    return z.zone_id, f"  {z.zone_id}, {E.tagged(f, c)}: {text}", row
+    return z.layer.zone_id, f"  {z.zone_id}, {E.tagged(f, c)}: {text}", row
 
 
 def _basis_label(out: Out, b, sel=None) -> str:
@@ -277,7 +291,8 @@ def zone_mean_verdict(f: Formation, condition: str, zs: list) -> Optional[tuple]
     """(line, its numbers): the zones whose mean values meet a curve condition (each zone read by its means), with
     their share of the zones' thickness, for a condition of comparisons only (flags and classes are already counted
     sample by sample)."""
-    if len(zs) < 2:                                              # one zone: its mean says nothing the samples do not
+    read = S.readings(zs)
+    if len(read) < 2:                                            # one zone: its mean says nothing the samples do not
         return None
     cond = str(condition or "").strip()
     terms = [t for part in re.split(r"\s+or\s+", cond, flags=re.I) for t in re.split(r"\s+and\s+", part, flags=re.I)]
@@ -288,19 +303,23 @@ def zone_mean_verdict(f: Formation, condition: str, zs: list) -> Optional[tuple]
         sel = E.select(Formation(f.inv, means, f.store), cond)
     except ToolError:
         return None
-    hit = [z for z in zs if np.asarray(z.indices).size and sel.mask[np.asarray(z.indices)].all()]
+    hit = [z for z in read if np.asarray(z.indices).size and sel.mask[np.asarray(z.indices)].all()]
     row = Out(f)
     total = sum(z.thickness for z in zs) or 1.0
     names = S.zone_ids([z.zone_id for z in hit]) if hit else "none"
     on = ", ".join(sorted({t.upper() for t in re.findall(r"[A-Za-z][A-Za-z0-9_]*", cond)} & set(f.inv.curves)))
-    w = "rows" if getattr(f.view, "selection", None) else words_of(f.view).many    # a selection's rows (agent.selection)
-    text = (f"  {w} whose means meet it (on {on}; each {w[:-1]} by its mean values): {names} ({row.i(len(hit))} of "
-            f"{row.i(len(zs))} {w}, {row.pct(100 * sum(z.thickness for z in hit) / total)} of their thickness)")
+    W = words_of(f.view)
+    if getattr(f.view, "selection", None):                       # a selection's rows (agent.selection)
+        W = replace(W, one="row", many="rows")
+    w = W.read(read).many
+    text = (f"  {w} whose means meet it (on {on}; each {W.one} by its mean values): {names} ({row.i(len(hit))} of "
+            f"{row.i(len(read))} {w}, {row.pct(100 * sum(z.thickness for z in hit) / total)} of their thickness)")
     return text, row
 
 
 class _ZoneMeanView:
-    """The view with each curve's samples replaced by their zone's mean (NaN between the zones)."""
+    """The view with each curve's samples replaced by the mean of their reading (their zone, or their lithology in an
+    interbedded layer); NaN elsewhere."""
 
     def __init__(self, f: Formation):
         self._f, self._cache = f, {}
@@ -310,7 +329,7 @@ class _ZoneMeanView:
         if c not in self._cache:
             x = np.asarray(self._f.view.values(c), dtype=float)
             out = np.full(x.size, np.nan)
-            for z in self.zones:
+            for z in S.readings(self.zones):
                 idx = np.asarray(z.indices)
                 if idx.size and np.isfinite(x[idx]).any():
                     out[idx] = float(np.nanmean(x[idx]))
@@ -488,13 +507,13 @@ def compare(f: Formation, a: str, b: str, zones=None, tolerance: Optional[float]
     _zone_level(f, out, zs, xa, xb, a, b, same)
     rows, tail = [], []
     away = S.outside_mask(f.view)
-    for bs in E.bases(f, zs):
+    for bs in E.bases(f, zs, means=True):
         if bs.kind == "whole" and not S.differs(f.view, np.where(np.isfinite(xa) & np.isfinite(xb), 0.0, np.nan)):
             continue
         row = out.child()
         text = E.pair(row, xa[bs.idx], xb[bs.idx], a, b, same, tolerance)
         if bs.zone is not None:
-            rows.append((bs.zone.zone_id, f"  {row.zone(bs.zone)}: " + text, row))
+            rows.append((bs.zone.layer.zone_id, f"  {row.zone(bs.zone)}: " + text, row))
         else:
             tail.append((f"  {_basis_label(row, bs, sel)}: " + text, row))
         if bs.kind == "whole":
@@ -512,10 +531,11 @@ def _zone_level(f: Formation, out: Out, zs: list, xa, xb, a: str, b: str, same: 
     """The zone level, said first: each zone's mean of a and of b and how they move together across the
     zones - their rank correlation over the zones with its words, and on one scale in how many zones a's mean is above
     b's; line: also the least-squares line through the zone means (crossplot). One zone: none."""
-    if len(zs) < 2:
+    read = S.readings(zs)
+    if len(read) < 2:
         return
     pts = []
-    for z in zs:
+    for z in read:
         idx = np.asarray(z.indices)
         ok = np.isfinite(xa[idx]) & np.isfinite(xb[idx])
         if ok.any():
@@ -523,7 +543,7 @@ def _zone_level(f: Formation, out: Out, zs: list, xa, xb, a: str, b: str, same: 
     if len(pts) < 2:
         return
     depth = b == "DEPTH"                                              # a trend with depth: said as one
-    W = words_of(f.view)
+    W = words_of(f.view).read([z for z, _, _ in pts])
     row = out.child()
     head = (f"  {W.one} level (each {W.one}'s mean of {a}" + (" and its depth" if depth else f" and of {b} where both have values")
             + f", {row.i(len(pts))} {W.many}): ")
@@ -581,18 +601,19 @@ def profile(f: Formation, curve: str, zones=None, statistics=None, where=None) -
     x, kind, names, log = blocks[0][1], blocks[0][2], blocks[0][3], blocks[0][4]
     after = []
     if kind.kind == "values":                                      # codes and flags have no statistics to rank
-        ranked = [(z.zone_id, S.compute(x[np.asarray(z.indices)], names, log)) for z in zs
+        read = S.readings(zs)
+        ranked = [(z.zone_id, S.compute(x[np.asarray(z.indices)], names, log)) for z in read
                   if np.isfinite(x[np.asarray(z.indices)]).any()]
         order = out.child()
         lines = S.rankings(ranked, names, order.v, c, words_of(f.view))
         after = [(f"  {ln}", order if k == len(lines) - 1 else None) for k, ln in enumerate(lines)]
         trend = out.child()
-        depth = S.depth_order(ranked, {z.zone_id: (z.top + z.base) / 2 for z in zs}, names, trend.v,
-                              E.rank_correlation, c, words_of(f.view))
+        depth = S.depth_order(ranked, {z.zone_id: (z.top + z.base) / 2 for z in read}, names, trend.v,
+                              E.rank_correlation, c, words_of(f.view).read(read))
         if depth:
             after.append((f"  {depth}", trend))
     _render(f, out, zs, blocks, after)
-    if len(zs) == 1 and kind.kind == "values":                     # one zone: its trend inside it, by thirds of depth
+    if len(zs) == 1 and not zs[0].rock_types and kind.kind == "values":    # one zone: its trend inside it, by thirds
         _thirds(f, out, zs[0], x, c)
     return out.result()
 
@@ -765,13 +786,13 @@ def crossplot(f: Formation, y: str, x: str, zones=None, log_y=False, log_x=False
     rows, tail = [], []
     away = S.outside_mask(f.view)
     fit = lambda row, idx: E.line_fit(row, xv[idx], yv[idx], (yn, xn), (ry[idx], rx[idx]))
-    for bs in E.bases(f, zs):
+    for bs in E.bases(f, zs, means=True):
         if bs.kind == "whole" and not S.differs(f.view, np.where(np.isfinite(xv) & np.isfinite(yv), 0.0, np.nan)):
             continue
         row = out.child()
         text = fit(row, bs.idx)
         if bs.zone is not None:
-            rows.append((bs.zone.zone_id, f"  {row.zone(bs.zone)}, {yn} on {xn}: " + text, row))
+            rows.append((bs.zone.layer.zone_id, f"  {row.zone(bs.zone)}, {yn} on {xn}: " + text, row))
         else:
             tail.append((f"  {_basis_label(row, bs, sel)}, {yn} on {xn}: " + text, row))
         if bs.kind == "whole":
@@ -1119,7 +1140,7 @@ def _class_views(f: Formation, s) -> list:
     out = [(f"  class views (each {W.one}'s class from its mean values, and the share of its samples in each class; then "
             f"the {W.many} pooled, and the samples outside the {W.many} where there are any):", [])]
     for z, lab, text, nums in cv.zones:
-        out.append((f"    {z.zone_id} {E.zone_name(z)} {num(z.top)}-{num(z.base)} {f.inv.depth_unit}: "
+        out.append((f"    {reading_name(z)} {num(z.top)}-{num(z.base)} {f.inv.depth_unit}: "
                     + (f"by its mean {lab}; " if lab is not None else "") + f"samples {text}", [z.top, z.base] + nums))
     return out + [(f"    {t}", n) for t, n in [v for v in (cv.pooled, cv.whole) if v]]
 

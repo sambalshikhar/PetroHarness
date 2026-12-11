@@ -1112,11 +1112,11 @@ read as the checker reads (`checks.number_provenance`). `project` calls it with 
 ```
 
 Both Brent answers reach the cap of 300 numbers. In the mini set's `set.json` (`turns.<NN>.shows`), question 3 ("What
-water resistivity did the saturation use?", a first look that opened `E23` and a look step that asked for no lookup)
-links ten numbers:
+water resistivity did the saturation use?", a first look that opened `E30` and a look step that asked for no lookup)
+links eight numbers:
 
 ```json
-"shows": {"0.07099": ["E23"], "0.07295": ["E23"], "0.0719": ["E23"], "0.1967": ["E1", "E6", "E13", "E23"], "...": "..."}
+"shows": {"0.07196": ["E30"], "0.07099": ["E30"], "0.07295": ["E30"], "0.0700": ["E17", "E22"], "0.0624": ["E17", "E22", "E30"], "...": "..."}
 ```
 
 <details>
@@ -1235,11 +1235,11 @@ Defined in `evidence/report.py`, `markdown` unless noted.
 
 `tape.record(llm, path)` wraps the client's `chat.completions.create` and appends one JSON line per call: the request
 as sent and the reply as received, so a question replays without a model server. The mini set
-(`tests/gate/mini/brent/turns/`) keeps one per question: question 1's, an investigation, has 9 lines (`n` 0 to 7:
-READ, step 1, the request for the points step 1 left out, three more steps, the settle step and the answer; then `n` 0
-again for the figure choice); question 2's, an investigation, has 14 (`n` 0 to 12: READ, seven steps, the settle step,
-the answer and three repair calls; then the figure choice); question 3's, read as direct, has 4 (READ, one look step,
-the short answer, the figure choice).
+(`tests/gate/mini/brent/turns/`) keeps one per question: question 1's, an investigation, has 13 lines (`n` 0 to 11:
+READ, step 1, the request for the points step 1 left out, seven more steps, the settle step and the answer; then `n` 0
+again for the figure choice); question 2's, an investigation, has 14 (`n` 0 to 12: the same calls, and one more for a
+step's reply that was not readable JSON; then the figure choice); question 3's, read as direct, has 4 (READ, one look
+step, the short answer, the figure choice).
 Question 1's first line, cut:
 
 ```json
@@ -1248,7 +1248,7 @@ Question 1's first line, cut:
              "max_tokens": 32768, "temperature": 1.0, "extra_body": {"chat_template_kwargs": {"reasoning_effort": "high"}},
              "top_p": 0.95, "response_format": {"type": "json_schema", "json_schema": {"name": "read", "...": "..."}}},
  "reply": {"content": "{\"topics\": [\"porosity\", ...], ...}", "tool_calls": [], "finish_reason": "stop", "reasoning": "...",
-           "usage": {"prompt_tokens": 16686, "completion_tokens": 920, "total_tokens": 17606}}}
+           "usage": {"prompt_tokens": 17344, "completion_tokens": 346, "total_tokens": 17690}}}
 ```
 
 <details>

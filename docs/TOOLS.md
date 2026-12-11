@@ -211,8 +211,8 @@ It takes any cutoffs given; `pay_summary` gives the record's own flags.
 
 ## Where a call computes: zones, where and by
 
-Every tool takes `zones`. A zone id of the interval (`"L3"`) works as it always has. With `reach: well` (the
-default outside a benchmark) `zones` can also name:
+Every tool takes `zones`: a zone id of the interval (`"L3"`), or one rock of an interbedded layer by the name the
+results give it (`"L3 SILT"`). With `reach: well` (the default outside a benchmark) `zones` can also name:
 
 | You name | It computes on | Example |
 |---|---|---|

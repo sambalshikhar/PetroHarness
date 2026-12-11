@@ -236,11 +236,13 @@ class Prepared:
     used: dict = field(default_factory=dict)
     litho: dict = field(default_factory=dict)
     notes: dict = field(default_factory=dict)     # the field notes in force (petroharness.well.notes.load), if any
+    switches: dict | None = None  # a saved run's or conversation's options, as recorded; None: a new one's (options)
 
 
-def prepare(las: Path, key: str, inputs: Inputs, *, cache: Path) -> Prepared:
+def prepare(las: Path, key: str, inputs: Inputs, *, cache: Path, switches: dict | None = None) -> Prepared:
     """The data settings and the interval for this LAS under `inputs`, with `cache` as the folder the interpreted well
-    is kept in."""
+    is kept in. `switches`: the options a saved run or conversation was answered under (its layers are cut as they
+    were); None: those of a new question."""
     from petroharness.config import ResourcePaths
     from petroharness.well.prepare import depth_order
     i = inputs.loaded()
@@ -271,7 +273,7 @@ def prepare(las: Path, key: str, inputs: Inputs, *, cache: Path) -> Prepared:
     given = {"data": data, "eval": {}, **({"skills": library} if library else {})}
     return Prepared(las=las, key=key, data=data, source=source, span=span,
                     said=str(i.formation_lithology or "").strip(), given=given, skills_given=i.skills,
-                    lithology_curve=lithology_curve, notes=dict(i.field_notes or {}))
+                    lithology_curve=lithology_curve, notes=dict(i.field_notes or {}), switches=switches)
 
 
 def library_given(skills) -> str:
@@ -315,10 +317,10 @@ def task_for(p: Prepared, question: str, turn: int = 1):
 @contextmanager
 def own_well(p: Prepared):
     """What every question on the user's own well runs under: its data settings (config.given_settings) and the
-    switches' own-well settings (options.own_well)."""
+    switches' own-well settings, or those it was saved with (options.own_well)."""
     from petroharness import options
     from petroharness.config import given_settings
-    with given_settings(p.given), options.own_well():
+    with given_settings(p.given), options.own_well(p.switches):
         yield
 
 
@@ -335,7 +337,7 @@ def check(p: Prepared, task, on_view: Callable | None = None) -> None:
         direction.plugged(task_config(task, p.key, 1) if p.key in MODELS else None)   # (a card may name one)
     las, span, las_unit = p.las, p.span, p.span["las_unit"]
     cfg = HarnessConfig(data=DataPaths(**p.data), eval=None)
-    with options.own_well():                        # the view the page shows: the questions' own
+    with options.own_well(p.switches):              # the view the page shows: the questions' own
         view = FormationView.build(task, cfg)
     n = int(view.mask.sum())
     if n == 0:

@@ -76,6 +76,8 @@ class Zone:
     log_shares: str = ""               # the lithology log's shares in the zone, when the zone's lithology is another
                                        #   (a formation lithology the data states)
     stated: str = ""                   # the formation's lithology as its tops state it, where the log reads another
+    beds: str = ""                     # an interbedded layer's beds: how many, the share of each lithology, the thickest
+    rock_types: tuple = ()             # the names an interbedded layer's values are given under ("L3 SILT", "L3 COAL")
 
 
 @dataclass
@@ -161,6 +163,7 @@ class Inventory:
     lithology_zones: list = field(default_factory=list)       # under the user's zones: (id, lithology, top, base)
     unit_words: str = "zone"                                  # what the units are called (well.words: FormationView)
     lithology_words: str = "zone"                             # and the lithology units under the user's zones
+    min_thickness: Optional[float] = None                     # the zone minimum, where the thinner beds are layers too
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -542,7 +545,7 @@ def _log_shares(view, z) -> str:
     """The lithology log's shares of a zone's samples ("SHALE 99.4%, NO_LITHOLOGY_DATA 0.6%") when they are not all
     the zone's own lithology: a zone labelled by its formation's stated lithology keeps the log's reading beside it."""
     labels = getattr(view, "labels", None)
-    if labels is None or not len(getattr(z, "indices", [])):
+    if labels is None or not len(getattr(z, "indices", [])) or z.beds:       # an interbedded layer: _beds says it
         return ""
     lab = np.asarray(labels, dtype=object)[np.asarray(z.indices)]
     vals, counts = np.unique(lab.astype(str), return_counts=True)
@@ -550,6 +553,21 @@ def _log_shares(view, z) -> str:
         return ""
     order = np.argsort(-counts)
     return ", ".join(f"{vals[i]} {100 * counts[i] / lab.size:.1f}%" for i in order)
+
+
+def _beds(view, z) -> str:
+    """An interbedded layer's beds: "7 beds: SILT 65%, SAND 35%; the thickest SILT 1.1 m"; a thin bed on its own: "one
+    thin bed". Empty for a run thicker than the minimum."""
+    from petroharness.agent.map import num
+    from petroharness.well.formation import shares_text
+    if not z.beds:
+        return ""
+    samples = "" if z.n_samples > 1 else ", one sample"
+    if len(z.beds) == 1:
+        return f"one thin bed{samples}"
+    thickest = max(z.beds, key=lambda b: b.n_samples)
+    return (f"{len(z.beds)} beds: {shares_text(z)}; the thickest {thickest.lithology} "
+            f"{num(thickest.n_samples * view.step)} {view.depth_unit}")
 
 
 def _codes(view: FormationView, c: str) -> dict:
@@ -597,7 +615,8 @@ def from_view(view: FormationView, store=None) -> Inventory:
     _carried(curves, measured)
     _twins(view, curves)
     zones = [Zone(z.zone_id, z.lithology, float(z.top), float(z.base), float(z.thickness), int(z.n_samples),
-                  str(getattr(z, "name", "") or ""), _log_shares(view, z), str(getattr(z, "stated", "") or ""))
+                  str(getattr(z, "name", "") or ""), _log_shares(view, z), str(getattr(z, "stated", "") or ""), _beds(view, z),
+                  tuple(r.zone_id for r in z.rock_types))
              for z in view.zones]
     sections = []
     for k in (store.sections if store is not None else []):
@@ -618,7 +637,9 @@ def from_view(view: FormationView, store=None) -> Inventory:
                      logs_absent=absent, record_lists_outputs=listed,
                      absent_meanings={c: _absent_meaning(reg, c) for c in absent},
                      notes=_notes(view, curves, sections), logs_empty=empty,
-                     logs_screened={c: S.screened(view, c) for c in empty if S.screened(view, c)}, **_reach(view))
+                     logs_screened={c: S.screened(view, c) for c in empty if S.screened(view, c)},
+                     min_thickness=float(view.to_unit(float(view.policy["zones"]["min_thickness_m"])))
+                     if any(z.beds for z in view.zones) else None, **_reach(view))
 
 
 def _reach(view) -> dict:

@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -64,6 +65,19 @@ class Turn:
 def unanswered(status) -> bool:
     """A question with no answer to go on from: one that failed, or one its user stopped."""
     return str(status or "").startswith("error") or status == "stopped"
+
+
+def _recorded(folder: Path, started: dict) -> dict:
+    """The switches a saved conversation's questions were answered under: its start's record, else (one started by a
+    version before that was kept) its first question's trace; a switch neither names is off."""
+    if started.get("options") is not None:
+        return started["options"]
+    for path in sorted((Path(folder) / "turns").glob("*/trace.json")):
+        try:
+            return json.loads(path.read_text(encoding="utf-8")).get("options") or {}
+        except (OSError, ValueError):
+            continue
+    return {}
 
 
 def _sha(text: str) -> str:
@@ -122,14 +136,14 @@ class Conversation:
                  **({"field_notes": notes} if notes else {})}
         inputs = {k: (str(v) if isinstance(v, Path) else v) for k, v in given.items()}
         c = cls._open(folder, las, inputs, model_url, llm_factory, on_view)
+        c.p.switches = c._options()                   # the conversation's, whatever a later version's defaults are
         from petroharness.cli import COMMIT
         from petroharness.well.prepare import library_identity
         c.log.append("session_start", mode="las", las=str(las),
                      las_sha256=hashlib.sha256(las.read_bytes()).hexdigest(), inputs=inputs, interval=c.p.used,
                      lithology=c.p.litho,
-                     zones=[{"zone": z.zone_id, "lithology": z.lithology, "top": z.top, "base": z.base}
-                            for z in c.p.view.zones],
-                     model=A._model_label(c.key), petrophys=library_identity(), harness=COMMIT)
+                     zones=c._zone_rows(), options=c._options(), model=A._model_label(c.key),
+                     petrophys=library_identity(), harness=COMMIT)
         return c
 
     @classmethod
@@ -176,7 +190,7 @@ class Conversation:
             if direct is not None:
                 c.depth = bool(direct)
         else:
-            c = cls._open(folder, Path(s0["las"]), s0["inputs"], model_url, llm_factory, on_view)
+            c = cls._open(folder, Path(s0["las"]), s0["inputs"], model_url, llm_factory, on_view, _recorded(folder, s0))
             if direct is not None:
                 c.depth = bool(direct)
         c.turns = [{k: v for k, v in e.items() if k not in ("seq", "time", "type")} for e in c.log.events("turn_end")]
@@ -186,16 +200,18 @@ class Conversation:
         return c
 
     @staticmethod
-    def _prepared(las: Path, key: str, folder: Path, inputs: dict, on_view) -> I.Prepared:
-        """The well interpreted and the interval checked under `inputs` (the conversation's, settings included)."""
-        p = I.prepare(las, key, I.Inputs.of(inputs), cache=folder / ".cache")
+    def _prepared(las: Path, key: str, folder: Path, inputs: dict, on_view, switches: dict | None = None) -> I.Prepared:
+        """The well interpreted and the interval checked under `inputs` (the conversation's, settings included) and
+        its switches (None: a new conversation's)."""
+        p = I.prepare(las, key, I.Inputs.of(inputs), cache=folder / ".cache", switches=switches)
         I.check(p, I.task_for(p, "(the interval)")[0], on_view)
         return p
 
     @classmethod
-    def _open(cls, folder: Path, las: Path, inputs: dict, model_url, llm_factory, on_view) -> Conversation:
+    def _open(cls, folder: Path, las: Path, inputs: dict, model_url, llm_factory, on_view,
+              switches: dict | None = None) -> Conversation:
         key = A._model_key(model_url, llm_factory, inputs.get("model"), inputs.get("model_card"))
-        p = cls._prepared(las, key, folder, inputs, on_view)
+        p = cls._prepared(las, key, folder, inputs, on_view, switches)
         c = cls(folder, key, prepared=p, inputs=inputs, llm_factory=llm_factory, max_steps=inputs.get("max_steps"),
                 figures=bool(inputs.get("figures", True)), depth=bool(inputs.get("direct", True)))
         c.on_view = on_view
@@ -285,7 +301,7 @@ class Conversation:
             self.inputs.pop("zones", None)
             self.inputs.pop("zones_sheet", None)
         then = self._zone_rows()
-        self.p = self._prepared(self.p.las, self.key, self.folder, self.inputs, self.on_view)
+        self.p = self._prepared(self.p.las, self.key, self.folder, self.inputs, self.on_view, self.p.switches)
         said = f"your zones from {Path(path).name}" if path else "the lithology layers (your zones taken away)"
         if self.live is not None:
             from petroharness.agent import graph
@@ -332,8 +348,15 @@ class Conversation:
         return made
 
     def _zone_rows(self) -> list:
-        """The zones in force, as the log records them: [{zone, lithology, top, base}]."""
-        return [{"zone": z.zone_id, "lithology": z.lithology, "top": z.top, "base": z.base} for z in self.p.view.zones]
+        """The zones in force, as the log records them (formation.zone_row)."""
+        from petroharness.well.formation import zone_row
+        return [zone_row(z) for z in self.p.view.zones]
+
+    def _options(self) -> dict:
+        """The switches its questions run under (petroharness.options), as a record keeps them."""
+        from petroharness import options
+        with self._settings():
+            return options.as_dict()
 
     def _apply(self, after: dict, n: int, made: list) -> None:
         """The settings `after` in force from question n: the well interpreted again, the live session moved to it."""
@@ -343,7 +366,7 @@ class Conversation:
         else:
             self.inputs.pop("interpretation", None)
         then = self._zone_rows()
-        self.p = self._prepared(self.p.las, self.key, self.folder, self.inputs, self.on_view)
+        self.p = self._prepared(self.p.las, self.key, self.folder, self.inputs, self.on_view, self.p.switches)
         if self.live is not None:
             from petroharness.agent import graph
             task, _ = I.task_for(self.p, "(the interval)", n)

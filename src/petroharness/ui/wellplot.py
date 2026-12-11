@@ -13,6 +13,9 @@ import math
 
 import numpy as np
 
+from petroharness.ui import logstyle
+from petroharness.well.formation import zone_row
+
 MAX_POINTS = 1500
 # (track title, the curves: a registry family's first curve with data ("family:<name>"), every curve of a family with
 # data, up to three ("families:<name>"), or a Petrophys output name; the scale)
@@ -33,13 +36,17 @@ SCALES = {"gamma ray": (0, 150), "caliper": (6, 16), "resistivity": (0.2, 2000),
 MEANS = ("VCL", "PHIE", "SW")          # each zone's mean
 CUTOFF_STEP = "net_pay"                # the workflow step whose <curve>_cutoff parameters the page draws
 MEDIANS = ("PERM",)                    # each zone's median (permeability spans decades)
-FLAGS_SHOWN = 4
 
 
 def _round(x: float) -> float | None:
     if x is None or not math.isfinite(x):
         return None
     return float(f"{x:.5g}")
+
+
+def _depth(x: float) -> float | None:
+    """A depth as the page places it: to 0.0001 of the unit (a sample step can be 0.1)."""
+    return None if x is None or not math.isfinite(x) else round(float(x), 4)
 
 
 def _family(reg_curves: dict, name: str) -> str | None:
@@ -87,7 +94,8 @@ def made(view) -> dict:
     method, domain, input curves, decisions, samples solved; or shale-volume bands, with the shale-volume step's
     method); and the zone rule (layout, minimum thickness in the reporting unit, the user's zones;
     "words": "layer" where the units are lithology layers, and "lithology_words": "layer" for
-    what the runs of the lithology reading are called, also under the user's zones)."""
+    what the runs of the lithology reading are called, also under the user's zones; "interbedded": the thinner beds
+    between two lithology layers are a layer too)."""
     prep = view.prep
     adj = prep.policy_adjustments or {}
     opts = adj.get("interpret") or {}
@@ -113,13 +121,50 @@ def made(view) -> dict:
     rule = {"layout": view.zone_layout, "user": bool(view.user_zones), "file": view.zones_source,
             "min_thickness": _round(float(zones.get("min_thickness_m", 0.0)) / (view.m_per_unit or 1.0)),
             **({"words": "layer"} if getattr(view, "unit_words", "zone") == "layer" else {}),
-            **({"lithology_words": "layer"} if getattr(view, "lithology_words", "zone") == "layer" else {})}
+            **({"lithology_words": "layer"} if getattr(view, "lithology_words", "zone") == "layer" else {}),
+            **({"interbedded": True} if getattr(view, "interbedded", False) else {})}
     return {"run": run, "steps": steps, "lithology": lith, "zone_rule": rule}
+
+
+def log_families() -> set:
+    """The log families and curves the page draws on a logarithmic scale."""
+    return {m.split(":")[-1] for _, members, scale in TRACKS if scale == "log" for m in members}
+
+
+def lithology_runs(view) -> list:
+    """The lithology column: each run of one lithology, its limits half a sample step past its first and last sample."""
+    from petroharness.well.formation import label_beds
+    if view.labels is None:
+        return []
+    depth = np.asarray(view.depth, dtype=float)
+    half = float(np.median(np.diff(depth))) / 2 if depth.size > 1 else 0.0
+    return [{"lithology": lab, "top": _depth(depth[idx[0]] - half), "base": _depth(depth[idx[-1]] + half)}
+            for lab, idx in label_beds(np.asarray(view.labels, dtype=object))]
+
+
+def zone_rows(view) -> list:
+    """The zones as the page lists them: the record's row (formation.zone_row: an interbedded layer with its
+    lithologies' shares), thickness and samples, and the name of a zone of the user's."""
+    out = []
+    for z in view.zones:
+        row = zone_row(z) | {"top": _depth(z.top), "base": _depth(z.base), "thickness": _depth(z.thickness),
+                             "samples": len(z.indices)}
+        out.append(row | ({"name": z.name} if view.user_zones else {}))     # its name is the user's, it has no lithology
+    return out
+
+
+def cutoffs_of(view) -> dict:
+    """The net-pay step's cutoffs, by the curve each names (vcl_cutoff: VCL), as the step record holds them."""
+    params = ((view.prep.steps or {}).get(CUTOFF_STEP) or {}).get("parameters") or {}
+    named = {k[:-len("_cutoff")].upper(): v for k, v in params.items() if k.endswith("_cutoff")}
+    return {c: float(v) for c, v in named.items()
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and view.available(c)}
 
 
 def payload(view) -> dict:
     """The interval's plot: depths (the reporting unit), the tracks with their curves and scales, the flags, the
-    lithology column (each run of one lithology), the zones with their means, and the net-pay step's cutoffs."""
+    lithology column (each run of one lithology) with each lithology's look, the zones with their means (an interbedded
+    layer's for each of its rock types: "rocks"), and the net-pay step's cutoffs."""
     reg = view.reg.curves
     families = reg.get("families") or {}
     prep = view.prep
@@ -152,126 +197,33 @@ def payload(view) -> dict:
         names = [c for c in dict.fromkeys(names) if has(c)]
         if names:
             tracks.append({"title": title, "log": scale == "log", "curves": [curve(c, scale == "log") for c in names]})
-    flags = [{"name": f, "values": _thin(np.asarray(view.values(f), dtype=float), k, flag=True)}
-             for f in (reg.get("flags") or []) if has(f)][:FLAGS_SHOWN]
-
-    runs, labels = [], list(view.labels) if view.labels is not None else []
+    flags = [f | {"values": _thin(np.asarray(view.values(f["name"]), dtype=float), k, flag=True)}
+             for f in logstyle.flags(view)]
     step = float(np.median(np.diff(depth))) if n > 1 else 0.0
-    for i, lab in enumerate(labels):
-        if runs and runs[-1]["lithology"] == lab and i == runs[-1]["_end"] + 1:
-            runs[-1]["base"], runs[-1]["_end"] = depth[i], i
-        else:
-            runs.append({"lithology": str(lab), "top": depth[i], "base": depth[i], "_end": i})
-    for r in runs:
-        r["top"], r["base"] = _round(r["top"] - step / 2), _round(r["base"] + step / 2)
-        r.pop("_end")
-
-    zones = []
-    for z in view.zones:
-        row = {"zone": z.zone_id, "lithology": z.lithology, "top": _round(z.top), "base": _round(z.base),
-               "thickness": _round(z.base - z.top), "samples": len(z.indices)}
-        if view.user_zones:                       # a zone of the user's: its name is the user's (it has no lithology)
-            row["name"] = z.name
-        stats = {}
-        for c in MEANS + MEDIANS:
-            if has(c):
-                v = view.zone_values(z, c)
-                v = v[np.isfinite(v)] if v is not None else np.array([])
-                if v.size:
-                    stats[c] = _round(float(np.median(v) if c in MEDIANS else np.mean(v)))
-        for f in flags:
-            v = view.zone_values(z, f["name"])
-            v = v[np.isfinite(v)] if v is not None else np.array([])
-            if v.size:
-                stats[f["name"]] = _round(100.0 * float(np.mean(v > 0)))
-        row["stats"] = stats
-        zones.append(row)
-
-    # the net-pay step's cutoffs, by the curve each names (vcl_cutoff: VCL), as the step record holds them
-    params = ((prep.steps or {}).get(CUTOFF_STEP) or {}).get("parameters") or {}
-    cutoffs = {k[:-len("_cutoff")].upper(): float(v) for k, v in params.items()
-               if k.endswith("_cutoff") and isinstance(v, (int, float)) and not isinstance(v, bool)
-               and has(k[:-len("_cutoff")].upper())}
+    runs, zones = lithology_runs(view), zone_rows(view)
+    for z, row in zip(view.zones, zones):
+        row["stats"] = _zone_stats(view, z, flags)
+        if z.rock_types:                                 # an interbedded layer: its flags, and its values by rock type
+            row["stats"] = {c: v for c, v in row["stats"].items() if c not in (*MEANS, *MEDIANS)}
+            row["rocks"] = [{"lithology": r.lithology, "share": _round(100 * r.n_samples / z.n_samples), "samples": r.n_samples,
+                             "thickness": _depth(r.thickness), "stats": _zone_stats(view, r, flags)} for r in z.rock_types]
     base = view.interval.base if view.interval.base is not None else (float(depth[-1]) if n else None)
-    return {"unit": view.report_unit, "top": _round(float(view.interval.top)), "base": _round(base),
-            "samples": int(n), "step": _round(step * k), "depth": _thin(depth, k), "tracks": tracks, "flags": flags,
+    return {"unit": view.report_unit, "top": _depth(float(view.interval.top)), "base": _depth(base),
+            "samples": int(n), "step": _round(step * k), "depth": [_depth(float(d)) for d in depth[::k]], "tracks": tracks, "flags": flags,
             "lithology": runs, "lithology_curve": view.lithology_curve,
+            "liths": logstyle.lithologies([*(r["lithology"] for r in runs), *(z["lithology"] for z in zones)]),
             "zone_bands": list(view.vcl_bands) if view.vcl_bands else None, "made": made(view),
-            "zones": zones, "means": list(MEANS), "medians": list(MEDIANS), "cutoffs": cutoffs, "cutoff_step": CUTOFF_STEP}
+            "zones": zones, "means": list(MEANS), "medians": list(MEDIANS), "cutoffs": cutoffs_of(view), "cutoff_step": CUTOFF_STEP}
 
 
-# --- the log viewer: every curve of the well, and any depth window at the detail it needs ---------------------------
+def _zone_stats(view, z, flags: list) -> dict:
+    """A zone's (or a reading's: formation.readings) means (a median for permeability) and the percent of its samples
+    each flag is set on."""
+    stats = {}
+    for c in (*MEANS, *MEDIANS, *(f["name"] for f in flags)):
+        v = view.zone_values(z, c) if view.available(c) else None
+        v = v[np.isfinite(v)] if v is not None else np.array([])
+        if v.size:
+            stats[c] = _round(float(np.mean(v) if c in MEANS else np.median(v) if c in MEDIANS else 100.0 * np.mean(v > 0)))
+    return stats
 
-EXTENTS = ("interval", "well")
-
-
-def extent_view(view, extent: str = "interval"):
-    """The view the log viewer shows: the question's interval, or the whole prepared well (its zones by the same rule)."""
-    if extent not in EXTENTS:
-        raise ValueError(f"WHAT: no extent {extent!r}. FIX: use one of {', '.join(EXTENTS)}.")
-    if extent == "interval":
-        return view
-    depth = np.asarray(view.prep.depth, dtype=float) * view.depth_scale
-    held = depth[np.isfinite(depth)]
-    return view.stretch(float(held.min()), float(held.max()), name="whole well")
-
-
-def _kind(view, name: str, values: np.ndarray) -> str:
-    """curve, flag (0 and 1 only) or classes (Petrophys keeps category labels with it)."""
-    got = view.prep.well.get(name)
-    if ((getattr(getattr(got, "metadata", None), "custom", None) or {}).get("category_labels")):
-        return "classes"
-    v = values[np.isfinite(values)]
-    return "flag" if v.size and bool(np.all((v == 0) | (v == 1))) else "curve"
-
-
-def log_index(view, extent: str = "interval") -> dict:
-    """What the log viewer can show of an extent: its depth range, every curve with a value there (unit, what it is,
-    measured or computed, its kind, a scale to start from and whether it reads better on a log scale), the tracks the
-    page starts with (the plot's), the lithology runs, the zones and how they were made."""
-    v = extent_view(view, extent)
-    base = payload(v)
-    reg, prep = view.reg.curves, view.prep
-    measured = set(prep.input_curves)
-    log_families = {m[7:] if m.startswith("family:") else m[9:] if m.startswith("families:") else m
-                    for _, members, scale in TRACKS if scale == "log" for m in members}
-    curves = []
-    for name in sorted(prep.well.curves):
-        if name.upper() in ("DEPT", "DEPTH") or not v.available(name):
-            continue
-        values = np.asarray(v.values(name), dtype=float)
-        fam = _family(reg, name)
-        log = fam in log_families or name in log_families
-        got = prep.well.get(name)
-        curves.append({"name": name, "unit": prep.unit(name), "about": str(getattr(got, "description", "") or "")[:120],
-                       "source": "LAS" if name in measured else "Petrophys", "family": fam, "kind": _kind(view, name, values),
-                       "log": log, "scale": _scale(values, SCALES.get(fam) or SCALES.get(name), log)})
-    tracks = [{"title": t["title"], "log": t["log"], "curves": [c["name"] for c in t["curves"]]} for t in base["tracks"]]
-    return {"extent": extent, "unit": base["unit"], "top": base["top"], "base": base["base"], "samples": base["samples"],
-            "step": _round(float(np.median(np.diff(np.asarray(v.depth, dtype=float)))) if base["samples"] > 1 else 0.0),
-            "curves": curves, "tracks": tracks, "flags": [f["name"] for f in base["flags"]],
-            "lithology": base["lithology"], "zones": [{k: z[k] for k in ("zone", "name", "lithology", "top", "base") if k in z} for z in base["zones"]],
-            "made": base["made"], "cutoffs": base["cutoffs"]}
-
-
-def _window(v, top: float, base: float) -> np.ndarray:
-    depth = np.asarray(v.depth, dtype=float)
-    lo, hi = (top, base) if top <= base else (base, top)
-    return np.flatnonzero((depth >= lo) & (depth <= hi))
-
-
-def log_window(view, top: float, base: float, curves: list, points: int = MAX_POINTS, extent: str = "interval") -> dict:
-    """The named curves between two depths, at most `points` samples each (every k-th beyond that; a flag keeps a set
-    sample of each k): what the viewer draws for the window on screen, in full detail once it is zoomed in."""
-    v = extent_view(view, extent)
-    idx = _window(v, float(top), float(base))
-    depth = np.asarray(v.depth, dtype=float)[idx]
-    k = max(1, math.ceil(idx.size / max(1, int(points))))
-    out = {}
-    for name in curves:
-        if not v.available(name):
-            continue
-        values = np.asarray(v.values(name), dtype=float)[idx]
-        out[name] = _thin(values, k, flag=_kind(view, name, values) == "flag")
-    return {"extent": extent, "top": float(top), "base": float(base), "samples": int(idx.size), "every": k,
-            "depth": [round(float(d), 4) for d in depth[::k]], "values": out}       # depths exact: a zoomed window

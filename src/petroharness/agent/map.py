@@ -10,6 +10,7 @@ from petroharness.agent import components as C
 from petroharness.agent.inventory import Inventory
 from petroharness.record.card import input_text, plain_inputs
 from petroharness.record.params import BOOKKEEPING, RANGES
+from petroharness.well.formation import ROCK_SHARE, lithology_name, percent
 from petroharness.well.words import LAYERS, ZONES, of as words_of
 
 # step parameters that are bookkeeping, not values a reader uses (where a value came from, requested vs used, ranges
@@ -142,9 +143,22 @@ def render(inv: Inventory, families=None) -> str:
     share = 100 * inv.zoned_thickness / inv.gross if inv.gross else 0
     source = getattr(inv, "zones_source", None)
     W = words_of(inv)
-    what = " (each a run of one lithology reading; not geological zones)" if W is LAYERS else ""
-    lines.append(f"{W.kind.capitalize()}: {len(inv.zones)}" + (f", your zones from {source}" if source else "") + what
-                 + f", covering {num(inv.zoned_thickness)} {u} ({share:.0f}% of the interval)")
+    thin = [z for z in inv.zones if getattr(z, "beds", "")]
+    if thin:                                                  # the interbedded switch: no sample lies between two layers
+        runs = len(inv.zones) - len(thin)
+        lines.append(f"{W.kind.capitalize()}: {len(inv.zones)} ({runs} {'run' if runs == 1 else 'runs'} of one lithology "
+                     f"reading thicker than {num(round(inv.min_thickness, 2))} {u}, and {len(thin)} of the thinner beds between "
+                     "those runs, INTERBEDDED where they hold more than one lithology; not geological zones); every sample "
+                     "of the interval lies in one")
+        mixed = next((z for z in inv.zones if z.rock_types), None)
+        if mixed:
+            lines[-1] += (f"; an interbedded {W.one}'s values are given for each lithology of {percent(ROCK_SHARE)} of its "
+                          f"samples or more, under the {W.one}'s id and the lithology ({', '.join(mixed.rock_types)}), never "
+                          f"as one mean of the rocks together; its flags and thicknesses for the {W.one}")
+    else:
+        what = " (each a run of one lithology reading; not geological zones)" if W is LAYERS else ""
+        lines.append(f"{W.kind.capitalize()}: {len(inv.zones)}" + (f", your zones from {source}" if source else "") + what
+                     + f", covering {num(inv.zoned_thickness)} {u} ({share:.0f}% of the interval)")
     if source and inv.lithology_zones:                        # the lithology zones, under the user's
         lz = inv.lithology_zones
         listed = "; ".join(f"{i} {lith} {num(t)}-{num(b)} {u}" for i, lith, t, b in lz[:UNITS_SHOWN])
@@ -152,17 +166,18 @@ def render(inv: Inventory, families=None) -> str:
         LW = LAYERS if getattr(inv, "lithology_words", "zone") == "layer" else ZONES
         lines.append(f"  Lithology {LW.many} ({len(lz)}; a lookup's \"by\": \"lithology\" reports by them, its zones may "
                      f"name one by its L id or a lithology): {listed}{more}")
-    if len(inv.zones) == 1:                                   # one zone: no zone-by-zone reading; variation by depth
+    if len(inv.zones) == 1 and not getattr(inv.zones[0], "rock_types", ()):    # one zone: no zone-by-zone reading; variation by depth
         lines.append(f"  One {W.one}: its variation is read by depth (runs of a condition, profile's upper, middle and "
                      f"lower thirds, crossplot with x DEPTH), not {W.one} by {W.one}")
     for z in inv.zones:
-        lith = "no lithology data" if z.lithology.upper() == "NO_LITHOLOGY_DATA" else z.lithology
+        lith = lithology_name(z)
         name = getattr(z, "name", "")
         if name and name.upper().startswith(lith.upper()):     # the record name holds the lithology: the name alone
             head = f"{z.id} {name}"
         else:
             head = f"{z.id}{f' ({name})' if name else ''} {lith}"
-        lines.append(f"  {head} {num(z.top)}-{num(z.base)} {u} ({num(z.thickness)} {u})")
+        beds = getattr(z, "beds", "")
+        lines.append(f"  {head} {num(z.top)}-{num(z.base)} {u} ({num(z.thickness)} {u})" + (f": {beds}" if beds else ""))
         if getattr(z, "log_shares", ""):                # the log's shares where the zone is not all one reading of it
             top = z.log_shares.split(", ")[0].rsplit(" ", 1)[0]
             mixed = "" if top.upper() == z.lithology.upper() else (

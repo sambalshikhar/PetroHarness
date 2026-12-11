@@ -45,6 +45,8 @@ def flag_runs(depth: np.ndarray, flag: np.ndarray) -> list[tuple[int, int]]:
     on = np.isfinite(np.asarray(flag, dtype=float)) & (np.asarray(flag, dtype=float) > 0.5)
     if not on.any():
         return []
+    if depth.size == 1:                       # one sample has no sampling step for the library to bound a run with
+        return [(0, 0)]
     out = []
     for top, bottom in zip(*library_intervals(on, depth)[["top", "bottom"]].to_numpy().T):
         idx = np.flatnonzero(on & (depth >= top) & (depth <= bottom))

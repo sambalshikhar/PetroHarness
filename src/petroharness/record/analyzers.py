@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import Any
 import numpy as np
 from petroharness.well.calculations import calculations
+from petroharness.well.formation import readings
 from petroharness.well.view import FormationView, fmt, fmt_depth, sig
 from petroharness.record.result import EvidenceError, flag_runs
 
@@ -128,13 +129,14 @@ def section_summaries(view: FormationView, family: str, section: str) -> list[tu
     return out
 
 
-def _zone_mean_well(view: FormationView):
-    """A petrophys Well with one sample per zone holding the zone means (codes as the zone's mode)."""
+def _zone_mean_well(view: FormationView, read: list):
+    """A petrophys Well with one sample per zone of `read` (zones, or formation.readings) holding its means (codes as
+    its mode)."""
     from petrophys.model.well import Well
 
     full = view.prep.well
     w = Well(name=full.name)
-    w.depth = np.array([(z.top + z.base) / 2 for z in view.zones], dtype=float)
+    w.depth = np.array([(z.top + z.base) / 2 for z in read], dtype=float)
     w._depth_unit = view.depth_unit                     # zone mid-points are in metres whatever the LAS unit
     w.header, w._parameters = full.header, full._parameters
     for mnemonic in full.curves:
@@ -142,7 +144,7 @@ def _zone_mean_well(view: FormationView):
         if data is None:
             continue
         vals = []
-        for z in view.zones:
+        for z in read:
             x = data[z.indices]
             x = x[np.isfinite(x)]
             if x.size == 0:
@@ -157,15 +159,19 @@ def _zone_mean_well(view: FormationView):
 
 
 def zone_classes_raw(view: FormationView, topic) -> dict:
-    """{section: {zone_id: label}} from the analyzer run on zone means, plus thresholds."""
+    """{section: {zone_id: label}} from the analyzer run on zone means, plus thresholds. An interbedded layer
+    has a label for each of its lithologies (formation.readings), one for the layer where the topic's classes compare a
+    zone with its neighbours in depth (topics.yaml along_depth)."""
     import warnings
 
     topics = view.reg.resolve_topics(topic)
     if not topics:
         raise EvidenceError(f"WHAT: unknown topic {topic!r}. FIX: use one of {sorted(view.reg.topics['topics'])}.")
-    w = _zone_mean_well(view)                         # one sample per zone, in zone order
+    along = view.reg.topics.get("along_depth", [])
     out, thresholds, summaries, families = {}, {}, [], {}
     for name in topics:
+        read = view.zones if name in along else readings(view.zones)
+        w = _zone_mean_well(view, read)               # one sample per zone, in zone order
         for fam, secs in view.reg.topics["topics"][name]:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
@@ -181,7 +187,7 @@ def zone_classes_raw(view: FormationView, topic) -> dict:
                 section = result.sections[sec]
                 thresholds[sec] = section.calculation_thresholds or ""
                 families[sec] = fam
-                out[sec] = {z.zone_id: str(lab) for z, lab in zip(view.zones, section.raw_labels)
+                out[sec] = {z.zone_id: str(lab) for z, lab in zip(read, section.raw_labels)
                             if not (lab is None or lab == "" or (isinstance(lab, float) and np.isnan(lab)))}
     return {"classes": out, "thresholds": thresholds, "summaries": summaries, "families": families}
 
@@ -210,7 +216,7 @@ def _net_rock_status(view: FormationView) -> dict[str, str]:
     else the zone-mean VCL against the cutoff."""
     vcl_max = (view.policy.get("cutoffs") or {}).get("vcl_max")
     out = {}
-    for z in view.zones:
+    for z in readings(view.zones):
         net = view.zone_values(z, "NET_ROCK")
         vcl = view.zone_values(z, "VCL")
         v = float(np.nanmean(vcl)) if vcl is not None and np.isfinite(vcl).any() else None

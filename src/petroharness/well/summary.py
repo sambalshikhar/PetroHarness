@@ -3,6 +3,8 @@ rankings, thresholds and class views from here, so that no tool picks a conventi
 
 - Where: each zone, the zones pooled, the whole interval (with the count of samples outside any zone); always all
   three, in that order, each labelled with what it covers.
+- An average is read off one rock: an interbedded layer's values are given for each of its lithologies (bases with
+  means; formation.readings), its counts, thicknesses and flag shares for the layer.
 - Which statistics: the ones asked for; when none are named, the default set (n of N, mean, median, P10, P90, min,
   max). The shape of the data, never the curve's name, adds one statistic: positive values spanning more than two
   orders of magnitude also get the geometric mean, and their percentiles are read on log10 values.
@@ -17,11 +19,13 @@ The statistics are Petrophys's (petroharness.well.stats, curve_statistics)."""
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Callable, Optional
 
 import numpy as np
 
+from petroharness.well.formation import ROCK_SHARE, readings
 from petroharness.well.stats import statistics as library_statistics
 from petroharness.well.words import ZONES, Words, of as words_of
 
@@ -434,12 +438,15 @@ def differs(view, x, idx=None) -> bool:
     return bool(np.isfinite(np.asarray(x, dtype=float)[out]).any())
 
 
-def bases(view, zs=None) -> list:
-    """Each zone (of zs, all when None), the zones pooled and the whole interval, in that order."""
+def bases(view, zs=None, means: bool = False) -> list:
+    """Each zone (of zs, all when None), the zones pooled and the whole interval, in that order. means: what is read off
+    them is an average, so an interbedded layer is one basis per lithology (formation.readings)."""
     zs = list(view.zones) if zs is None else list(zs)
-    out = [Basis("zone", "", np.asarray(z.indices), z) for z in zs]
+    out = [Basis("zone", "", np.asarray(z.indices), z) for z in (readings(zs) if means else zs)]
     idx = np.unique(np.concatenate([np.asarray(z.indices) for z in zs])) if zs else np.array([], dtype=int)
-    out.append(Basis("pooled", pooled_label(view, zs), idx))
+    label = pooled_label(view, zs)
+    if not (means and len(zs) == 1 and zs[0].rock_types and label.startswith("these")):    # one interbedded layer asked:
+        out.append(Basis("pooled", label, idx))                                            #   its mean is no basis
     out.append(Basis("whole", whole_label(view), np.arange(np.asarray(view.depth).size)))
     return out
 
@@ -526,11 +533,18 @@ class ClassViews:
     #                                   outside the zones, else what the samples outside them hold; None: none outside
 
 
+def classed(zs: list, ids) -> list:
+    """What classes from mean values were given for, by the ids that hold one: each reading (formation.readings), or
+    each zone."""
+    return readings(zs) if set(ids) - {z.zone_id for z in zs} else zs
+
+
 def class_views(view, zone_class: dict, masks: dict, background: list, v: Callable[[float], str],
                 pct: Callable[[float], str], unit: str = "") -> ClassViews:
     """Both views of a classification: each zone's class from its mean and the share of its samples in each class;
     over the zones, each class's share of the zoned thickness by zone mean and of the zone samples; over the whole
-    interval, each class's share of every sample. zone_class: {zone id: label} (empty: no zone-mean view); masks:
+    interval, each class's share of every sample. An interbedded layer is classed by the mean of each of its lithologies
+    where the classes are given so (classed). zone_class: {id of a reading: label} (empty: no zone-mean view); masks:
     {label: bool array over the interval's samples}; background: the labels that are the rest."""
     bg = ", ".join(background) or "no class"
     W = words_of(view)
@@ -541,15 +555,16 @@ def class_views(view, zone_class: dict, masks: dict, background: list, v: Callab
         return (", ".join(f"{n} {pct(p)}" for n, p in got) or f"none ({bg} only)"), [p for _, p in got]
 
     zs = list(view.zones)
+    read = classed(zs, zone_class)
     per = []
-    for z in zs:
+    for z in read:
         text, nums = shares(np.asarray(z.indices))
         per.append((z, zone_class.get(z.zone_id), text, nums))
     total = sum(z.thickness for z in zs) or 1.0
     parts, nums = [], []
     if zone_class:
         by = {}
-        for z in zs:
+        for z in read:
             by.setdefault(zone_class.get(z.zone_id, "unresolved"), []).append(z)
         cells = []
         for lab, g in sorted(by.items(), key=lambda kv: -sum(z.thickness for z in kv[1])):
@@ -557,7 +572,12 @@ def class_views(view, zone_class: dict, masks: dict, background: list, v: Callab
             cells.append(f"{lab} {pct(100 * t / total)} ({v(t)}{(' ' + unit) if unit else ''}: "
                          f"{zone_ids([z.zone_id for z in g])})")
             nums += [100 * t / total, t]
-        parts.append(f"by {W.one} mean " + "; ".join(cells) + f" of the {W.zoned} thickness")
+        rest = 100 * (1 - sum(z.thickness for z in read) / total)     # lithologies of too small a share to be read
+        if rest > 0.05:
+            nums.append(rest)
+        parts.append(f"by {W.one} mean " + "; ".join(cells) + f" of the {W.zoned} thickness"
+                     + (f" ({pct(rest)} in rock types under {pct(100 * ROCK_SHARE)} of an interbedded {W.one}, not read "
+                        "by their mean)" if rest > 0.05 else ""))
     zoned = np.asarray(view.zoned)
     if zoned.any():
         text, got = shares(zoned)
@@ -613,7 +633,14 @@ def class_runs_outside(view, masks: dict, unit: str = "") -> tuple:
 
 
 def zone_ids(ids: list) -> str:
-    """Z1, Z2, Z3, Z5 -> Z1-Z3, Z5 (L1, L2 -> L1-L2: lithology layers, well.words); ids of mixed letters as given."""
+    """Z1, Z2, Z3, Z5 -> Z1-Z3, Z5 (L1, L2 -> L1-L2: lithology layers, well.words); ids of mixed letters as given; one
+    lithology of an interbedded layer ("L3 SILT") by its name, among the runs."""
+    part = next((k for k, i in enumerate(ids) if re.match(r"[A-Z]\d+ ", i)), None)
+    if part is not None:
+        sides = [zone_ids(ids[:part]), ids[part], zone_ids(ids[part + 1:])]
+        return ", ".join(s for s in sides if s)
+    if not ids:
+        return ""
     P = str(ids[0])[:1] if ids else "Z"
     nums = [int(i[1:]) for i in ids if len(i) > 1 and i[0] == P and P in "ZL" and i[1:].isdigit()]
     if len(nums) != len(ids):

@@ -381,6 +381,10 @@ the other named curves, up to 9 curves.
 | `Geometric mean <CURVE> (<unit>)` | after the mean, for a value curve that `summary.log_shaped` finds log-shaped (positive, more than two orders of magnitude) |
 | `<FLAG> fraction` | a flag's zone mean, the share of samples it covers |
 
+On the user's own well an interbedded layer has a row for each of its lithologies of 10% of it or more
+(`formation.readings`), in both styles: the layer's depths, *Interbedded: Coal (34%)* as the lithology, and that
+rock's means over its own samples.
+
 Without a lithology log the zones are runs of the lithology Petrophys's mineral solver gives, and its label is
 title-cased like a logged one. Taranaki tuhua-7, McKee: `writer.zone_table` for a question naming VCL, PHIE and SW,
 topics porosity and water saturation, no claims (no model run); the 11 zones are shale and sandstone. Data: Taranaki

@@ -176,7 +176,7 @@ def _minerals(f: Formation, method: str | None, picked, idx) -> Result:
                         f"classify minerals {meth} (on request)")
         written.append(name)
         row = out.child()
-        items = [(z.zone_id, float(np.nanmean(v[np.asarray(z.indices)]))) for z in picked
+        items = [(z.zone_id, float(np.nanmean(v[np.asarray(z.indices)]))) for z in S.readings(picked)
                  if np.isfinite(v[np.asarray(z.indices)]).any()]
         out.add(f"  {m} mean volume over solved samples: " + _per_zone(row, items)
                 + f"; {_pooled(f, idx, row)} {row.v(float(np.nanmean(v[idx])))}", row)
@@ -288,7 +288,7 @@ def _moveable(f: Formation, picked, idx) -> Result:
         name = register(f, nm, _full(f, v), f"{what} (Petrophys)", "v/v", "classify moveable_hydrocarbons (on request)")
         written.append(name)
         r = out.child()
-        items = [(z.zone_id, float(np.nanmean(v[np.asarray(z.indices)]))) for z in picked
+        items = [(z.zone_id, float(np.nanmean(v[np.asarray(z.indices)]))) for z in S.readings(picked)
                  if np.isfinite(v[np.asarray(z.indices)]).any()]
         out.add(f"  {nm} mean: " + _per_zone(r, items) + f"; {_pooled(f, idx, r)} {r.v(float(np.nanmean(v[idx])))}", r)
     out.add(f"  written: {', '.join(written)} (curves of this question; the record's MHI = SW / SXO stays as it is)")

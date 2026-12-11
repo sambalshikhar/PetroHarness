@@ -9,7 +9,7 @@ import numpy as np
 from petroharness.agent import engine as E
 from petroharness.agent.engine import Formation, Out, Result, ToolError, said_whole
 from petroharness.well import summary as S
-from petroharness.agent.library.shared import MAX_VALUES, PROPERTIES, TARGETS, _changes, _coerce, _effect, _flag, _label, _method, _pooled, _ran, _reproduction, _shown, _sources, _stat, _values, _whole, catalog, choices, defaults, joined_name, kind_of, parameters, register, run, unlisted_method
+from petroharness.agent.library.shared import MAX_VALUES, PROPERTIES, TARGETS, _changes, _coerce, _each, _effect, _flag, _label, _method, _pooled, _ran, _reproduction, _shown, _sources, _stat, _values, _whole, catalog, choices, defaults, joined_name, kind_of, parameters, register, run, unlisted_method
 
 
 # --- the verbs ------------------------------------------------------------------------------------------------------
@@ -147,7 +147,7 @@ def what_if(f: Formation, property: str, parameter: str, values, target: Optiona
             + (f"held: {held}; " if held else "") + "every other input is the record's")
     if base is not None:
         row = out.child()
-        zs = "; ".join(f"{z.zone_id} {row.v(_stat(base[m][np.asarray(z.indices)], flag))}" for z in f.view.zones)
+        zs = "; ".join(f"{z.zone_id} {row.v(_stat(base[m][np.asarray(z.indices)], flag))}" for z in _each(f, flag))
         out.add(f"  baseline (record's parameters): {row.v(_stat(base[m], flag))} {_whole(f, row)}; "
                 f"{row.v(_stat(base[m][idx], flag))} pooled; {zs}", row)
         _reproduction(out, f, tgt, base[m])
@@ -158,7 +158,7 @@ def what_if(f: Formation, property: str, parameter: str, values, target: Optiona
             out.add(f"  {parameter} {v}: {tgt} not written (Petrophys: "
                     f"{'; '.join(said_whole(r['alt'].errors or [])) or 'skipped'})")
             continue
-        zs = "; ".join(f"{z.zone_id} {row.v(_stat(a[m][np.asarray(z.indices)], flag))}" for z in f.view.zones)
+        zs = "; ".join(f"{z.zone_id} {row.v(_stat(a[m][np.asarray(z.indices)], flag))}" for z in _each(f, flag))
         out.add(f"  {parameter} {v}: {row.v(_stat(a[m], flag))} {_whole(f, row)}; {row.v(_stat(a[m][idx], flag))} "
                 f"pooled; {zs}", row)
     return out.result()

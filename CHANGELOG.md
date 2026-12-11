@@ -41,6 +41,29 @@ The answer reads as one piece, after the work that led to it.
   L ids are read back in every argument, condition and lookup. Your zones and a formation's one zone stay zones (Z1,
   ...); geological terms (the flushed, invaded, transition or pay zone) are never renamed, and the `zones` argument
   keeps its name. One vocabulary holds the words (`src/petroharness/well/words.py`).
+- **The thin beds between two layers are a layer too, on your own well** (the `interbedded` switch). Runs no thicker
+  than the minimum (2 m) used to lie between the layers, in none of them: the Brent Group of 30/6-5 had 20 layers with
+  gaps between them. Those between two layers are now taken together as one, numbered with the rest (32 layers there):
+  `INTERBEDDED` with the share of each lithology where it holds several, its own lithology where it is one thin bed.
+  Every sample lies in a layer, and every layer has its statistics, flags and classes; the map, the zone table and the
+  lithology statistics give the beds and the shares. Benchmark questions keep the layers they had, and a saved run the
+  ones it was answered on. A lookup on a layer of one sample no longer fails.
+- **An interbedded layer's values are given rock by rock, never as one mean.** One mean over coal, silt and sand
+  describes none of them. Each lithology that makes up 10% of an interbedded layer or more now has its own line, named
+  by the layer and the rock (`L3 COAL`, `L3 SILT`), in every lookup, in the record's tables, in the answer's table
+  (*Interbedded: Coal (34%)*) and on the page (the layer tables, and the bars under a finding). The Brent Group's L3
+  has four: its mean effective porosity is 0.1584 in the coal, 0.1235 in the silt, 0.1311 in the crossbedded sand and
+  0.1323 in the sand. The same name works as a tool's zone and in a condition (`in L3 SILT`). What adds up over a
+  layer stays the layer's: thickness, net pay and every flag, and sample counts. So do the classes that compare a layer
+  with its neighbours in depth (`contact`, `trend`: `rules/topics.yaml` `along_depth`). One rule holds it
+  (`formation.readings`), and benchmark questions, which have no interbedded layers, are unchanged.
+- **One log viewer, with the layers on top** (`ui/static/js/logviewer.js`, `ui/logview.py`, `ui/logstyle.py`). The well's
+  card, the panel beside the conversation, the Well logs tab and the full screen are the same viewer. Every layer is
+  in a list on top: click one, or its name anywhere in the answer, to see it alone, zoomed to fill the plot however
+  thin it is; add others to compare them. The tracks, colours, patterns, scales and shadings are Petrophys's own log
+  layout, mineral volumes included; every flag it computed is drawn and named (bad hole, gas crossover, seal and the
+  prime targets were missing), and a flag the well has no logs for is named as not computed, with what it needs; a
+  legend names each lithology on screen with its share.
 
 ## 1.5.0 (2026-12-07)
 

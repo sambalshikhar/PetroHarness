@@ -81,7 +81,9 @@ from petroharness.ui.store import Store, brief
 STATIC = Path(__file__).resolve().parent / "static"
 MAX_UPLOAD = 1024 * 2 ** 20
 MAX_JSON = 2 * 2 ** 20
-CONTENT_TYPES = {".png": "image/png", ".svg": "image/svg+xml", ".ico": "image/x-icon"}
+CONTENT_TYPES = {".png": "image/png", ".svg": "image/svg+xml", ".ico": "image/x-icon",
+                 ".js": "text/javascript; charset=utf-8"}
+ASSETS = ("img", "js")       # the page's folders of static/: its images and its scripts
 KEEP_FINISHED = 100          # finished jobs kept in memory; older ones are read from the runs folder
 
 
@@ -367,25 +369,31 @@ class App:
             if run_id in views:
                 views[run_id] = views.pop(run_id)           # the most recently used last
                 return views[run_id]
-        view = A.view_of(self._record(run_id)["inputs"], self.store.cache)
+        view = A.view_of(self._record(run_id)["inputs"], self.store.cache, self._rule(run_id))
         with self._lock:
             views[run_id] = view
             while len(views) > self.VIEWS_KEPT:
                 views.pop(next(iter(views)))
         return view
 
+    def _rule(self, run_id: str) -> dict | None:
+        """The rule a run's layers were cut and named by, as its plot recorded it (wellplot.made, zone_rule); None for
+        a run that has not plotted its well yet."""
+        made = [e["made"] for e in self._record(run_id).get("events") or [] if e.get("kind") == "well" and e.get("made")]
+        return made[-1].get("zone_rule") or {} if made else None
+
     def logs(self, run_id: str, what: str, q: dict) -> dict:
         """The log viewer's two reads of a run: logview (what it can show) and logdata (curves in a depth window)."""
-        from petroharness.ui import wellplot as W
+        from petroharness.ui import logview
         view, extent = self.view(run_id), q.get("extent") or "interval"
         if what == "logview":
-            return W.log_index(view, extent)
+            return logview.index(view, extent)
         try:
             top, base = float(q["top"]), float(q["base"])
         except (KeyError, ValueError):
             raise A.InputError("WHAT: the window needs top and base, as numbers. FIX: give both depths.") from None
         curves = [c for c in (q.get("curves") or "").split(",") if c]
-        return W.log_window(view, top, base, curves, int(q.get("points") or W.MAX_POINTS), extent)
+        return logview.window(view, top, base, curves, int(q.get("points") or logview.MAX_POINTS), extent)
 
     def position(self, run_id: str) -> int | None:
         with self._lock:
@@ -394,7 +402,7 @@ class App:
     def job_view(self, run_id: str, since: int, live_from: int | None = None, live_call: int | None = None) -> dict:
         job = self._job(run_id)
         if job is None:
-            rec = self.store.load(run_id)
+            rec = A.styled(self.store.load(run_id))
             return rec | {"events": rec.get("events", [])[since:], "n_events": len(rec.get("events", []))}
         out = job.view(since, live_from=live_from, live_call=live_call)
         out["queue_position"] = self.position(run_id)
@@ -678,10 +686,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if method == "GET" and url.path in ("/", "/index.html"):
                 return self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
-            if method == "GET" and len(parts) == 2 and parts[0] == "img":
-                f = (STATIC / "img" / parts[1]).resolve()
+            if method == "GET" and len(parts) == 2 and parts[0] in ASSETS:
+                f = (STATIC / parts[0] / parts[1]).resolve()
                 kind = CONTENT_TYPES.get(f.suffix.lower())
-                if kind is None or f.parent != (STATIC / "img").resolve() or not f.is_file():
+                if kind is None or f.parent != (STATIC / parts[0]).resolve() or not f.is_file():
                     return self._json({"error": "not found"}, 404)
                 return self._send(200, f.read_bytes(), kind)
             if not parts or parts[0] != "api":
@@ -750,7 +758,7 @@ class Handler(BaseHTTPRequestHandler):
                                   {"Content-Disposition": f'inline; filename="{arg}-{path.name}"'})
             if method == "GET" and what == "run":
                 job = app.jobs.get(arg)
-                return self._json(job.record() if job is not None else app.store.load(arg))
+                return self._json(job.record() if job is not None else A.styled(app.store.load(arg)))
             if method == "POST" and what == "rate":
                 body = self._payload()
                 rating = app.store.rate(arg, body.get("verdict", ""), body.get("note", ""))

@@ -15,26 +15,28 @@ from petroharness.agent.engine.output import Out
 
 # --- grouped how ----------------------------------------------------------------------------------------------------
 
-def bases(f: Formation, zs: list = None) -> list:
-    """Each zone, the zones pooled and the whole interval, in that order (petroharness.well.summary.bases); under
-    data.basis "zones" the tools show each zone and the zones pooled only (the record's computations keep all three)."""
-    out = S.bases(f.view, zs)
+def bases(f: Formation, zs: list = None, means: bool = False) -> list:
+    """Each zone, the zones pooled and the whole interval, in that order (petroharness.well.summary.bases; means: an
+    interbedded layer by its lithologies); under data.basis "zones" the tools show each zone and the zones pooled only
+    (the record's computations keep all three)."""
+    out = S.bases(f.view, zs, means)
     return [b for b in out if b.kind != "whole"] if getattr(f.view, "basis", "all") == "zones" else out
 
 
-def scopes(f: Formation, keep=None, i=str, sel: Optional["Selection"] = None) -> list:
+def scopes(f: Formation, keep=None, i=str, sel: Optional["Selection"] = None, means: bool = True) -> list:
     """(label, interval sample indices) of each basis a tool reports a per-sample result by, the headline first: the
     whole selection (where samples outside the zones hold a value: else it is the zones pooled), the zones pooled,
     then each zone (one zone: that zone, no pooled line). Built on bases (data.basis "zones" leaves the whole out).
     keep: the samples with a value; sel: a where, whose samples the bases are cut to and the whole label names; i
     writes a count into the result (Out.i): a tool that reported zones only read 0 where every
-    sample with a value lay outside the zones."""
+    sample with a value lay outside the zones. means: an average is read (an interbedded layer by its lithologies);
+    False for a share or a count."""
     n = int(np.asarray(f.depth).size)
     keep = np.ones(n, dtype=bool) if keep is None else np.asarray(keep, dtype=bool)
     if sel is not None:
         keep = keep & np.asarray(sel.mask, dtype=bool)
     whole, pooled, each = [], [], []
-    for b in bases(f):
+    for b in bases(f, means=means):
         idx = np.asarray(b.idx, dtype=int)
         idx = idx[keep[idx]]
         if not idx.size:
@@ -50,13 +52,14 @@ def scopes(f: Formation, keep=None, i=str, sel: Optional["Selection"] = None) ->
     return whole + (pooled if len(each) != 1 else []) + each
 
 
-def over_bases(f: Formation, x, row, stat=np.nanmedian, sel: Optional["Selection"] = None, n: bool = False) -> str:
+def over_bases(f: Formation, x, row, stat=np.nanmedian, sel: Optional["Selection"] = None, n: bool = False,
+               means: bool = True) -> str:
     """A per-sample result over scopes(), as one line's text, the whole selection first: "whole interval (12 samples
     outside any zone) 2.65; zones pooled 2.64; Z1 2.63 (n 40); ..." (stat of each basis's finite values; n: each
     basis's count beside it)."""
     x = np.asarray(x, dtype=float)
     return "; ".join(f"{label} {row.v(stat(x[idx]))}" + (f" (n {row.i(int(idx.size))})" if n else "")
-                     for label, idx in scopes(f, np.isfinite(x), row.i, sel))
+                     for label, idx in scopes(f, np.isfinite(x), row.i, sel, means))
 
 
 # --- measured how ---------------------------------------------------------------------------------------------------

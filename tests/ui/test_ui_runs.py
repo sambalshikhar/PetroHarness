@@ -196,7 +196,14 @@ def test_the_log_viewer_reads_a_run(ui):
     assert {x["source"] for x in idx["curves"]} == {"LAS", "Petrophys"}            # both kinds, each marked
     assert names["VCL"]["source"] == "Petrophys" and names["VCL"]["kind"] == "curve" and len(names["VCL"]["scale"]) == 2
     assert names["NET_PAY"]["kind"] == "flag" and "DEPT" not in names
-    assert any(t["log"] for t in idx["tracks"]) and all(n in names for t in idx["tracks"] for n in t["curves"])
+    assert any(t["log"] for t in idx["tracks"]) and all(c["name"] in names for t in idx["tracks"] for c in t["curves"])
+    flags = {f["name"]: f for f in idx["flags"]}                                   # every flag, in plain words, with its colour
+    assert flags["NET_PAY"]["label"] == "Net pay" and flags["NET_PAY"]["color"].startswith("#") and 0 <= flags["NET_PAY"]["share"] <= 100
+    assert {r["lithology"] for r in idx["lithology"]} <= set(idx["liths"])          # every lithology with its look
+    half = idx["step"] / 2 + 1e-3                                                    # one's own well: every sample in a layer
+    for above, below in zip(idx["zones"], idx["zones"][1:]):
+        assert below["top"] - above["base"] <= 2 * half, (above, below)
+    assert all(z["samples"] > 0 and z["thickness"] > 0 for z in idx["zones"])
     assert idx["zones"] and idx["lithology"] and idx["made"]["lithology"]["source"]
     measured = next(x["name"] for x in idx["curves"] if x["source"] == "LAS" and x["kind"] == "curve")
     status, coarse = c.json(f"/api/run/{rid}/logdata?top={idx['top']}&base={idx['base']}&points=50&curves={measured},VCL,NET_PAY,NO_SUCH")

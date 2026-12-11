@@ -5,8 +5,8 @@ from __future__ import annotations
 import re
 from petroharness.agent.map import num
 from petroharness.well import summary as S
+from petroharness.well.formation import reading_name
 from petroharness.agent.engine.base import Formation, Result, max_chars
-from petroharness.agent.engine.curves import zone_name
 from petroharness.well.words import ZONES, is_id, of as words_of
 
 
@@ -45,7 +45,7 @@ class Out:
         return f"{self.v(top)}-{self.v(base)} {self.f.inv.depth_unit}"
 
     def zone(self, z) -> str:
-        return f"{z.zone_id} {zone_name(z)} {self.span(z.top, z.base)}"
+        return f"{reading_name(z)} {self.span(z.top, z.base)}"
 
     def child(self) -> "Out":
         return Out(self.f)
@@ -108,6 +108,8 @@ class Out:
         """The text shown, within max_chars (a last guard holds the lines past it); when lines were held, a last line
         naming them and the find that fetches them. The result keeps every line and number."""
         held, used, cap, over = list(self.held), 0, max_chars(), False
+        view = getattr(self.f, "view", None)
+        by_rock = any(z.rock_types for z in getattr(view, "zones", None) or [])
         for k, (ln, _) in enumerate(self.rows):
             if held[k] is not None:
                 continue
@@ -118,7 +120,7 @@ class Out:
                 used += len(ln) + 1
         while True:                                               # the cut line fits too
             note = cut_note([(ln, h) for (ln, _), h in zip(self.rows, held) if h is not None and h is not KEPT],
-                            words_of(getattr(self.f, "view", None)))
+                            words_of(view), by_rock)
             shown = [k for k, h in enumerate(held) if h is None]
             if not note or not shown or used + len(note) <= cap:
                 break
@@ -128,9 +130,10 @@ class Out:
         return Result(text, self.numbers, list(self.rows))
 
 
-def cut_note(held: list, W=ZONES) -> str:
+def cut_note(held: list, W=ZONES, by_rock: bool = False) -> str:
     """The last line of a text cut to its size limit: what is not shown (each curve's zones, the runs, rows or lines)
-    and the find that fetches it from the result. held: [(line, (label, id, what))]."""
+    and the find that fetches it from the result. held: [(line, (label, id, what))]. by_rock: an interbedded layer has a
+    row for each of its lithologies, and is named once."""
     if not held:
         return ""
     groups = {}                                                   # (what, ids) -> labels
@@ -144,7 +147,8 @@ def cut_note(held: list, W=ZONES) -> str:
         if key is None:
             key = ((what, label), [])
             order.append(key)
-        key[1].append(str(rid))
+        if not (by_rock and is_id(rid, W.prefix) and str(rid) in key[1]):
+            key[1].append(str(rid))
     parts = {}
     for (what, label), ids in order:
         zone_like = all(is_id(i, W.prefix) for i in ids)

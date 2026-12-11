@@ -10,6 +10,7 @@ from typing import Optional
 
 import numpy as np
 
+from petroharness import options
 from petroharness.well.calculations import as_context_group
 from petroharness.config import HarnessConfig
 from petroharness.tasks import Task
@@ -204,12 +205,13 @@ def _labels(prep: PreparedWell, mask: np.ndarray, curve: Optional[str], bands, t
 
 
 def _zones_over(depth: np.ndarray, labels: np.ndarray, layout: str, min_thickness: float,
-                stated: Optional[str]) -> list[Zone]:
+                stated: Optional[str], interbedded: bool = False) -> list[Zone]:
     """The zones of some samples (`depth` in the reporting unit, one label each): one zone of them all with the
-    formation layout, else the label runs strictly thicker than `min_thickness` (reporting unit)."""
+    formation layout, else the label runs strictly thicker than `min_thickness` (reporting unit) and, with
+    `interbedded`, the thinner beds between two of them as a layer of their own."""
     if layout == "formation":
         return formation_zone(depth, labels, stated)
-    return segment_zones(depth, labels, min_thickness)
+    return segment_zones(depth, labels, min_thickness, interbedded)
 
 
 def _layers(layout: str) -> bool:
@@ -346,6 +348,9 @@ class FormationView:
     # "zone"; lithology_words: what the lithology units under the user's zones (L1..) are called
     unit_words: str = "zone"
     lithology_words: str = "zone"
+    # whether the thin beds between two lithology layers are a layer too (the interbedded switch when the view was
+    # built): a stretch of the view, and the page's log viewer, cut their layers by the same rule
+    interbedded: bool = False
 
     @classmethod
     def build(cls, task: Task, cfg: Optional[HarnessConfig] = None) -> "FormationView":
@@ -385,8 +390,9 @@ class FormationView:
             # No lithology log and none solved: zones from shale-volume bands (policy zones.fallback_vcl_bands).
             bands = tuple(float(b) for b in policy["zones"].get("fallback_vcl_bands", (0.3, 0.6)))
         labels = _labels(prep, mask, curve or (solved or {}).get("curve"), bands, table)
+        interbedded = options.get().interbedded
         zones = _zones_over(depth[mask], labels, cfg.data.zone_layout, policy["zones"]["min_thickness_m"] / rep_m,
-                            getattr(task, "formation_lithology", None))
+                            getattr(task, "formation_lithology", None), interbedded)
         user = _in_rep(cfg.data.zones, depth, scale, rep_m) if cfg.data.zones else []
         lithology_zones = []
         left = []
@@ -407,7 +413,7 @@ class FormationView:
                    units=units, units_left_out=list(cfg.data.units_left_out) if reach == "well" else [],
                    user_zones=user, user_zones_left=left, lithology_zones=lithology_zones,
                    zones_source=cfg.data.zones_source if user else None, unit_words=words,
-                   lithology_words="layer" if _layers("lithology_runs") else "zone")
+                   lithology_words="layer" if _layers("lithology_runs") else "zone", interbedded=interbedded)
 
     def stretch(self, top: float, base: float, name: Optional[str] = None, closed: bool = True) -> "FormationView":
         """The view of another stretch of the same prepared well: its samples with top <= depth <= base (the reporting
@@ -437,7 +443,7 @@ class FormationView:
             zones = _user_zones(self.user_zones, depth[mask])
         else:
             zones = _zones_over(depth[mask], labels, self.zone_layout,
-                                self.policy["zones"]["min_thickness_m"] / self.m_per_unit, None)
+                                self.policy["zones"]["min_thickness_m"] / self.m_per_unit, None, self.interbedded)
             if self.unit_words == "layer":
                 zones = _as_layers(zones)
         return replace(self, interval=interval, mask=mask, labels=labels, zones=zones, all_zones=None,

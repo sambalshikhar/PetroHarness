@@ -134,9 +134,11 @@ be replayed with no server ([GRAPH](GRAPH.md#reproducing-a-run-tapes)).
   checked against the policy's. Prepared wells are cached by the LAS content, the interpretation settings and the Petrophys build.
 - `formation.py` finds the interval: a formation named in the tops table (the named top down to the next deeper top),
   or a depth interval; with neither, the whole well. It zones the interval by the lithology log: runs of one
-  lithology, runs thinner than the zone minimum dropped. A well without a lithology log is zoned by the lithology
-  Petrophys's mineral solver wrote, and a well with neither by shale-volume bands. With `zone_layout: formation` the
-  interval is one zone.
+  lithology thicker than the zone minimum; on the user's own well the thinner beds between two of them are one
+  (interbedded) layer with the share of each lithology, in a benchmark question they are left out. A well without a
+  lithology log is zoned by the lithology Petrophys's mineral solver wrote, and a well with neither by shale-volume
+  bands. With `zone_layout: formation` the interval is one zone. `readings` gives what a value is averaged over: each
+  zone, and of an interbedded layer each of its lithologies.
 - `view.py` is the interval view every later layer reads: samples, zones, curves, units, formatting. Depths are shown
   in the policy's unit, or the one the data config sets.
 - `derived.py`, `calculations.py`, `stats.py`: the curves the analyzers derive, the calculations the well was
@@ -151,7 +153,8 @@ be replayed with no server ([GRAPH](GRAPH.md#reproducing-a-run-tapes)).
 thresholds and class views from it:
 
 - **where:** each zone, then the zones pooled, then the whole interval where samples outside the zones add to it,
-  followed by what those samples hold (runs thinner than the zone minimum: a labelled gap, not a zone);
+  followed by what those samples hold (runs thinner than the zone minimum: a labelled gap, not a zone). An average
+  of an interbedded layer is read for each of its lithologies, its counts, thicknesses and flags for the layer;
 - **which statistics:** the ones asked for, or the default set (n of N, mean, median, P10, P90, min, max). Positive
   values spanning more than two orders of magnitude also get the geometric mean, with percentiles read on log10
   values. The shape of the data decides this, never the curve's name;
@@ -400,8 +403,9 @@ span by span to its components. A change touches one component, so its version s
 <summary>Switches</summary>
 
 `options.py` holds the switches under test. A switch exists only while a comparison needs it: it defaults off,
-and once measured it becomes the default or goes. Two are defined, `tight_numbers` and `cell_thickness`
-([EXTENDING](reference/EXTENDING.md#12-make-a-behaviour-change-a-switch)); `depth` (the direct route for every
+and once measured it becomes the default or goes. Four are defined: `tight_numbers` and `cell_thickness`, off
+everywhere, and `every_sample` and `interbedded`, on for a question on the user's own well and off for a benchmark
+question ([EXTENDING](reference/EXTENDING.md#12-make-a-behaviour-change-a-switch)); `depth` (the direct route for every
 question: [GRAPH](GRAPH.md#the-direct-route)) was measured on the whole benchmark with both models and is the code.
 `PETROHARNESS_SET` sets switches for one run, and every trace records the options in force.
 

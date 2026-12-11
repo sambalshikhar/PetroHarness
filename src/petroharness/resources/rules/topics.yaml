@@ -42,6 +42,9 @@ topics:
 # label (e.g. an excellent flow-unit class) is not read as a reservoir verdict on rock that fails the shale cutoff.
 reservoir_grading: [porosity_quality, perm_distribution, flow_units, hc_reservoir_quality]
 
+# Topics whose classes compare a zone with the ones above and below it in depth: an interbedded layer is one zone there
+# (the other topics class each of its lithologies by its own means).
+along_depth: [contact, trend]
 # Classes that mark the absence or the background state of a condition (no indication, stable water, normal, good
 # quality). flagged_runs leaves them out: the flagged-interval block lists where a condition is flagged, not where it is not.
 background_classes: [NO_INDICATION, NO_CONTACT_INDICATORS, STABLE_WATER_ZONE, NORMAL_ZONE, NO_GAS_EFFECT, NO_GAS_INDICATORS,

@@ -66,7 +66,7 @@ def zones(f: Formation, asked) -> list:
     if not asked:
         return list(f.view.zones)
     want = list(dict.fromkeys(str(z).strip().upper() for z in ([asked] if isinstance(asked, str) else asked)))
-    known = {z.zone_id.upper(): z for z in f.view.zones}
+    known = {z.zone_id.upper(): z for layer in f.view.zones for z in [layer, *layer.rock_types]}
     W = words_of(f.view)
     if any(w in ("ALL", "*", f"ALL {W.many.upper()}", "POOLED", f"{W.many.upper()} POOLED") for w in want):
         return list(f.view.zones)
@@ -83,6 +83,11 @@ def zones(f: Formation, asked) -> list:
                             f"{', '.join(liths)}; or ALL")
         out += [z for z in lith if z.zone_id not in {o.zone_id for o in out}]
     return out
+
+
+def rock_names(view) -> list:
+    """The names of the interbedded layers' lithologies ("L3 SILT"), each a name a call's zones may give."""
+    return [r.zone_id for z in getattr(view, "zones", None) or [] for r in z.rock_types]
 
 
 def _lith_match(z, w: str) -> bool:
@@ -375,7 +380,8 @@ def tagged(f: Formation, c: str) -> str:
 
 
 def zone_name(z) -> str:
-    return "no lithology data" if z.lithology.upper() == "NO_LITHOLOGY_DATA" else z.lithology
+    from petroharness.well.formation import lithology_name
+    return lithology_name(z)
 
 
 _UNIT = {"v/v": "fraction", "frac": "fraction", "fraction": "fraction", "dec": "fraction", "decimal": "fraction",

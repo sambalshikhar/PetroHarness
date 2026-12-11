@@ -490,6 +490,7 @@ interval for: ..." or "No curve named ... (did you mean ...?)"). Curves written 
 | Nothing | Every zone |
 | `ALL`, `*`, `ALL ZONES`, `POOLED`, `ZONES POOLED` | Every zone |
 | `L3` | That zone |
+| `L3 SILT` | One lithology of the interbedded layer L3, by the name the results give it (`engine.rock_names`) |
 | A lithology (`SILT`, `CROSSBEDDED SAND`; a final `S` is ignored) | Every zone of that lithology |
 | A prefix with `*` (`SIL*`) | Every zone whose lithology starts with it |
 | Anything else | `ToolError`: `no zone <X>; zones: ...; or a lithology: ...; or ALL` |
@@ -973,6 +974,8 @@ RDEP [ohm.m] = Resistivity - Deep (model output of the normalization step); posi
   its mean values (`tools.zone_mean_verdict`).
 - When every zone's full row does not fit, `tools._render` shows shorter rows (fewer statistics, no depths), then one
   row per zone with each curve's mean; the full rows stay in the item for `get` ([Result and Out](#result-and-out)).
+- An interbedded layer (on the user's own well) has a row of values for each of its lithologies, `L3 SILT (in
+  INTERBEDDED)`, and one row for a flag or class codes ([Zones](WELL_PREPARATION.md#11-zones)).
 
 </details>
 
@@ -2059,6 +2062,8 @@ classify not run: needs NPHI; it has no data here
 
 - Computation: Petrophys's analyzers run on zone means and on the samples (`analyzers.zone_classes_raw`,
   `analyzers.sample_labels`).
+- An interbedded layer is classed by the mean of each of its lithologies; as one layer in the topics of `along_depth`
+  (`contact`, `trend`), whose classes compare a zone with the ones above and below it.
 - An unknown topic lists every topic, with close names first (`did you mean porosity_quality, porosity_verdict?`).
 
 </details>

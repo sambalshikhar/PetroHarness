@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import Callable, Optional
 import numpy as np
 from petroharness.record.card import cutoff_fact, last_step, recorded_inputs, sxo_route
+from petroharness.well.formation import reading_name
 from petroharness.well.words import of as words_of
 from petroharness.well.stats import statistic
 from petroharness.well import summary as S
@@ -131,14 +132,23 @@ def _class_cell(view: FormationView, c: str, data) -> str:
     return ", ".join(f"{S.code_text(code, labels)} {fmt_pct(100 * m / n, 1, sign=False)}%" for code, m in counts)
 
 
+def _bed_samples(labels, zones: list) -> dict:
+    """{rock type: the sample indices of its beds} over some interbedded layers, the rock type of most samples first."""
+    idx = np.concatenate([z.indices for z in zones]) if zones else np.empty(0, dtype=int)
+    held = {lith: idx[labels[idx] == lith] for lith in dict.fromkeys(labels[idx].tolist())}
+    return dict(sorted(held.items(), key=lambda kv: -kv[1].size))
+
+
 def lithology_stats(view: FormationView, curves: list[str], stats: list[str] = None) -> dict:
     """Per lithology of the zones: its share of the zoned thickness (runs above the zone minimum) and of the whole
     interval (every sample with that lithology-log label), with statistics pooled over its zone samples
-    (sample-weighted); then the zones pooled and the whole interval where samples lie outside the zones, with what
-    those samples hold (a labelled gap: a rock type found only there is never a row of its own). Statistics: the asked
-    ones, or the default set (the summary layer)."""
+    (sample-weighted); the interbedded layers' statistics are given for each rock type of their beds, under their row,
+    never over the rocks together; then the zones
+    pooled and the whole interval where samples lie outside the zones, with what those samples hold (a labelled gap: a
+    rock type found only there is never a row of its own). Statistics: the asked ones, or the default set (the summary
+    layer)."""
     W = words_of(view)
-    from petroharness.well.formation import MISSING_LITHOLOGY
+    from petroharness.well.formation import INTERBEDDED, MISSING_LITHOLOGY
 
     (curves, missing) = _check_curves(view, curves)
     by_lith: dict[str, list] = {}
@@ -163,14 +173,24 @@ def lithology_stats(view: FormationView, curves: list[str], stats: list[str] = N
         share = round(100 * thick / zoned, 1) if zoned > 0 else None
         if thick and share == 0:
             share = fmt_pct(100 * thick / zoned, 1, sign=False)
+        if lith == INTERBEDDED:                     # a layer's name, no sample's: its beds count under their rock types
+            interval_thick = interval_share = None
         row = [lith, ", ".join(z.zone_id for z in zones) or "-", thick, share, interval_thick, interval_share]
         for c in curves:
             if zones:
                 data = view.values(c)[np.concatenate([z.indices for z in zones])]
                 row.append(int(np.isfinite(data).sum()))
-                row.extend(stats_of(c, data))
+                row.extend([None] * len(names[c][0]) if lith == INTERBEDDED and names[c][0] != ["shares"] else stats_of(c, data))
             else:
                 row.extend(None for _ in range(1 + len(names[c][0])))
+        values.extend(v for v in row[2:] if isinstance(v, (int, float)))
+        rows.append(row)
+    beds = _bed_samples(labels, by_lith.get(INTERBEDDED, []))
+    for lith, idx in beds.items():
+        row = [f"{INTERBEDDED}, its {lith} beds", "-", None, None, None, None]
+        for c in curves:
+            data = view.values(c)[idx]
+            row += [int(np.isfinite(data).sum()), *stats_of(c, data)]
         values.extend(v for v in row[2:] if isinstance(v, (int, float)))
         rows.append(row)
     for b in S.bases(view)[-2:]:                              # the zones pooled, the whole interval where it differs
@@ -186,13 +206,21 @@ def lithology_stats(view: FormationView, curves: list[str], stats: list[str] = N
         rows.append(row)
     cover = 100 * zoned / view.gross if view.gross > 0 else 0.0
     unlabelled = 100 * float(np.sum(labels == MISSING_LITHOLOGY)) / n_all if n_all else 0.0
+    away = S.outside_mask(view)
+    rest = (f"runs thinner than the {W.one} minimum and transitions" if away.any() or not any(z.beds for z in view.zones)
+            else f"the step between one {W.one} and the next: every sample lies in one")
     facts = [f"share of {W.zoned}: fraction of the {W.zoned} thickness {fmt(zoned)} {view.depth_unit} ({fmt_pct(cover, 1)} of the gross; the "
-             f"rest is runs thinner than the {W.one} minimum and transitions); a rock type's statistics are pooled over its "
+             f"rest is {rest}); a rock type's statistics are pooled over its "
              f"{W.one} samples",
              f"share of interval: fraction of all {n_all} samples of the gross {fmt(view.gross)} {view.depth_unit}"
              + (f" ({fmt_pct(unlabelled, 1)} have no lithology-log label)" if unlabelled else "")]
     values += [sig(zoned), round(cover, 1), sig(view.gross)] + ([round(unlabelled, 1)] if unlabelled else [])
-    away = S.outside_mask(view)
+    if beds:
+        thick = {lith: sig(view.gross * idx.size / n_all) for lith, idx in beds.items()}
+        facts.append(f"{INTERBEDDED}: {W.many} of beds thinner than the {W.one} minimum: "
+                     + ", ".join(f"{lith} {idx.size} samples ({fmt(thick[lith])} {view.depth_unit})" for lith, idx in beds.items())
+                     + "; the share of interval counts each of these beds under its own rock type")
+        values += [v for lith, idx in beds.items() for v in (int(idx.size), thick[lith])]
     if away.any():                       # the samples outside the zones, a labelled gap, never a rock-type row
         held = {}
         for lith in labels[away].tolist():
@@ -320,15 +348,16 @@ def construction_relation(view: FormationView, a: str, b: str) -> Optional[dict]
 
 
 def _zone_means(view: FormationView, curve: str) -> dict:
-    return {z.zone_id: _stat(view.zone_values(z, curve), "mean") for z in view.zones}
+    return {z.zone_id: _stat(view.zone_values(z, curve), "mean") for z in S.readings(view.zones)}
 
 
 def _contrast(view: FormationView, curve: str, inputs: list[str]) -> tuple[list, list[str], list]:
     """Zones with higher vs lower zone-mean `curve` (top and bottom half by rank; the middle zone of an odd count is
-    left out), with their thickness-weighted inputs and lithology mix. Rows, facts, values."""
+    left out; an interbedded layer by its lithologies), with their thickness-weighted inputs and lithology mix. Rows,
+    facts, values."""
     W = words_of(view)
     means = _zone_means(view, curve)
-    zs = sorted((z for z in view.zones if np.isfinite(means[z.zone_id])), key=lambda z: -means[z.zone_id])
+    zs = sorted((z for z in S.readings(view.zones) if np.isfinite(means[z.zone_id])), key=lambda z: -means[z.zone_id])
     if len(zs) < 2:
         return [], [f"{curve}: fewer than 2 {W.many} have values; no {W.one} contrast"], []
     half = len(zs) // 2
@@ -381,7 +410,10 @@ def zone_contrast(view: FormationView, curve: str, inputs: Optional[list[str]] =
 
 
 def _zone_list(view: FormationView, ids) -> str:
-    """Zone ids in depth order, consecutive zones joined (Z1-Z4, Z7)."""
+    """Zone ids in depth order, consecutive zones joined (Z1-Z4, Z7); one lithology of an interbedded layer by its name."""
+    if any(z.rock_types for z in view.zones):
+        order = [r.zone_id for r in S.readings(view.zones)]
+        return S.zone_ids(sorted(set(ids), key=order.index))
     pos = {z.zone_id: i for i, z in enumerate(view.zones)}
     runs: list[list[int]] = []
     for i in sorted(pos[z] for z in ids):
@@ -422,7 +454,7 @@ def threshold_exceedance(view: FormationView, curve: str, threshold: Optional[fl
     source = S.threshold_source(given, f"the policy's QC level for {curve} (qc_thresholds)")
     rows, values = [], []
     fin = np.isfinite(x)
-    for z in view.zones:
+    for z in S.readings(view.zones):
         zx, zf = hit[z.indices], fin[z.indices]
         frac = float(np.mean(zx[zf])) if zf.any() else float("nan")
         m = float(np.mean(x[z.indices][zf])) if zf.any() else float("nan")
@@ -458,7 +490,7 @@ ORDER_RELATIONS = ("decreasing", "increasing", "between")
 def _invasion_expectation(view: FormationView, curves: list[str], means: np.ndarray) -> Optional[dict]:
     """The order of the shallowest and the deepest resistivity curve that invasion physics expects in each zone
     (petrophys interpretation.electrical.invasion: mud_regime from Rmf/Rw, expected_resistivity_order for the zone's
-    fluid, by zone-mean SW against the policy SW cutoff), and whether the zone means (curves by zones) match it. None
+    fluid, by zone-mean SW against the policy SW cutoff), and whether the zone means (curves by readings) match it. None
     when the curves are not all resistivity readings of known depth of investigation or there are no zones. Which
     workflow curves are Rmf and Rw, and which Rw routes are assumed: rules/curves.yaml invasion_profile."""
     W = words_of(view)
@@ -495,7 +527,7 @@ def _invasion_expectation(view: FormationView, curves: list[str], means: np.ndar
     cells, values, judged, matched, tight_seen = [], [rmf, rw, sig(ratio), cut], 0, 0, []
     differs: dict[str, list[str]] = {}       # observed order -> zones that differ from the expected one
     bad_hole: list[str] = []                 # differing zones with bad hole above the policy limit
-    for j, z in enumerate(view.zones):
+    for j, z in enumerate(S.readings(view.zones)):
         s, d = means[i_s, j], means[i_d, j]
         sw = sig(_stat(view.zone_values(z, "SW"), "mean")) if view.available("SW") else float("nan")
         fluid = ("water" if sw >= cut else "hydrocarbon") if np.isfinite(sw) else None
@@ -520,7 +552,7 @@ def _invasion_expectation(view: FormationView, curves: list[str], means: np.ndar
                 bad_hole.append(z.zone_id)
     head = "against the invasion profile expected from Rmf and Rw"
     if judged:
-        verdict = (f"{head}: {shallow} vs {deep} {W.one} means match it in {matched} of {judged} {W.many} with a definite "
+        verdict = (f"{head}: {shallow} vs {deep} {W.one} means match it in {matched} of {judged} {W.read(S.readings(view.zones)).many} with a definite "
                    "expectation" + ("; differ in " + "; ".join(f"{', '.join(ids)} ({say[seen]} observed)"
                                                                 for seen, ids in differs.items()) if differs else "")
                    + (f"; bad hole above {fmt_pct(100 * bh_max)} in {', '.join(bad_hole)} of these" if bad_hole else ""))
@@ -584,11 +616,12 @@ def curve_order(view: FormationView, curves: list[str], relation: str = "decreas
     if n_z == 0:
         raise EvidenceError("WHAT: no sample has all of these curves. FIX: choose curves that overlap.")
     # Zone by zone first: the zone-mean order of each zone and the share of its samples where the asked order holds.
-    means = np.array([[_stat(view.zone_values(z, c), "mean") for z in view.zones] for c in curves],
-                     dtype=float).reshape(len(curves), len(view.zones))
+    read = S.readings(view.zones)                 # an interbedded layer by the means of its lithologies
+    means = np.array([[_stat(view.zone_values(z, c), "mean") for z in read] for c in curves],
+                     dtype=float).reshape(len(curves), len(read))
     rows, zone_values, by_order = [], [], {"decreasing": [], "increasing": [], "mixed": [], "n/a": []}
     within = []                                   # zones whose middle curves lie between the first and the last
-    for j, z in enumerate(view.zones):
+    for j, z in enumerate(read):
         m = list(means[:, j])
         zsel = np.zeros(valid.size, dtype=bool)
         zsel[z.indices] = True
@@ -607,7 +640,7 @@ def curve_order(view: FormationView, curves: list[str], relation: str = "decreas
         zone_values += [sig(v) for v in m if np.isfinite(v)] + ([sig(zp)] if np.isfinite(zp) else [])
     facts = []
     if view.zones:
-        thick = {z.zone_id: z.thickness for z in view.zones}
+        thick = {z.zone_id: z.thickness for z in read}
 
         def share(ids):
             """The zones' share of the zoned thickness (zones of one order may be few but thick, or many but thin)."""
@@ -620,7 +653,7 @@ def curve_order(view: FormationView, curves: list[str], relation: str = "decreas
 
         listed = lambda ids: f" ({', '.join(ids)})" if ids else ""
         group = lambda ids: f"{len(ids)}{listed(ids)}{share(ids)}"
-        line = (f"{W.one} means, {W.one} by {W.one} (of {len(view.zones)} {W.many}): {down} in {group(by_order['decreasing'])}; "
+        line = (f"{W.one} means, {W.one} by {W.one} (of {len(read)} {W.read(read).many}): {down} in {group(by_order['decreasing'])}; "
                 f"{up} in {group(by_order['increasing'])}; mixed in {group(by_order['mixed'])}")
         if len(curves) >= 3:                      # with three curves, "between" is decreasing or increasing
             line += (f"; {between_text} (either way round"
@@ -939,7 +972,8 @@ def zone_classes(view: FormationView, topic, net_rock: bool = True) -> dict:
     cols = [f"{W.one}", "lithology", f"depth ({view.depth_unit})"]
     for sec in raw["classes"]:
         cols += [f"{sec} ({W.one} mean)", f"{sec} (samples)"]
-    rows = [[z.zone_id, z.lithology, f"{fmt_depth(z.top)}–{fmt_depth(z.base)}"] for z in view.zones]
+    read = S.classed(view.zones, {i for labels in raw["classes"].values() for i in labels})      # as the class views
+    rows = [[z.zone_id, z.lithology, f"{fmt_depth(z.top)}–{fmt_depth(z.base)}"] for z in read]
     facts, values = [], []
     pct = lambda p: fmt_pct(p, 1)
     for sec, labels in raw["classes"].items():
@@ -949,9 +983,10 @@ def zone_classes(view: FormationView, topic, net_rock: bool = True) -> dict:
         masks = {n: np.asarray([str(v) == n for v in lab.tolist()], dtype=bool) for n in names}
         cv = S.class_views(view, labels, masks, [b for b in background if b in set(map(str, lab.tolist()))],
                            fmt, pct, view.depth_unit)
-        for row, (z, by_mean, text, nums) in zip(rows, cv.zones):
-            row += [by_mean or "unresolved", text]
-            values += [sig(v) for v in nums]
+        said = {z.zone_id: [by_mean or "unresolved", text] for z, by_mean, text, _ in cv.zones}
+        for row, z in zip(rows, read):                      # a section classed by layer: its layer's
+            row += said.get(z.zone_id) or said[z.layer.zone_id]
+        values += [sig(v) for *_, nums in cv.zones for v in nums]
         facts.append(f"{sec} (the workflow's thresholds: {raw['thresholds'].get(sec, '')[:200]})")
         for text, nums in [v for v in (cv.pooled, cv.whole) if v]:
             facts.append(f"{sec}, {text}")
@@ -960,9 +995,9 @@ def zone_classes(view: FormationView, topic, net_rock: bool = True) -> dict:
     status = _net_rock_status(view) if net_rock and grading and raw["classes"] else {}
     if status:                    # a class grades one property of the zone mean; the cutoffs decide reservoir rock
         cols.append("net rock (cutoffs)")
-        for row, z in zip(rows, view.zones):
+        for row, z in zip(rows, read):
             row.append(status.get(z.zone_id, "no data"))
-        failing = [z.zone_id for z in view.zones if status.get(z.zone_id, "").startswith("fail")]
+        failing = [z.zone_id for z in read if status.get(z.zone_id, "").startswith("fail")]
         vcl_max = (view.policy.get("cutoffs") or {}).get("vcl_max")
         facts.append("classes grade one property; net rock (the workflow's: its NET_ROCK flag, else the policy's VCL "
                      f"cutoff {vcl_max}): " + (f"{', '.join(failing)} fail, so a high class there is not reservoir rock"
@@ -995,7 +1030,7 @@ def formation_summary(view: FormationView, curves: list[str] = None, stats: list
     values += [v for m in by_lith.values() for v in (sig(m), round(100 * m / total), round(100 * m / max(view.gross, 1e-9)))]
     curves, missing = _check_curves(view, curves or ["PHIE"])
     rows = []
-    bases = S.bases(view)
+    bases, read = S.bases(view), S.readings(zones)
     for c in curves:
         x = view.values(c)
         k = S.curve_kind(view, c)
@@ -1008,12 +1043,12 @@ def formation_summary(view: FormationView, curves: list[str] = None, stats: list
         asked = [S.statistic_name(n) for n in stats or []]
         asked = list(dict.fromkeys(n for n in asked if S.known(n) and n != "n"))
         names, log = (["n"] + asked, False) if asked else (S.names(None, x), S.log_shaped(x))
-        got = {b.label or b.zone.zone_id: S.compute(x[b.idx], names, log) for b in bases}
+        got = {b.label or b.zone.zone_id: S.compute(x[b.idx], names, log) for b in S.bases(view, means=True)}
         note = S.shape_note(x) if not stats else ""
         if note:
             facts.append(f"{c}: {note}")
         for n in names:
-            zone_vals = [(z.zone_id, got[z.zone_id][n]) for z in zones if np.isfinite(got[z.zone_id][n])]
+            zone_vals = [(z.zone_id, got[z.zone_id][n]) for z in read if np.isfinite(got[z.zone_id][n])]
             ordered = zone_vals if n == "n" else sorted(zone_vals, key=lambda kv: -kv[1])
             cells = [f"{zid} {fmt(sig(v))}" for zid, v in ordered]
             pooled, whole = got[bases[-2].label][n], got[bases[-1].label][n]
@@ -1086,14 +1121,14 @@ def _against_reference(view: FormationView, ref: str, logs: list, tolerance: flo
             facts.append(f"{lc}: the same values as {ref} (no separate log estimate to compare)")
             continue
         rows = []
-        for b in S.bases(view):
+        for b in S.bases(view, means=True):
             a, c = ld[b.idx], r[b.idx]
             ok = np.isfinite(a) & np.isfinite(c)
             if ok.sum() < 3:
                 continue
             d = a[ok] - c[ok]
             share = 100.0 * float(np.mean(np.abs(d) > tolerance))
-            head = f"{b.zone.zone_id} {b.zone.lithology}" if b.zone is not None else b.label
+            head = (b.zone.zone_id if b.zone.of else f"{b.zone.zone_id} {b.zone.lithology}") if b.zone is not None else b.label
             rows.append(f"{head} n={int(ok.sum())} {fmt(np.mean(c[ok]))} vs {fmt(np.mean(a[ok]))}, "
                         f"difference mean {fmt(np.mean(d))} sd {fmt(np.std(d))}, beyond {fmt(tolerance)} in {fmt_pct(share)}")
             values += [sig(np.mean(c[ok])), sig(np.mean(a[ok])), sig(np.mean(d)), sig(np.std(d)), int(ok.sum())]
@@ -1140,7 +1175,7 @@ def core_vs_log(view: FormationView) -> dict:
         names, log = S.names(None, cd[sel]), S.log_shaped(cd[sel])
         note = S.shape_note(cd[sel])
         facts.append(f"{core}{converted}: core statistics and the logs at the core depths" + (f"; {note}" if note else ""))
-        for b in S.bases(view):
+        for b in S.bases(view, means=True):
             here = sel[b.idx]
             if b.zone is not None and not here.any():
                 continue
@@ -1258,7 +1293,7 @@ def unit_roles(view: FormationView) -> dict:
         return v if np.isfinite(v) else None
 
     info = []
-    for z in view.zones:
+    for z in S.readings(view.zones):
         info.append({"z": z, "k": mean(z, kc), "sw": mean(z, "SW"), "vcl": mean(z, "VCL"), "bh": mean(z, "BAD_HOLE"),
                      "seal": mean(z, "SEALFLAG"), "clip": bool(bound.size) and float(bound[z.indices].mean()) > 0.5})
     roles = flow_roles([i["k"] for i in info], [i["z"].thickness for i in info],              # petrophys
@@ -1292,7 +1327,7 @@ def unit_roles(view: FormationView) -> dict:
                  f"{W.one}, seal fraction {seal_frac:g}); the workflow's ranking, by the {W.one} mean")
     if strongest:
         z = strongest["z"]
-        facts.append(f"the workflow's 'strongest' role: {z.zone_id} {z.lithology} "
+        facts.append(f"the workflow's 'strongest' role: {reading_name(z)} "
                      f"{fmt_depth(z.top)}–{fmt_depth(z.base)} {view.depth_unit}, {kc} {fmt(strongest['k'])} mD"
                      + (f", VCL {fmt(strongest['vcl'])}" if strongest["vcl"] is not None else "")
                      + (f", SW {fmt(strongest['sw'])}" if strongest["sw"] is not None else "")

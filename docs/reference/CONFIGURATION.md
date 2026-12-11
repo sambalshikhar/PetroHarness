@@ -184,7 +184,7 @@ samples; tops file formations_costa.csv, base: stated base)`.
 | `lithology_nomenclature` | path or null | null (the library's table) | A workbook mapping lithology codes to labels; the library's table fills any code it lacks. | `DataPaths.lithology_nomenclature` |
 | `lithology_columns` | mapping | `{code: code, label: lithology}` | The workbook's code column and label column (`LithologyColumns`, also strict). | `config.LithologyColumns` |
 | `zone_layout` | `lithology_runs` or `formation` | `lithology_runs` | Runs of one lithology (thin runs dropped), or the whole interval as one zone labelled by the majority lithology. | `DataPaths.zone_layout`, `well.view` |
-| `zone_min_thickness_m` | number or null | null (the policy's 2.0) | A run no thicker than this (metres) is not a zone. | `DataPaths.zone_min_thickness_m`, `well.formation.segment_zones` |
+| `zone_min_thickness_m` | number or null | null (the policy's 2.0) | A run no thicker than this (metres) is not a layer of its own; on your own well the thinner runs between two layers are one layer. | `DataPaths.zone_min_thickness_m`, `well.formation.segment_zones` |
 | `zone_vcl_bands` | two numbers or null | null (the policy's `[0.3, 0.6]`) | The VCL edges of the clean, shaly and shale-prone bands that zone a well with neither a lithology log nor a solved lithology. | `DataPaths.zone_vcl_bands` |
 | `reach` | `well` or `focus` | `well` | What a question can reach. `well`: any stretch of the well (a unit of the tops file, the user's zones, a depth range) through a tool's zones, a verb's run under `where`, and the question's scope; intervals listed uncut by zones. `focus`: the interval only, as a benchmark frames its answers (every welllogbench config sets it). | `DataPaths.reach`, `agent.selection` |
 | `units` | list | `[]`; a question sets it | The tops file's units over the whole well (name, top, base), selectable by name under `reach: well`. Set by `interval.prepare` from the tops file. | `DataPaths.units`, `interval._units` |
@@ -265,7 +265,7 @@ it from the data.
 
 | Setting | Kind | Default | Meaning | Group |
 |---|---|---|---|---|
-| `zone_min_thickness_m` | number, m | `2.0` (policy) | A run of one lithology (or one shale-volume band) no thicker than this is not a zone; its samples stay in the whole-interval statistics as samples outside the zones. | Zones |
+| `zone_min_thickness_m` | number, m | `2.0` (policy) | A run of one lithology (or one shale-volume band) no thicker than this is not a layer of its own. On your own well the thinner runs between two layers are taken together as one layer, with the share of each lithology; in a benchmark question they stay in the whole-interval statistics only. | Zones |
 | `zone_vcl_bands` | bands, v/v | `[0.3, 0.6]` (policy) | For a well with neither a lithology log nor a solved lithology: the VCL edges of the clean, shaly and shale-prone bands that zone it. | Zones |
 | `zone_layout` | `lithology_runs`, `formation` | `lithology_runs` | Split the interval into runs of one lithology, or keep it as one zone. | Zones |
 | `gr_method` | `linear`, `larionov_tertiary`, `larionov_older`, `steiber`, `clavier` | `linear` | Transform: "linear", "larionov_tertiary", "larionov_older", "stieber" (stored as "steiber") or "clavier". | Clay volume |
@@ -521,7 +521,7 @@ These are every environment variable read in `src/petroharness`.
 | the card's `api_key_env` (for example `OPENAI_API_KEY`) | text | not set | The API key for that card. | `config.HarnessConfig.api_key` |
 | `PETROHARNESS_SKILLS` | folder or `none` | not set | The skill library, when `--skills` is not given. The web UI shows it in `/api/config` (`skills_env`). | `config.skills_setting`, `ui.server.App.config` |
 | `PETROHARNESS_COMPONENTS` | folder | not set (`src/petroharness/agent/components`) | Another copy of the component texts, read at import, to compare two versions. | `agent.components.HERE` |
-| `PETROHARNESS_SET` | `name=value,...` | not set | Switches under test (`tight_numbers`, `cell_thickness`: [EXTENDING.md](EXTENDING.md#12-make-a-behaviour-change-a-switch)); another name raises `ValueError`. | `options.get` |
+| `PETROHARNESS_SET` | `name=value,...` | not set | Switches under test (`tight_numbers`, `cell_thickness`, `every_sample`, `interbedded`: [EXTENDING.md](EXTENDING.md#12-make-a-behaviour-change-a-switch)); another name raises `ValueError`. | `options.get` |
 | `LANGSMITH_TRACING`, `LANGSMITH_TRACING_V2`, `LANGCHAIN_TRACING`, `LANGCHAIN_TRACING_V2` | `true`/`1` or other | not set | When any is `true` or `1` (any case), the harness refuses to run: hosted tracing would send every prompt, with the well data, to its service. | `agent.graph.no_hosted_tracing` |
 
 Notes:
@@ -664,7 +664,7 @@ Notes:
 | Two lithology logs and none named | `ValueError` naming both | `well.formation.find_lithology_curve` |
 | A bad skill library | `LibraryError` with each problem | `agent.direction.load` |
 | A field notes file with an unknown key, bad settings or too many or too long notes | `ValueError` per entry, with the fix | `well.notes.load` |
-| `PETROHARNESS_SET` naming no switch | `ValueError: PETROHARNESS_SET: no option '<name>'; options: cell_thickness, every_sample, tight_numbers` | `options.parse` |
+| `PETROHARNESS_SET` naming no switch | `ValueError: PETROHARNESS_SET: no option '<name>'; options: cell_thickness, every_sample, interbedded, tight_numbers` | `options.parse` |
 | Hosted tracing switched on | `RuntimeError` at import; the process stops | `agent.graph.no_hosted_tracing` |
 | No endpoint for a question | `ValueError: WHAT: no model endpoint. ...` | `ask._model_key` |
 

@@ -409,14 +409,14 @@ def _pooled(f: Formation) -> np.ndarray:
 
 
 def _effect(out: Out, f: Formation, c: str, a: np.ndarray, b: Optional[np.ndarray], basis: str = "baseline") -> None:
-    """One curve: baseline -> changed, zones pooled and each zone (mean; a flag's share set). basis names what the
-    change is set against: the baseline run, or the record's own curve."""
+    """One curve: baseline -> changed, zones pooled and each zone (mean, an interbedded layer's by lithology; a flag's
+    share set). basis names what the change is set against: the baseline run, or the record's own curve."""
     flag = _flag(a)
     what = "share set (%)" if flag else "mean"
     idx = _pooled(f)
     row = out.child()
     if b is None:
-        out.add(f"  {c}: {what}: {E.over_bases(f, a, row, lambda x: _stat(x, flag))} (nothing to set it against: "
+        out.add(f"  {c}: {what}: {E.over_bases(f, a, row, lambda x: _stat(x, flag), means=not flag)} (nothing to set it against: "
                 f"neither a baseline nor a record curve)", row)
         return
     b0, a0 = _stat(b[idx], flag), _stat(a[idx], flag)
@@ -429,7 +429,7 @@ def _effect(out: Out, f: Formation, c: str, a: np.ndarray, b: Optional[np.ndarra
             f"{row.v(b0)} -> {row.v(a0)} ({_signed(row, a0 - b0)}) {S.pooled_word(f.view)} pooled; "
             f"{row.i(changed)} of {row.i(len(a))} samples changed", row)
     parts, rows, z_out = [], [], out.child()
-    for z in f.view.zones:
+    for z in _each(f, flag):
         zi = np.asarray(z.indices)
         bz, az = _stat(b[zi], flag), _stat(a[zi], flag)
         if np.isfinite(bz) and np.isfinite(az):
@@ -444,6 +444,12 @@ def _effect(out: Out, f: Formation, c: str, a: np.ndarray, b: Optional[np.ndarra
             lo, hi = min(rows, key=lambda r: r[k]), max(rows, key=lambda r: r[k])
             return f"{r_out.v(lo[k])} ({lo[0]}) to {r_out.v(hi[k])} ({hi[0]})"
         out.add(f"    the {words_of(f.view).many}' range ({what}): {basis} {span(1)}; changed {span(2)}; change {span(3)}", r_out)
+
+
+def _each(f: Formation, flag: bool) -> list:
+    """What a result gives one value for: each zone for a flag's share, each reading for a mean (an interbedded layer
+    by its lithologies)."""
+    return list(f.view.zones) if flag else S.readings(f.view.zones)
 
 
 def _signed(out: Out, x: float) -> str:

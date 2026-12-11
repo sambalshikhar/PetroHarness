@@ -45,6 +45,7 @@ from petroharness.agent.engine.curves import (  # noqa: F401
     near,
     not_computed,
     provenance,
+    rock_names,
     same_as,
     same_scale,
     status,

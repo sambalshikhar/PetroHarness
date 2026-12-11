@@ -76,18 +76,18 @@ porosity and water saturation of the Brent Group, and is any of it hydrocarbon-b
 | Nodes | What happened |
 |---|---|
 | `build → read → first_look` | The READ call chose four topics and an investigation; the first look opened E1 |
-| `ask → plan → decide → act` | Step 1: three claims, all hypotheses; the points asked for in one more call (`step_1_points`); two guides read and a section asked for: E2–E8 opened |
-| `ask → decide → act` | Step 2: the three claims revised on the results, each now moderate; three sections and a `runs` asked for: E9–E12 opened |
-| `ask → decide → act` | Step 3: only `get` calls, nothing new opened; it went on because it showed results held back from step 2 |
-| `ask → decide → act → close` | Step 4: the second step in a row that started settled, changed no claim and opened nothing new: converged |
+| `ask → plan → decide → act` | Step 1: the first claims; the points asked for in one more call (`step_1_points`); two guides read, five sections and three `stats` asked for: E2–E9 opened |
+| `ask → decide → act` | Step 2: the intervals of net pay and of net reservoir, and the reservoir-quality section: E10–E12 opened |
+| `ask → decide → act` | Step 3: a third guide read and three more sections: E13–E15 opened |
+| `ask → decide → act`, twice | Step 4 opened nothing new and went on because it showed results held back from earlier steps; step 5 opened the pay summary, E16 |
+| `ask → decide → act`, twice | Step 6 said done with eight results still held back, so the done waited; step 7 asked for five of them again |
+| `ask → decide` | Step 8, the last a question may take, said done |
 | `settle → write → verify` | The checker found nothing to correct in the draft |
 | `verify → finalize` | Status `ok` |
 
-Eight model calls in the graph: READ, four steps, the points request, settle and the writer. In the same recording the
-second question took the repair loop: its step 7 opened nothing new, with no result held back from step 6, and ended
-the investigation; the checker then found one unsupported number in the draft. The first round's patch was placed but
-the number stood, so the round asked for the whole answer (`repair_1_whole`); the second round's patch (`repair_2`)
-left nothing to correct.
+Twelve model calls in the graph: READ, eight steps, the points request, settle and the writer. In the same recording the
+second question took eight steps too, with one more call (`step_3_fix`) for a step's reply that was not readable JSON.
+Neither draft needed the repair loop.
 
 ### Why a graph
 

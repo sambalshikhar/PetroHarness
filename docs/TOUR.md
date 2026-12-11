@@ -104,10 +104,10 @@ opens to its numbers, to what could change it and to the values of the zones it 
 
 ![What it found](images/ui-30_6-5-brent-findings.png "What it found, for question 1, with finding 3 opened. 1: its number in the list. 2: the model's confidence. 3: its detail: the numbers behind it, what could change it, and the id the steps know it by (C4). 4: the values of the two lithology zones it names, a bar per zone, with the net-pay step's cutoffs. 5: Show on the logs, and the result it rests on.")
 
-*Show on the logs* opens the well's logs beside the findings, with that finding's zones marked. The page stays where
-you are reading; *Close* puts the logs back in the well's card.
+*Show on the logs* opens the well's logs beside the findings, with that finding's layers zoomed, and so does a click on a
+layer anywhere in the text. The page stays where you are reading; *Close* puts the logs back in the well's card.
 
-![The logs beside the findings](images/ui-30_6-5-brent-panel.png "The logs beside the findings, after Show on the logs on finding 1. 1: the finding says its zones are on the logs now. 2: what is marked (lithology zones Z2, Z3, Z5, Z7, Z17 and Z19), and Clear. 3: the marked zones on the plot. 4: Close puts the plot back in the well's card.")
+![The logs beside the answer](images/ui-30_6-5-brent-panel.png "The logs beside the answer, after a click on L3 in it (GeoLink 30/6-5, Brent Group). L3 fills the panel between its two orange limits: an interbedded layer of coal 34%, silt 31%, crossbedded sand 22% and sand 12%, each bed in the lithology column, with the bad-hole stretches shaded. On top, the list of every layer, and the legend of the lithologies and flags. Data: GeoLink, NLOD 2.0.")
 
 Then come the answer's figures, drawn by Petrophys, and how each number was computed. **How it got here** (the
 steps, each a card to open) stays above the answer.
@@ -130,10 +130,11 @@ each one click from its full text.
 
 ![The Evidence tab](images/ui-30_6-5-brent-evidence.png "The Evidence tab of question 1, under the run's header. By question point: part 1 with its claim C1, of moderate confidence, what it means, what weakens it, what the code's checks say and the result it rests on, a click from its full text. All results lists the 8 results the investigation opened.")
 
-**The logs.** The Well logs tab shows every curve, marked measured (LAS) or computed by Petrophys. *Expand* opens the
-log viewer: zoom to any depth, add any curve of the well as a track, read every curve at a depth.
+**The logs.** The Well logs tab shows every curve, marked measured (LAS) or computed by Petrophys. It is the log
+viewer: pick a lithology layer from the list on top to see it alone, or several to compare them; zoom to any depth, add
+any curve of the well as a track, read every curve at a depth.
 
-![The log viewer](images/ui-30_6-5-brent-viewer.png "The log viewer, zoomed to 9 m of the Brent Group (2871–2880 m), every sample drawn. The strip on the left is the whole interval with the part on screen marked. The bar under the title reads every curve at the depth under the pointer, with its lithology zone. Each curve is tagged LAS (measured) or PP (computed by Petrophys). The panel on the right lists the tracks with their scales, and every curve of the well to add.")
+![The log viewer](images/ui-30_6-5-brent-viewer.png "The log viewer, full screen, comparing two layers: L9, crossbedded sand, above L11, sand, each zoomed to its own depths. The strip on the left is the whole interval with both marked. The track heads read every curve at the depth under the pointer, and the bar below its layer, lithology and flags. Data: GeoLink, NLOD 2.0.")
 
 On the command line: `petroharness audit SESSION` prints each answer of a conversation with every number's path
 back to the LAS file ([Audit an answer](EVIDENCE.md)).

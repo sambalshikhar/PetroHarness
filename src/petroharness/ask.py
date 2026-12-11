@@ -141,11 +141,11 @@ def ask(las, question: str, *, formation: str | None = None, tops=None, top: flo
 
 def ask_record(p: Prepared, question: str, sent: str, trace: dict) -> dict:
     """The trace's `ask` block: the inputs of one question and what was asked about."""
+    from petroharness.well.formation import zone_row
     from petroharness.well.prepare import library_identity
     return {"las": str(p.las), "question": question, "question_sent": sent if sent != question else None,
             "interval": p.used, "lithology": p.litho,
-            "zones": [{"zone": z.zone_id, "lithology": z.lithology, "top": z.top, "base": z.base}
-                      for z in p.view.zones],
+            "zones": [zone_row(z) for z in p.view.zones],
             "model": _model_label(p.key), "settings": p.source, "skills": trace.get("skills"),
             "skills_given": p.skills_given,
             "interpret": p.data.get("interpret"), "interpreter": p.data.get("interpreter"),

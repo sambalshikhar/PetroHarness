@@ -731,6 +731,36 @@ Every answer reports zone by zone. With a lithology log the zones are its runs; 
 Petrophys's mineral solver wrote; with neither, runs of one shale-volume band (VCL below 0.3, 0.3 to 0.6, above 0.6).
 In each case a run must be thicker than 2.0 m to be a zone (`formation.segment_zones`, policy `zones`).
 
+On the user's own well (the page, `petroharness ask`) the thinner runs are not left out: those between two zones are
+taken together as one layer in the same numbering (the `interbedded` switch), so every sample lies in a layer and is
+analyzed there. A layer that holds more than one lithology is `INTERBEDDED` and keeps its beds (`Zone.beds`) and the
+share of each lithology (`Zone.shares`); one that holds a single thin bed keeps that lithology. The Brent Group below
+then has 32 layers: the 20 runs thicker than 2 m and 12 layers of thinner beds.
+
+A value averaged over two rocks describes neither, so an average is never read over an interbedded layer whole.
+`formation.readings(zones)` gives what it is read over: each zone, and of an interbedded layer each lithology that
+makes up 10% of its samples or more (`ROCK_SHARE`; at least the largest), as a zone of its own under the layer's id
+and the rock (`Zone.rock_types`). The lookups, the record's tables, the answer's table, the histogram and the page all
+average over the readings. The interbedded layer L3 of the Brent Group (`stats` on PHIE; real output, abridged):
+
+```text
+L3 INTERBEDDED_GROUP_1 2845.8962-2855.9546 m (10.0584 m): 9 beds: COAL 34%, SILT 31%, CROSSBEDDED SAND 22%, SAND 12%; ...
+  L3 COAL, PHIE (uncalibrated): n 23 of 23, mean 0.1584, ...
+  L3 SILT, PHIE (uncalibrated): n 21 of 21, mean 0.1235, ...
+  L3 CROSSBEDDED SAND, PHIE (uncalibrated): n 15 of 15, mean 0.1311, ...
+  L3 SAND, PHIE (uncalibrated): n 8 of 8, mean 0.1323, ...
+```
+
+The layer as a whole keeps what adds up over its samples or depends on its place in depth:
+
+| Read over | What |
+|---|---|
+| each lithology of the layer | means, percentiles and the other statistics of a curve; rankings and orders with depth; crossplots and comparisons; the class of the mean values; flow roles |
+| the layer | thicknesses and sample counts; net pay, bad hole and every other flag; class codes and the share of samples in each class; runs of a condition; a step of the vertical sequence; the classes that compare a zone with the ones above and below it (`topics.yaml` `along_depth`: `contact`, `trend`) |
+
+The rest of this section shows the layers of a benchmark question, which leave the thinner runs out and so have no
+interbedded layer.
+
 ![Zones from a lithology log](../images/zones-lithology-log.png "With a lithology log: GeoLink 30/6-5, Brent Group, zoned by the runs of LITHOLOGY_GEOLINK. The white gaps are runs no thicker than 2 m, left outside any zone. Data: GeoLink, NLOD 2.0.") ![Zones from a solved lithology](../images/zones-solved-lithology.png "Without one: Taranaki tuhua-7, McKee Formation. The zones are runs of the lithology Petrophys's mineral solver gives, here shale and sandstone. Data: Taranaki Basin Curated Well Logs Dataset (New Zealand Petroleum & Minerals), CDLA-Sharing-1.0.")
 
 The Brent Group's lithology log reads 51 runs; 20 are thicker than 2 m and become zones, which hold 567 of the 768
@@ -864,8 +894,10 @@ Defined in `formation.segment_zones` unless noted.
 | `stated` |  | the operator's lithology kept on the one zone where the log reads another (`formation.formation_zone`) |
 
 `Zone` fields (`formation.Zone`): `zone_id`, `name`, `lithology`, `top` and `base` (first and last sample depth,
-rounded to 4 decimals), `n_samples`, `indices` (interval sample indices), `stated`, and the property `thickness`
-(`base - top`).
+rounded to 4 decimals), `n_samples`, `indices` (interval sample indices), `stated`, `beds` (an interbedded layer's, each a `Bed` with its
+lithology, top, base and samples), `of` (the interbedded layer a zone is one lithology of, else none), and the
+properties `thickness` (`base - top`; for one lithology of a layer its share of the layer's), `shares`, `rock_types`
+and `layer` (the zone itself, or `of`).
 
 - A run of `NO_LITHOLOGY_DATA` thicker than the minimum is a zone too: L1 of tuhua-7's Mount Messenger Formation
   (590.55-604.4184 m, 92 samples), where the solved lithology has no label and VCL no value.
@@ -983,6 +1015,7 @@ How the analyzers' results become sections and curves (`record.sections.analyzer
 | derived curves |  | a curve the analyzer derived that the well lacks becomes `view.analyzer_curves`; one the workflow left empty in a zone becomes `view.analyzer_fills` | `well.derived.DerivedCurves` |
 | `PHI_NORM` |  | added when neither the workflow nor the analyzers made it: `calculate_phi_z` on PHIE_CC, PHIE, PHIT depth-wise | `store.phi_norm` |
 | background classes |  | `topics.yaml` `background_classes`, listed after the others | `store.build` |
+| classes along the depth |  | `topics.yaml` `along_depth` (`contact`, `trend`): topics whose classes compare a zone with its neighbours, classed layer by layer | `analyzers.zone_classes_raw` |
 | `store_curves` |  | curves with data in the interval, depth and the lithology log left out | `sections.store_curves` |
 | `OBS_CHARS` | `14000` | above this, a section lists fewer runs per zone | `sections.OBS_CHARS` |
 | `_KEEP` | `(None, None), (None, 4), (None, 0), (8, 0), (4, 0), (2, 0), (1, 0), (0, 0)` | runs per zone for indicator and background classes, tried in order until the section fits | `sections._KEEP` |
@@ -1019,7 +1052,7 @@ Defined in `well/summary.py` (`summary.<NAME>`; the bases in `summary.bases`) un
 | `STATISTICS` | `n, mean, median, geo_mean, harmonic_mean, mode, min, max, range, std, variance, cv, iqr` | plus any percentile `p1` to `p99` |
 | `CLASS_MAX`, `CLASS_SHARE` | `30`, `0.05` | whole-number values with 2 to 30 distinct values, fewer than 5% of the samples, are class codes (`summary.kind_of`) |
 | kinds |  | `values`, `flag` (only 0 and 1), `classes`, `one value`; read on the whole well's values (`summary.curve_kind`) |
-| bases |  | each zone, the zones pooled, the whole interval (with the count of samples outside any zone) |
+| bases |  | each zone (for an average each reading: an interbedded layer by its lithologies, [section 11](#11-zones)), the zones pooled, the whole interval (with the count of samples outside any zone) |
 | `OUTSIDE_STATISTICS` | `n, mean, min, max` | what a value line shows of the samples outside the zones |
 | `ORDER_MIN_ZONES` | `5` | fewer zones cannot show an order with depth |
 | `LIBRARY_NAMES`, `PERCENTILES` | `p10, p25, p75, p90` | harness name -> Petrophys name (`stats.LIBRARY_NAMES`, `stats.PERCENTILES`) |

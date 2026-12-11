@@ -498,15 +498,17 @@ A direct question's step: one call that states the results are open, or names at
 
 A recorded look step: the public mini set's third question, "What water resistivity did the saturation use?", read
 as direct (`tests/gate/mini/brent/turns/03.tape.jsonl.gz`, line `n` 1, the first look step). After the head
-(`QUESTION:`, `EARLIER IN THIS SESSION (`, `THE MAP`, `DIRECTION`; 35,251 of its 43,403 characters). The well is the user's
+(`QUESTION:`, `EARLIER IN THIS SESSION (`, `THE MAP`, `DIRECTION`; 37,435 of its 47,489 characters). The well is the user's
 own, with no zones file, so the units are lithology layers:
 
 ```text
-YOUR TOPICS: water_saturation, statistics_data_analysis
+YOUR TOPICS: water_saturation
 
-FIRST LOOK (each layer's key curves for the topics you chose: water_saturation, statistics_data_analysis; opened for you):
-[E23] Each layer, every curve (its mean; a flag: the share set; class codes: each class's share):
-  L1: SW mean 0.7787; RDEP mean 5.2172; RW mean 0.0729; ...
+FIRST LOOK (each layer's key curves for the topics you chose: water_saturation; opened for you):
+[E30] Each layer, every curve (its mean; a flag: the share set; class codes: each class's share):
+  L1: SW mean 1; RDEP mean 5.1585; RW mean 0.07295; ...
+  L2: SW mean 0.7787; RDEP mean 5.2172; RW mean 0.0729; ...
+  L3: SW mean COAL 0.7323, SILT 0.8275, CROSSBEDDED SAND 0.6666, SAND 0.9052; ...
 
 You read this question as direct: it asks for something one or two results state as they are. ...
 - If the results opened above already state what is asked, reply {"done": true}.
@@ -696,8 +698,8 @@ A version changes when the component's texts or framing code change. The ten ver
 record (`tests/gate/mini/brent/set.json`, `setup.components`; a trace records the same in `trace["components"]`):
 
 ```json
-{"C1": "07d1417c992e", "C2": "bb1ca8bc0801", "C3": "fedc051f2687", "C4": "cfd532190f93", "C5": "bea7a1588e9c",
- "C6": "677b211bf74b", "C7": "2c4814e4a242", "C8": "bf8a0b883bc2", "C9": "359431d4955f", "C10": "933d94291935"}
+{"C1": "07d1417c992e", "C2": "bb1ca8bc0801", "C3": "92b6374c6803", "C4": "e0005bcd56a9", "C5": "bea7a1588e9c",
+ "C6": "677b211bf74b", "C7": "f2d6271f6a3a", "C8": "bf8a0b883bc2", "C9": "ff6c25fdc54f", "C10": "933d94291935"}
 ```
 
 To try other texts, copy the folder and point `PETROHARNESS_COMPONENTS` at the copy before the process starts:

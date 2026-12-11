@@ -270,6 +270,12 @@ def _named(f: Formation, term: str) -> Selection:
     held = re.fullmatch(r"(.+?)\s*\(\s*([A-Za-z_][\w.]*)\s*\)", t)       # a class as results write it: CLASS (section)
     if held and f.store is not None and any(held.group(2) in (k, k.split(".", 1)[-1]) for k in f.store.sections):
         t = f"{held.group(2)}:{held.group(1)}"
+    part = re.sub(r"^in\s+", "", t, flags=re.I).upper()
+    rock = next((r for z in f.view.zones for r in z.rock_types if r.zone_id.upper() == part), None)
+    if rock is not None:                                 # one lithology of an interbedded layer ("L3 SILT")
+        m = np.zeros(f.depth.size, dtype=bool)
+        m[rock.indices] = True
+        return Selection(m, f"in {rock.zone_id}")
     t = _unit_written(f, t) or t                         # a zone with its own name or depths: the zone
     name = t.upper()
     w = _WINDOW.match(t)

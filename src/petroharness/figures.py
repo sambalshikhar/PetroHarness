@@ -34,6 +34,7 @@ from pathlib import Path
 import numpy as np
 
 from petroharness.agent import components as C
+from petroharness.well.formation import readings
 from petroharness.well.words import of as words_of
 from petroharness.agent import engine as E
 
@@ -117,7 +118,7 @@ def summary(function: str) -> str:
 def _zone_words(f, zones) -> str:
     zs = E.zones(f, zones)
     W = words_of(f.view)
-    return f"all {W.many}" if len(zs) == len(f.view.zones) else f"{W.many} " + ", ".join(z.zone_id for z in zs)
+    return f"all {W.many}" if {z.zone_id for z in zs} == {z.zone_id for z in f.view.zones} else f"{W.many} " + ", ".join(z.zone_id for z in zs)
 
 
 def _name(f, c: str) -> str:
@@ -138,7 +139,7 @@ def forms(f, item) -> list:
                         f"({_zone_words(f, a.get('zones'))}{cond})", {"curves": cs, **sel})
     try:
         zs = E.zones(f, a.get("zones"))                 # the same zones said two ways are one selection
-        sel["zones"] = None if len(zs) == len(f.view.zones) else [z.zone_id for z in zs]
+        sel["zones"] = None if {z.zone_id for z in zs} == {z.zone_id for z in f.view.zones} else [z.zone_id for z in zs]
         if item.tool == "stats":
             cs = [c for c in E.curves(f, a.get("curves")) if c in f.inv.curves]
             zw = _zone_words(f, a.get("zones"))
@@ -391,8 +392,14 @@ def plot_well(f, curves: list, zones=None, where=None, inside: bool = False):
 
 
 def _zone_rows(zs):
+    """The zones as Petrophys draws a lithology column: one interval each, an interbedded layer its beds (each half a
+    sample step past its first and last sample: a bed of one sample has no thickness else)."""
     import pandas as pd
-    return pd.DataFrame([{"top": float(z.top), "bottom": float(z.base), "lithology": str(z.lithology)} for z in zs])
+    rows = []
+    for z in zs:
+        half = z.step / 2
+        rows += ([(b.top - half, b.base + half, b.lithology) for b in z.beds] or [(z.top, z.base, z.lithology)])
+    return pd.DataFrame([{"top": float(t), "bottom": float(b), "lithology": str(lith)} for t, b, lith in rows])
 
 
 def zone_table(f, zones=None):
@@ -433,7 +440,7 @@ def _viewer(f, spec: dict) -> tuple:
 def _histogram(f, spec: dict) -> tuple:
     c, zs = spec["curve"], E.zones(f, spec.get("zones"))
     x = E.restricted(f, c, E.where(f, spec.get("where")))
-    groups = {f"{z.zone_id} {z.lithology}".strip(): x[np.asarray(z.indices)] for z in zs}
+    groups = {(z.zone_id if z.of else f"{z.zone_id} {z.lithology}").strip(): x[np.asarray(z.indices)] for z in readings(zs)}
     groups = {k: v[np.isfinite(v)] for k, v in groups.items()}
     groups = {f"{k} (n={v.size})": v for k, v in groups.items() if v.size}
     n = int(sum(v.size for v in groups.values()))

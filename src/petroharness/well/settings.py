@@ -84,10 +84,11 @@ UNITS = (("degF/100ft", "°F/100 ft"), ("degF", "°F"), ("ohm.m", "ohm.m"), ("g/
 # the harness's own: the zone rule (policy zones), set per run through the data settings
 ZONE_FIELDS = [
     {"key": "zone_min_thickness_m", "label": "Minimum zone thickness", "kind": "number", "unit": "m", "length": True,
-     "help": "A run of one lithology (or one shale-volume band) no thicker than this is not a zone; its samples stay "
-             "in the whole-interval statistics as samples outside the zones.",
-     "more": "Thin-bedded intervals (a few feet per bed) keep few zones at the default; a smaller value keeps more, and "
-             "each zone then rests on fewer samples."},
+     "help": "A run of one lithology (or one shale-volume band) no thicker than this is not a layer of its own. On your "
+             "own well the thinner runs between two layers are taken together as one layer, with the share of each "
+             "lithology; in a benchmark question they stay in the whole-interval statistics only.",
+     "more": "Thin-bedded intervals (a few feet per bed) keep few single-lithology layers at the default; a smaller "
+             "value keeps more, and each layer then rests on fewer samples."},
     {"key": "zone_vcl_bands", "label": "Shale-volume bands", "kind": "bands", "unit": "v/v",
      "help": "For a well with neither a lithology log nor a solved lithology: the VCL edges of the clean, shaly and "
              "shale-prone bands that zone it.",

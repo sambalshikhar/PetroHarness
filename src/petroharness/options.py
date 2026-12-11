@@ -7,11 +7,14 @@ from the depths written beside it. A run that wants the full investigation for e
 (`--investigate`, `direct=False`): that is a setting of the run, not a switch.
 
 A switch can be on for a question on the user's own well (a LAS file and a question: the page, `petroharness ask`) while
-benchmark questions keep it off until it is measured: its `own_well` setting, in force inside `options.own_well()`.
+benchmark questions keep it off until it is measured: its `own_well` setting, in force inside `options.own_well()`. A run
+or a conversation read again later keeps the switches it was answered under (its record's `options`), a switch that did
+not exist then off: `options.own_well(record)`.
 
     PETROHARNESS_SET="name=true,other=a+b"     overrides the defaults for one run (either mode)
     options.get()                              the options in force
     with options.own_well(): ...               a question on the user's own well (interval.check, ask, a conversation)
+    with options.own_well(recorded): ...       a saved run's: the switches its trace records
     with options.use(name=True): ...           tests
 """
 from __future__ import annotations
@@ -47,6 +50,11 @@ class Options:
         "of each analyzer, over the whole interval, and the sections and class views give them as class shares and "
         "depth runs 'between zones'",
         "the analyzers classify the zones' samples only: a sample outside every zone has no class", own_well=True)
+    interbedded: bool = _switch(
+        "the thin beds between two lithology layers (runs no thicker than the minimum) are a layer of their own, an "
+        "interbedded layer with the share of each lithology, so every sample lies in a layer and is analyzed there, "
+        "an average rock by rock",
+        "runs no thicker than the minimum lie between layers, in none", own_well=True)
 
 
 def parse(text: str, base: "Options | None" = None) -> Options:
@@ -71,7 +79,7 @@ def parse(text: str, base: "Options | None" = None) -> Options:
 
 
 _override = None
-_OWN_WELL: ContextVar[bool] = ContextVar("petroharness_own_well", default=False)
+_BASE: ContextVar["Options | None"] = ContextVar("petroharness_own_well", default=None)     # own_well's; None: benchmark
 
 
 def defaults(own: bool) -> Options:
@@ -79,19 +87,25 @@ def defaults(own: bool) -> Options:
     return Options(**{f.name: f.metadata.get("own_well", False) for f in fields(Options)}) if own else Options()
 
 
+def recorded(record: dict) -> Options:
+    """The switches a trace or a conversation's log recorded (as_dict); one it does not name did not exist then: off."""
+    return Options(**{f.name: record[f.name] for f in fields(Options) if f.name in record})
+
+
 def get() -> Options:
-    return _override if _override is not None else parse(os.environ.get(ENV, ""), defaults(_OWN_WELL.get()))
+    return _override if _override is not None else parse(os.environ.get(ENV, ""), _BASE.get() or defaults(False))
 
 
 @contextmanager
-def own_well():
-    """Inside: a question on the user's own well, each switch at its own_well setting (PETROHARNESS_SET still
-    overrides). Benchmark questions run outside it."""
-    token = _OWN_WELL.set(True)
+def own_well(record: "dict | None" = None):
+    """Inside: a question on the user's own well, each switch at its own_well setting, or (record: the `options` of a
+    saved run or conversation) as it was answered; PETROHARNESS_SET still overrides. Benchmark questions run outside
+    it."""
+    token = _BASE.set(defaults(True) if record is None else recorded(record))
     try:
         yield
     finally:
-        _OWN_WELL.reset(token)
+        _BASE.reset(token)
 
 
 def as_dict() -> dict:

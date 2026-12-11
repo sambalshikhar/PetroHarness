@@ -234,17 +234,27 @@ TABLE_RULE = C.text("C9", "table_rule")
 TABLE_ROWS = 60
 
 
+def _lithology(z) -> str:
+    """The lithology of a table's row (formation.readings): "Sand"; one lithology of an interbedded layer with its share
+    of the layer's samples, "Interbedded: Silt (65%)"."""
+    from petroharness.well.formation import MISSING_LITHOLOGY, lithology_name, percent
+    name = lithology_name(z) if z.lithology.upper() == MISSING_LITHOLOGY else lithology_name(z).title()
+    return name if z.of is None else f"{z.of.lithology.title()}: {name} ({percent(z.n_samples / z.of.n_samples)})"
+
+
 def zone_table(s, claims: Claims, wide: bool = False, style: str = "by_curve") -> str:
     """The report's zone table (the report style's by-interval table: each zone's mean, and the geometric mean of a
     log-shaped curve), or by curve each zone's n, min, median, mean and max of the curves the settled claims name (and
-    the question names), in the order they are first named, at most 5 curves and TABLE_ROWS rows."""
+    the question names), in the order they are first named, at most 5 curves and TABLE_ROWS rows. An interbedded layer
+    has a row for each of its lithologies, each over its own samples (formation.readings)."""
     from petroharness.agent.engine import restricted, statistic
     f = s.f
     values = lambda z, c: restricted(f, c, None)[np.asarray(z.indices)]    # a flag not computed somewhere: no value there
     named = []
     text = " ".join([s.task.question] + [f"{c.text} {c.means}" for c in claims.claims.values() if c.grade != "hypothesis"])
     from petroharness.agent.engine import same_as
-    if len(f.view.zones) == 1 and style == "by_interval":           # one zone: a row per curve with its spread,
+    from petroharness.well import summary as S
+    if len(S.readings(f.view.zones)) == 1 and style == "by_interval":  # one zone: a row per curve with its spread,
         style = "by_curve"                                          #   not one row of means
     flags_too = style == "by_interval"                              # a flag's interval mean is the share it covers
     from petroharness.well.summary import curve_kind
@@ -253,7 +263,7 @@ def zone_table(s, claims: Claims, wide: bool = False, style: str = "by_curve") -
         if tok in f.inv.curves and kind(tok) != "classes" and (flags_too or kind(tok) != "flag") and tok not in named \
                 and not set(same_as(f, tok)) & set(named):          # one row for curves with the same values
             named.append(tok)
-    zs = list(f.view.zones)
+    zs = S.readings(f.view.zones)
     most = 8 if wide else 5
     keep = named[:max(1, min(most, (TABLE_ROWS + (20 if wide else 0)) // max(len(zs), 1)))] if named else []
     if not keep or not zs:
@@ -284,7 +294,7 @@ def zone_table(s, claims: Claims, wide: bool = False, style: str = "by_curve") -
             (f" ({f.inv.curves[c].unit})" if f.inv.curves[c].unit and kind(c) != "flag" else "") for c, k in spec]
         out = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
         for z in zs:
-            lith = "no lithology data" if z.lithology.upper() == "NO_LITHOLOGY_DATA" else z.lithology.title()
+            lith = _lithology(z)
             cells = []
             for c, k in spec:
                 x = values(z, c)
@@ -302,7 +312,7 @@ def zone_table(s, claims: Claims, wide: bool = False, style: str = "by_curve") -
         keep = list(dict.fromkeys(core[:6] + [c for c in named if not set(same_as(f, c)) & set(core[:6])]))[:most]
     out = [f"| {_words(s).One} | Lithology | Depth ({u}) | Curve | n | Min | Median | Mean | Max |", "|---|---|---|---|---|---|---|---|---|"]
     for z in zs:
-        lith = "no lithology data" if z.lithology.upper() == "NO_LITHOLOGY_DATA" else z.lithology.title()
+        lith = _lithology(z)
         for c in keep:
             x = values(z, c)
             vals = [statistic(x, k) for k in ("n", "min", "median", "mean", "max")]

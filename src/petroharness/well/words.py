@@ -12,7 +12,7 @@ formation's one zone are zones (Z1, Z2, ...).
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 
 
@@ -56,6 +56,13 @@ class Words:
     def number(self, uid: str) -> int:
         """The number of a unit id ("L3" -> 3); -1 for anything else."""
         return int(uid[1:]) if is_id(uid, self.prefix) else -1
+
+    def read(self, readings) -> "Words":
+        """The words for a count or a list of readings (formation.readings): "3 of 12 layers", and with one lithology
+        of an interbedded layer among them "3 of 14 layers and rock types"."""
+        if not any(getattr(r, "of", None) is not None for r in readings):
+            return self
+        return replace(self, many=f"{self.many} and rock types")
 
 
 ZONES = Words("zone", "zones", "Z", "zones")

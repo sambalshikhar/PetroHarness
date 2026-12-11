@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from collections import Counter
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Optional
@@ -113,6 +114,19 @@ def cell_span(top: float, base: float, n: int) -> float:
     return span * n / (n - 1) if n > 1 and options.get().cell_thickness else span
 
 
+INTERBEDDED = "INTERBEDDED"        # the lithology of a layer whose beds are of two lithologies or more
+ROCK_SHARE = 0.10                  # the least share of an interbedded layer's samples a lithology has to be read on its own
+
+
+@dataclass(frozen=True)
+class Bed:
+    """A run of one lithology in an interbedded layer: its first and last sample's depths and its samples."""
+    lithology: str
+    top: float
+    base: float
+    n_samples: int
+
+
 @dataclass
 class Zone:
     zone_id: str          # e.g. "Z3"
@@ -123,11 +137,93 @@ class Zone:
     n_samples: int
     indices: np.ndarray = field(repr=False)
     stated: str = ""      # the formation's lithology as its tops state it, where the lithology log reads another
+    beds: tuple = ()      # an interbedded layer's beds (Bed), top to base; none for a run thicker than the minimum
+    step: float = 0.0     # the sampling step, set on an interbedded layer: one sample is one step thick, not zero
+    of: Optional["Zone"] = None    # the interbedded layer this is one lithology of (rock_types); None: a zone itself
 
     @property
     def thickness(self) -> float:
-        """First to last sample; under cell_thickness, Petrophys's rule: each sample its own cell (n samples, n steps)."""
-        return cell_span(self.top, self.base, self.n_samples)
+        """First to last sample; under cell_thickness, Petrophys's rule: each sample its own cell (n samples, n steps).
+        One lithology of an interbedded layer: its share of the layer's."""
+        if self.of is not None:
+            return self.of.thickness * self.n_samples / max(self.of.n_samples, 1)
+        return cell_span(self.top, self.base, self.n_samples) if self.n_samples > 1 else self.step
+
+    @property
+    def layer(self) -> "Zone":
+        """The zone itself, or the interbedded layer it is one lithology of."""
+        return self if self.of is None else self.of
+
+    @property
+    def shares(self) -> list:
+        """An interbedded layer's lithologies, each with the share of its samples (0-1), the largest first; none for a
+        run of one lithology."""
+        held = Counter()
+        for b in self.beds:
+            held[b.lithology] += b.n_samples
+        return [(lith, n / self.n_samples) for lith, n in held.most_common()]
+
+    @property
+    def rock_types(self) -> list:
+        """An interbedded layer's lithologies as zones of their own, the largest first: each one's samples under the
+        layer's id and its name ("L3 SILT"), for what is read off a layer's mean (readings). Those of ROCK_SHARE of
+        the layer's samples or more, at least the largest; none for a zone of one lithology."""
+        if len({b.lithology for b in self.beds} - {MISSING_LITHOLOGY}) < 2:
+            return []
+        rock = np.repeat(np.asarray([b.lithology for b in self.beds], dtype=object), [b.n_samples for b in self.beds])
+        read = [lith for lith, share in self.shares if share >= ROCK_SHARE] or [self.shares[0][0]]
+        return [replace(self, zone_id=f"{self.zone_id} {lith}", lithology=lith, indices=np.asarray(self.indices)[rock == lith],
+                        n_samples=int((rock == lith).sum()), beds=(), of=self) for lith in read]
+
+    def restricted(self, keep: np.ndarray, indices: np.ndarray, depth: np.ndarray) -> "Zone":
+        """The zone on some of its samples: `keep` over its samples, `indices` and `depth` those of the ones kept (one
+        at least); an interbedded layer keeps the beds that hold one of them."""
+        beds, at = [], 0
+        for b, on in zip(self.beds, np.split(np.asarray(keep, dtype=bool), np.cumsum([b.n_samples for b in self.beds])[:-1])):
+            n = int(on.sum())
+            if n:
+                beds.append(Bed(b.lithology, round(float(depth[at]), 4), round(float(depth[at + n - 1]), 4), n))
+            at += n
+        return replace(self, indices=indices, n_samples=int(np.size(indices)), top=round(float(depth[0]), 4),
+                       base=round(float(depth[-1]), 4), beds=tuple(beds))
+
+
+def readings(zones) -> list:
+    """What a value is averaged over, zone by zone: each zone, and of an interbedded layer each of its lithologies
+    (Zone.rock_types). A mean over two rocks describes neither; counts, thicknesses and a flag's share add up over a
+    layer's samples and stay the layer's."""
+    return [r for z in zones for r in (z.rock_types or [z])]
+
+
+def lithology_name(z, mix: bool = False) -> str:
+    """A zone's lithology as a text names it. mix: an interbedded layer's with its shares, "INTERBEDDED (SILT 65%,
+    SAND 35%)"."""
+    if z.lithology.upper() == MISSING_LITHOLOGY:
+        return "no lithology data"
+    return f"{z.lithology} ({shares_text(z)})" if mix and z.lithology == INTERBEDDED else z.lithology
+
+
+def reading_name(z) -> str:
+    """What a value is read over, as a row names it: a zone by its id and lithology ("L2 SAND"), one lithology of an
+    interbedded layer by its name and the layer's ("L3 SILT (in INTERBEDDED)")."""
+    return f"{z.zone_id} {lithology_name(z)}" if z.of is None else f"{z.zone_id} (in {lithology_name(z.of)})"
+
+
+def percent(share: float) -> str:
+    """A share (0-1) in whole percent: "65%", and one that rounds to nothing "<1%"."""
+    return "<1%" if 0 < share < 0.005 else f"{100 * share:.0f}%"
+
+
+def shares_text(z) -> str:
+    """The shares of an interbedded layer's lithologies, the largest first: "SILT 65%, SAND 35%"."""
+    return ", ".join(f"{lith} {percent(s)}" for lith, s in z.shares)
+
+
+def zone_row(z) -> dict:
+    """A zone as a record holds it (a trace, a conversation's log, the page): {zone, lithology, top, base}, and for an
+    interbedded layer its lithologies' shares in percent."""
+    row = {"zone": z.zone_id, "lithology": z.lithology, "top": z.top, "base": z.base}
+    return row | ({"shares": {lith: round(100 * s, 1) for lith, s in z.shares}} if z.beds else {})
 
 
 @lru_cache(maxsize=4)
@@ -171,32 +267,58 @@ def decode_lithology(codes: Optional[np.ndarray], n: int, names: Optional[dict[i
     return np.asarray(out, dtype=object)
 
 
-def segment_zones(depth: np.ndarray, labels: np.ndarray, min_zone_thickness_m: float = 2.0) -> list[Zone]:
-    """Contiguous label runs; keep runs strictly thicker than the minimum."""
-    if depth.size == 0:
+def label_beds(labels: np.ndarray) -> list[tuple[str, np.ndarray]]:
+    """The contiguous runs of one label, in order: (label, its sample indices)."""
+    if labels.size == 0:
         return []
-    change = np.ones(labels.size, dtype=bool)
-    change[1:] = labels[1:] != labels[:-1]
-    run_ids = np.cumsum(change)
+    cuts = np.flatnonzero(labels[1:] != labels[:-1]) + 1
+    return [(str(labels[idx[0]]), idx) for idx in np.split(np.arange(labels.size), cuts)]
+
+
+def segment_zones(depth: np.ndarray, labels: np.ndarray, min_zone_thickness_m: float = 2.0,
+                  interbedded: bool = False) -> list[Zone]:
+    """The contiguous label runs strictly thicker than the minimum, a zone each. The thinner runs between two of them
+    lie in no zone, or (interbedded) together are one: an interbedded layer (interbedded_zone)."""
     counters: dict[str, int] = {}
     zones: list[Zone] = []
-    for rid in np.unique(run_ids):
-        idx = np.flatnonzero(run_ids == rid)
-        lith = str(labels[idx[0]])
+    thin: list = []                  # the thin runs since the last zone: (name, label, indices)
+
+    def add(zone: Zone) -> None:
+        zones.append(replace(zone, zone_id=f"Z{len(zones) + 1}"))
+
+    def close() -> None:
+        if interbedded and thin:
+            k = 1 + sum(z.lithology == INTERBEDDED for z in zones)
+            add(interbedded_zone(depth, thin, f"{INTERBEDDED}_GROUP_{k}"))
+        thin.clear()
+
+    for lith, idx in label_beds(labels):
         counters[lith] = counters.get(lith, 0) + 1
+        name = f"{lith}_GROUP_{counters[lith]}"
         top, base = float(depth[idx[0]]), float(depth[idx[-1]])
         if not (base - top > min_zone_thickness_m):
+            thin.append((name, lith, idx))
             continue
-        zones.append(Zone(
-            zone_id=f"Z{len(zones) + 1}",
-            name=f"{lith}_GROUP_{counters[lith]}",
-            lithology=lith,
-            top=round(top, 4),
-            base=round(base, 4),
-            n_samples=int(idx.size),
-            indices=idx,
-        ))
+        close()
+        add(Zone(zone_id="", name=name, lithology=lith, top=round(top, 4), base=round(base, 4), n_samples=int(idx.size),
+                 indices=idx))
+    close()
     return zones
+
+
+def interbedded_zone(depth: np.ndarray, runs: list, name: str) -> Zone:
+    """The thin runs between two lithology zones (or at an end of the interval) as one layer that keeps its beds. Beds
+    of two lithologies or more: INTERBEDDED. Beds of one (a thin bed on its own, or one broken by samples the reading
+    has no lithology for): that lithology; none at all: MISSING_LITHOLOGY."""
+    idx = np.concatenate([i for _, _, i in runs])
+    rocks = list(dict.fromkeys(lith for _, lith, _ in runs if lith != MISSING_LITHOLOGY))
+    lith = INTERBEDDED if len(rocks) > 1 else rocks[0] if rocks else MISSING_LITHOLOGY
+    d = np.asarray(depth, dtype=float)
+    own = next((n for n, b, _ in runs if b == lith), name)          # a thin run's own name (SHALE_GROUP_3)
+    return Zone(zone_id="", name=own, lithology=lith, top=round(float(d[idx[0]]), 4),
+                base=round(float(d[idx[-1]]), 4), n_samples=int(idx.size), indices=idx,
+                beds=tuple(Bed(b, round(float(d[i[0]]), 4), round(float(d[i[-1]]), 4), int(i.size)) for _, b, i in runs),
+                step=round(float(np.median(np.abs(np.diff(d)))), 4) if d.size > 1 else 0.0)
 
 
 def formation_zone(depth: np.ndarray, labels: np.ndarray, stated: str = None) -> list[Zone]:

@@ -140,8 +140,9 @@ def zones_written(text: str, P: str = "Z") -> list:
                               for z in _zone_span(m.group(1), m.group(2) or m.group(1), P)))
 
 
-def _zone_list(v, P: str = "Z"):
-    """True, "all", "pooled" -> None (all units); 2 -> Z2; "Z1-Z3" -> Z1, Z2, Z3; "Z1 LIMESTONE" -> Z1."""
+def _zone_list(v, P: str = "Z", rocks=()):
+    """True, "all", "pooled" -> None (all units); 2 -> Z2; "Z1-Z3" -> Z1, Z2, Z3; "Z1 LIMESTONE" -> Z1; one lithology of
+    an interbedded layer by its name (rocks: "L3 SILT"), itself."""
     every = _ALL | (_ALL_LAYERS if P == "L" else set())
     if v is True or v is False or (isinstance(v, str) and v.strip().lower() in every):
         return None
@@ -154,6 +155,10 @@ def _zone_list(v, P: str = "Z"):
             out.append(f"{P}{z}")
             continue
         t = str(z).strip()
+        rock = next((r for r in rocks if t.upper() == r.upper()), None)
+        if rock:
+            out.append(rock)
+            continue
         m = _zone_range(P).match(t)
         if m and _zone_span(*m.groups(), P):
             out += _zone_span(*m.groups(), P)
@@ -199,13 +204,14 @@ def _plain_args(name: str, a: dict) -> None:
         a["op"] = E.op_sign(a["op"])                         # the condition grammar's table (engine.OP_WORDS)
 
 
-def fit(name: str, args: dict, P: str = "Z") -> dict:
+def fit(name: str, args: dict, P: str = "Z", rocks=()) -> dict:
     """A call's arguments as the tool reads them, from the shapes models send: every zone (true, "all", "pooled"), zone
     numbers and ranges, statistics in any case and their usual names, no condition said in words ("all samples"),
-    words about the call (find, reason) left out, one curve where a list belongs, runs given a where, limit 0."""
+    words about the call (find, reason) left out, one curve where a list belongs, runs given a where, limit 0. rocks:
+    the names of the interbedded layers' lithologies (engine.rock_names), each of which a call's zones may be."""
     a = {k: v for k, v in args.items() if k not in _ASIDES}
     if "zones" in a:
-        z = _zone_list(a["zones"], P)
+        z = _zone_list(a["zones"], P, rocks)
         if z is None:
             a.pop("zones")
         else:
@@ -299,7 +305,7 @@ def call(f: Formation, name: str, raw) -> Result:
     if getattr(f.view, "reach", "focus") == "well" and isinstance(raw, dict) and raw.get("where") is not None:
         from petroharness.agent import selection
         selection.where_names_stretches(f, raw["where"], raw.get("zones"))   # a stretch written as a condition: zones
-    args = fit(name, arguments(raw, name), words_of(f.view).prefix)
+    args = fit(name, arguments(raw, name), words_of(f.view).prefix, E.rock_names(f.view))
     original = f                                             # the question's formation (what any call writes reaches it)
     merged = []                                              # the union's notes (selection.resolve)
     frame = args.pop("by", None)                             # by lithology: the lithology zones under the user's

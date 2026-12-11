@@ -55,10 +55,14 @@ def test_say_keeps_geology_the_users_zones_arguments_and_names(kept):
 
 def test_lithology_runs_are_layers_on_a_benchmark_question_and_on_the_users_own_well():
     bench, own = session(), session(own=True)
-    for s in (bench, own):
-        assert [z.zone_id for z in s.f.view.zones] == [f"L{k}" for k in range(1, 9)] and words.of(s.f.view) is LAYERS
-        assert "Lithology layers: 8 (each a run of one lithology reading; not geological zones)" in s.map
-    assert [(z.top, z.base) for z in bench.f.view.zones] == [(z.top, z.base) for z in own.f.view.zones]
+    for s, n in ((bench, 8), (own, 16)):
+        assert [z.zone_id for z in s.f.view.zones] == [f"L{k}" for k in range(1, n + 1)] and words.of(s.f.view) is LAYERS
+    assert "Lithology layers: 8 (each a run of one lithology reading; not geological zones)" in bench.map
+    # on one's own well the thin beds between them are layers too (the interbedded switch)
+    assert ("Lithology layers: 16 (8 runs of one lithology reading thicker than 6.56 ft, and 8 of the thinner beds between "
+            "those runs, INTERBEDDED where they hold more than one lithology") in own.map
+    runs = [(z.top, z.base) for z in own.f.view.zones if not z.beds]
+    assert [(z.top, z.base) for z in bench.f.view.zones] == runs
 
 
 def test_the_formation_as_one_zone_stays_a_zone():

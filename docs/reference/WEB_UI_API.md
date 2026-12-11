@@ -34,7 +34,7 @@ flowchart TD
 
 | Route | Returns |
 |---|---|
-| [`GET /`](#get--and-get-indexhtml), [`GET /img/NAME`](#get-imgname) | the page, its images |
+| [`GET /`](#get--and-get-indexhtml), [`GET /img/NAME`, `GET /js/NAME`](#get-imgname) | the page, its images and scripts |
 | [`GET /api/config`](#get-apiconfig) | the model, the endpoints and their health, the queue, the defaults |
 | [`GET /api/settings`](#get-apisettings) | the interpretation settings, in groups, with defaults and help |
 | [`POST /api/preview`](#post-apipreview) | the interval, its zones and the value each setting took on the well |
@@ -196,7 +196,7 @@ server answers in HTTP/1.0 (the standard library's default) with `Server: PetroH
 
 | Name | Type | Default | Meaning | Defined in |
 |---|---|---|---|---|
-| `Content-Type` | header | `application/json` | `text/html; charset=utf-8` for the page, `image/png`, `image/svg+xml` or `image/x-icon` for images and figures, `text/markdown; charset=utf-8` for Markdown files. | `Handler._send`, `CONTENT_TYPES` |
+| `Content-Type` | header | `application/json` | `text/html; charset=utf-8` for the page, `image/png`, `image/svg+xml` or `image/x-icon` for images and figures, `text/javascript; charset=utf-8` for scripts, `text/markdown; charset=utf-8` for Markdown files. | `Handler._send`, `CONTENT_TYPES` |
 | `Content-Length` | header | the body's length | Always sent. | `Handler._send` |
 | `Cache-Control` | header | `no-store` | Always sent. | `Handler._send` |
 | `Content-Disposition` | header | not sent | `inline; filename="<run id>-answer.md"`, `"<run id>-trace.json"` or `"<run id>-audit.md"` on the file routes. | `Handler._route` |
@@ -229,7 +229,7 @@ server answers in HTTP/1.0 (the standard library's default) with `Server: PetroH
 
 ## 5. Routes: the page, configuration and settings
 
-What the page loads first: itself and its images, the server's configuration, and the contents of its settings panel,
+What the page loads first: itself, its images and scripts, the server's configuration, and the contents of its settings panel,
 which a preview of the interpretation fills with what Petrophys made of the well.
 
 <a id="get--and-get-indexhtml"></a>
@@ -250,19 +250,19 @@ curl -s localhost:7860/ | head -c 200
 
 <a id="get-imgname"></a>
 <details>
-<summary>GET /img/NAME</summary>
+<summary>GET /img/NAME and GET /js/NAME</summary>
 
-Serves an image of the page from `ui/static/img/`.
+Serves an image of the page from `ui/static/img/`, or a script of the page from `ui/static/js/` (`logviewer.js`, the log viewer).
 
 | Name | Type | Default | Meaning | Defined in |
 |---|---|---|---|---|
-| `NAME` | path segment | required | A file directly in `ui/static/img/` with suffix `.png`, `.svg` or `.ico` (`CONTENT_TYPES`). | `Handler._route` |
+| `NAME` | path segment | required | A file directly in `ui/static/img/` or `ui/static/js/` (`ASSETS`) with suffix `.png`, `.svg`, `.ico` or `.js` (`CONTENT_TYPES`). | `Handler._route` |
 
 ```bash
 curl -s -o mark.png localhost:7860/img/petroharness_mark.png      # 200, image/png
 ```
 
-- The resolved file must sit directly in `static/img`; anything else answers 404 `{"error": "not found"}`.
+- The resolved file must sit directly in the folder its route names; anything else answers 404 `{"error": "not found"}`.
 
 </details>
 
@@ -356,7 +356,7 @@ On the published Petrophys build the groups hold 3, 6, 11, 4, 12, 5, 4, 4, 9, 4 
   {"key": "zones", "title": "Zones", "about": "How the interval is split into zones: the unit every answer reports on.",
    "fields": [{"choices": [], "unit": "m", "more": "Thin-bedded intervals (a few feet per bed) keep few zones […]",
                "heading": "Zones", "key": "zone_min_thickness_m", "label": "Minimum zone thickness", "kind": "number",
-               "length": true, "help": "A run of one lithology (or one shale-volume band) no thicker than this is not a zone; […]",
+               "length": true, "help": "A run of one lithology (or one shale-volume band) no thicker than this is not a layer of its own. […]",
                "default": 2.0, "common": true, "petrophys": false}, […]]},
   […],
   {"key": "saturation", "title": "Water saturation", "about": "The saturation model and its parameters.",
@@ -1085,23 +1085,27 @@ For the first Brent question: 9 claims, 300 numbers, 10 results, 34 curves and 8
 <details>
 <summary>GET /api/run/ID/logview and logdata</summary>
 
-The log viewer's two reads of a run (`App.logs`, `ui/wellplot.py`). The run's well is read from the runs' shared cache,
-as Petrophys interpreted it under the run's settings, framed by the user's zones when the run was asked with a zones
-file (`adapter.view_of`); the last six runs asked for stay open.
+The log viewer's two reads of a run (`App.logs`, `ui/logview.py`; the tracks, colours and flags from `ui/logstyle.py`).
+The run's well is read from the runs' shared cache, as Petrophys interpreted it under the run's settings, framed by the
+user's zones when the run was asked with a zones file, its layers cut and named by the rule the run was answered under
+(`adapter.view_of`); the last six runs asked for stay open.
 
-`GET /api/run/ID/logview?extent=interval|well` (`wellplot.log_index`): what the viewer can show of the extent, the
+`GET /api/run/ID/logview?extent=interval|well` (`logview.index`): what the viewer can show of the extent, the
 question's interval (the default) or the whole well.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `extent`, `unit`, `top`, `base`, `samples`, `step` | | the extent, its depth unit and range, its samples and their spacing |
 | `curves` | list | every curve with a value there: `name`, `unit`, `about`, `source` (`LAS`: measured, in the LAS file; `Petrophys`: computed), `family`, `kind` (`curve`, `flag`, `classes`), `log` (reads better on a log scale) and `scale` (left and right edge values to start from) |
-| `tracks` | list | the tracks the page starts with: `title`, `log`, `curves` (names) |
-| `flags` | list | the flag curves shown as strips |
-| `lithology`, `zones` | lists | the lithology runs and the zones (`zone`, `lithology`, `top`, `base`, and `name` for a zone of the user's) |
+| `tracks` | list | the tracks the page starts with, Petrophys's automatic layout for the curves the well holds (`logstyle.tracks`): `title`, `log`, `width`, `stacked` (the mineral volumes) and `curves`, each `name`, `scale`, `color`, `dash` and its shading (`fill` to a track edge, or `cross` with another curve) |
+| `flags` | list | every 0/1 flag of the interpretation, bad hole included (`logstyle.flags`): `name`, `label`, `about`, `color`, `share` (percent of the samples it is set on; 0: computed, set nowhere here) |
+| `flags_absent` | list | the registry's flags with no values on this well (`logstyle.absent_flags`): `name`, `label` and `about`, what the flag is computed from and which of those logs the well lacks |
+| `lithology` | list | every run of one lithology, whatever its thickness: `lithology`, `top`, `base` |
+| `liths` | object | each lithology's `color` and `pattern`, Petrophys's (`logstyle.lithologies`) |
+| `zones` | list | the layers or zones: `zone`, `lithology`, `top`, `base`, `thickness`, `samples`, `shares` (percent of each lithology, for a layer of thinner beds) and `name` for a zone of the user's |
 | `made`, `cutoffs` | objects | how the zones were made, and the net-pay step's cutoffs, as the `well` event gives them |
 
-`GET /api/run/ID/logdata?top=T&base=B&curves=A,B&points=N&extent=...` (`wellplot.log_window`): the named curves between
+`GET /api/run/ID/logdata?top=T&base=B&curves=A,B&points=N&extent=...` (`logview.window`): the named curves between
 two depths, at most `N` samples each (default 1,500): `depth` and `values` (`{curve: [...]}`), `samples` (the window's
 samples) and `every` (1: every sample; k: every k-th, a flag keeping a set sample of each k). A name the well lacks is
 left out. `top` or `base` missing or not a number, or an unknown `extent`: 400.
@@ -1401,11 +1405,12 @@ of step 2.
 | `depth` | list | | The depths, thinned to at most 1500 points (`MAX_POINTS`). | `wellplot.MAX_POINTS`, `_thin` |
 | `tracks` | list | | `{"title", "log", "curves": [{"name", "unit", "about", "source": "LAS" \| "Petrophys", "scale": [left, right], "values"}]}` for the tracks of `TRACKS` that have data: Gamma ray, Resistivity, Density · neutron, Sonic, Shale volume, Porosity, Water saturation, Permeability. `about` is the curve's description, cut to 120 characters. | `wellplot.TRACKS` |
 | `scale` | pair | | The conventional scale (`SCALES`) when 9 in 10 values fall on it, else the values' P1 to P99 in the conventional direction. | `wellplot._scale` |
-| `flags` | list | | Up to 4 (`FLAGS_SHOWN`) flag curves of the curve registry with data: `{"name", "values"}`, each window's maximum kept when thinned. | `wellplot.FLAGS_SHOWN` |
-| `lithology` | list | | `{"lithology", "top", "base"}` for each run of one lithology label, extended half a depth step beyond its first and last sample. | `wellplot.payload` |
+| `flags` | list | | Every 0/1 flag of the interpretation: `{"name", "label", "about", "color", "share", "values"}`, each window's maximum kept when thinned. | `logstyle.flags` |
+| `lithology` | list | | `{"lithology", "top", "base"}` for each run of one lithology label, extended half a depth step beyond its first and last sample. | `wellplot.lithology_runs` |
+| `liths` | object | | Each lithology's `{"color", "pattern"}`, Petrophys's. | `logstyle.lithologies` |
 | `lithology_curve`, `zone_bands` | string or null, list or null | | The lithology log the zones come from, and the shale-volume band edges when the zones are bands; both null where the zones come from a solved lithology, which `made` names. | `wellplot.payload` |
-| `made` | object | | How the interval was interpreted and zoned, as the page says it under the plot: `run` (`{"kind": "dynamic workflow"}`, or `context profile`, `interpreter` or `engine` with its `name`), `steps` (the workflow steps Petrophys ran), `lithology` (`{"source": "lithology log", "curve", "codes"}`; `{"source": "mineral solver", "curve", "method", "domain", "inputs", "decisions", "solved", "samples"}`; `{"source": "shale-volume bands", "bands", "method"}`; or `{"source": "none"}`) and `zone_rule` (`layout`, `user`, `file`, and `min_thickness` in the reporting unit). | `wellplot.made` |
-| `zones` | list | | `{"zone", "lithology", "top", "base", "thickness", "samples", "stats"}`; `stats` holds the mean of `VCL`, `PHIE`, `SW` (`MEANS`), the median of `PERM` (`MEDIANS`) and, per flag, the percentage of samples set. Where the user's zones frame the interval (`made.zone_rule.user`), each zone also has `name`, the user's name for it, which the page calls it by; its `lithology` repeats the name, and the lithology runs stay in `lithology`. | `wellplot.MEANS`, `MEDIANS`, `wellplot.payload` |
+| `made` | object | | How the interval was interpreted and zoned, as the page says it under the plot: `run` (`{"kind": "dynamic workflow"}`, or `context profile`, `interpreter` or `engine` with its `name`), `steps` (the workflow steps Petrophys ran), `lithology` (`{"source": "lithology log", "curve", "codes"}`; `{"source": "mineral solver", "curve", "method", "domain", "inputs", "decisions", "solved", "samples"}`; `{"source": "shale-volume bands", "bands", "method"}`; or `{"source": "none"}`) and `zone_rule` (`layout`, `user`, `file`, `min_thickness` in the reporting unit, `words`: `layer` where the units are lithology layers, and `interbedded`: true where the thinner beds between two layers are a layer too). | `wellplot.made` |
+| `zones` | list | | `{"zone", "lithology", "top", "base", "thickness", "samples", "stats"}`, and `shares` (percent of each lithology) for a layer of thinner beds, whose `lithology` is `INTERBEDDED` when it holds more than one; `stats` holds the mean of `VCL`, `PHIE`, `SW` (`MEANS`), the median of `PERM` (`MEDIANS`) and, per flag, the percentage of samples set. An interbedded layer's `stats` holds its flags only, and `rocks` its values: `{"lithology", "share", "samples", "thickness", "stats"}` for each lithology of 10% of its samples or more, the largest first (`formation.ROCK_SHARE`). Where the user's zones frame the interval (`made.zone_rule.user`), each zone also has `name`, the user's name for it, which the page calls it by; its `lithology` repeats the name, and the lithology runs stay in `lithology`. | `wellplot.MEANS`, `MEDIANS`, `wellplot.payload` |
 | `means`, `medians` | list | | `["VCL", "PHIE", "SW"]` and `["PERM"]`. | `wellplot.payload` |
 | `cutoffs`, `cutoff_step` | object, string | | The numeric `<curve>_cutoff` parameters of the `net_pay` step (`CUTOFF_STEP`), by curve, for curves with data. | `wellplot.CUTOFF_STEP` |
 

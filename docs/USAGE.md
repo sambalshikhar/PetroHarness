@@ -85,6 +85,19 @@ L1, L2, ...: a tool reports by them when its call gives `"by": "lithology"`, and
 its L id or its lithology. A zones file with overlapping zones, or with tops only, is refused with what to fix
 (`--zones-sheet` names the sheet of a workbook).
 
+### The layers of an interval
+
+Without zones of your own, the interval is cut into lithology layers, L1, L2, ...: each run of one lithology thicker than
+2 m (`zone_min_thickness_m`), and the thinner beds between two such runs taken together as one layer. A layer that holds
+more than one lithology is called interbedded and is given with the share of each (silt 65%, sand 35%). So every sample
+of the interval lies in a layer, and every layer has its statistics, flags and classes.
+
+An interbedded layer has no single mean, because one mean over silt and sand describes neither. Its porosity,
+saturation, permeability and every other value are given for each lithology that makes up 10% of the layer or more,
+named by the layer and the rock: `L3 SILT`, `L3 COAL`. The answer's table has a row for each (*Interbedded: Silt
+(31%)*). Net pay, the other flags and the thicknesses add up over the layer, so they are given for the layer. To ask
+about one rock of a layer, write it as the tables do: "the porosity of L3 SILT".
+
 ### The whole well
 
 A question is not limited to its interval. A tool's zones can name any unit of the tops file, one of your zones, or a

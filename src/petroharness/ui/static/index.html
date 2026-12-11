@@ -461,26 +461,69 @@ table.t.rt td:first-child { font-weight: 600; color: var(--ink); }
 .prose blockquote { margin: 0 0 14px; padding: 6px 14px; border-left: 3px solid var(--line); color: var(--muted); }
 
 /* well logs */
-/* the log viewer: full screen; a toolbar, the read-out, then the overview strip, the tracks and the curve panel */
-.lv { position: fixed; inset: 0; z-index: 80; background: var(--bg); display: flex; flex-direction: column; }
+/* the log viewer (js/logviewer.js): a toolbar, the list of layers, the legend, then the overview strip, the tracks
+   and the curve panel, and the reading under the pointer */
+.lv { position: fixed; inset: 0; z-index: 80; background: var(--bg); }
+.lgslot { height: 660px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.lgslot.tab { height: max(560px, calc(100vh - 262px)); scroll-margin-top: 106px; }
+.wrap:has(.lgslot.tab) { max-width: none; }
+.logsp .lgslot { flex: 1; height: auto; min-height: 0; border: 0; border-radius: 0; }
+.lgslot [data-a="close"] { display: none; } .logsp [data-a="close"] { display: inline-flex; }
+.lgv { height: 100%; display: flex; flex-direction: column; background: var(--surface); outline: none; }
+.lgv:focus-visible { box-shadow: inset 0 0 0 2px var(--navy-soft); }
+.lgv-k { font-size: 10.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--ink-2); flex: none; }
+.lgv-at { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lgv-layers { display: flex; align-items: flex-start; gap: 8px; padding: 6px 14px; border-bottom: 1px solid var(--line); }
+.lgv-layers .lgv-k { line-height: 27px; }
+.lgv-find { flex: none; width: 128px; height: 27px; border: 1px solid var(--line); border-radius: 7px; padding: 0 8px; font-size: 12px; background: var(--surface); }
+.lgv-chips { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; max-height: 60px; overflow-y: auto; position: relative; }
+.lgv.compact .lgv-chips { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: thin; padding-bottom: 3px; }
+.lgv-chip { flex: none; display: inline-flex; height: 27px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); font-size: 12px; overflow: hidden; }
+.lgv-chip button { border: 0; background: none; cursor: pointer; }
+.lgv-pick { display: inline-flex; align-items: center; gap: 5px; padding: 0 4px 0 7px; white-space: nowrap; color: var(--ink-2); }
+.lgv-pick b { font: 700 11.5px var(--mono); color: var(--navy); }
+.lgv-pick small { color: var(--muted); font-size: 11px; }
+.lgv-add { width: 22px; padding: 0; color: var(--muted); font-weight: 700; }
+.lgv-chip:hover { border-color: var(--navy); } .lgv-add:hover { background: var(--navy-soft); color: var(--navy); }
+.lgv-chip.key { border-color: var(--navy); }
+.lgv-chip.on { border-color: var(--accent); background: var(--accent-soft); } .lgv-chip.on .lgv-add { color: var(--accent-ink); }
+.lgv-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; padding: 6px 14px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--ink-2); max-height: 74px; overflow-y: auto; }
+.lgv-legend .flags { margin-left: 6px; }
+.lgv-l, .lgv-f { border: 0; background: none; padding: 1px 3px; border-radius: 5px; white-space: nowrap; color: inherit; font: inherit; }
+button.lgv-l, button.lgv-f { cursor: pointer; } button.lgv-l:hover, button.lgv-f:hover { background: var(--surface-2); }
+.lgv-l small, .lgv-f small, .lgv-absent { color: var(--muted); } .lgv-absent span { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+.lgv-l.on { background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+.lgv-f i { display: inline-block; width: 10px; height: 13px; border-radius: 2px; vertical-align: -2px; margin-right: 5px; }
+.lgv-f.off { opacity: .45; text-decoration: line-through; }
+.swatch.lith { width: 20px; height: 13px; vertical-align: -2px; border-color: rgba(0,0,0,.28); }
+.lgv-plot { flex: 1; min-width: 0; overflow: auto hidden; color-scheme: light; color: var(--ink); background: var(--surface);
+  --surface: #ffffff; --surface-2: #f6f5f1; --ink: #1c2433; --ink-2: #353a44; --muted: #636a76; --faint: #9aa0aa; --line: #e4e3df; --line-2: #eeede9;
+  --navy: #011e3f; --accent: #ef6719; --accent-ink: #b84e12; }   /* a light sheet in either theme: Petrophys's curve colours are made for one */
+.lgv-in { height: 100%; display: flex; flex-direction: column; }
+.lgv-panels { flex: 1; min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; }
+.lgv-panel { flex: 1 0 170px; min-height: 170px; display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
+.lgv-panel canvas { flex: 1 1 0; min-height: 0; display: block; cursor: crosshair; }
+.lgv-cap { position: sticky; left: 0; align-self: flex-start; padding: 5px 14px; font-size: 12.5px; color: var(--ink-2); }
+.lgv-cap b { font-family: var(--mono); color: var(--navy); margin-right: 4px; } .lgv-cap .subtle { margin-left: 6px; } .lgv-cap .link { margin-left: 8px; }
 .lv-wait { margin: auto; display: flex; flex-direction: column; gap: 12px; align-items: center; color: var(--muted); }
 .lv-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
 .lv-bar > b { font-size: 15px; color: var(--navy); }
-.lv-bar .seg button { white-space: nowrap; }
-.lv-read { min-height: 34px; padding: 7px 14px; font-size: 12.5px; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.lv-bar .seg { flex-wrap: nowrap; } .lv-bar .seg button { white-space: nowrap; } .lv-bar .btn { white-space: nowrap; }
+.lv-bar [data-a="key"] { border-color: var(--navy); color: var(--navy); } .lv-bar [data-a="key"].on { background: var(--navy-soft); }
+.lgv.compact .lv-bar { padding: 6px 12px; gap: 6px 8px; } .lgv.compact .lv-bar > b { font-size: 13.5px; } .lgv.compact .lv-bar .seg button { padding: 4px 9px; font-size: 12.5px; }
+.lv-read { min-height: 34px; padding: 6px 14px; font-size: 12.5px; color: var(--muted); background: var(--surface-2); border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
 .lv-main { flex: 1; min-height: 0; display: flex; }
 .lv-over { flex: none; width: 44px; background: var(--surface); border-right: 1px solid var(--line); cursor: pointer; }
-.lv-plot { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-x: auto; background: var(--surface); }
 .lv-heads { display: flex; flex: none; border-bottom: 1px solid var(--line); background: var(--surface-2); }
-.lvh { flex: none; padding: 6px 6px 5px; border-right: 1px solid var(--line-2); overflow: hidden; min-height: 78px; }
-.lvh > b { display: block; font-size: 11px; letter-spacing: .4px; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lvh { flex: none; padding: 6px 5px 5px; border-right: 1px solid var(--line-2); overflow: hidden; min-height: 78px; }
+.lvh > b { display: block; font-size: 10.5px; line-height: 1.2; min-height: 2.4em; letter-spacing: .2px; text-transform: uppercase; color: var(--ink-2); overflow: hidden; }
 .lvh small { display: block; font-size: 10.5px; color: var(--muted); }
-.lvcv { display: flex; align-items: center; justify-content: space-between; gap: 4px; font: 10.5px var(--mono); border-top: 2px solid currentColor; margin-top: 4px; padding-top: 2px; }
-.lvcv b { font-weight: 600; display: inline-flex; align-items: center; gap: 3px; overflow: hidden; }
+.lvcv { display: flex; align-items: center; justify-content: space-between; gap: 4px; font: 10.5px/1.35 var(--mono); white-space: nowrap; border-top: 2px solid currentColor; margin-top: 3px; padding-top: 1px; }
+.lvcv b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; } .lvcv span:not(.swatch) { font-size: 9.5px; opacity: .85; }
+.lvcv i { display: none; flex: none; font-style: normal; font-weight: 600; } .lvcv.at i { display: inline; } .lvcv.at span:not(.swatch) { display: none; }
+.lvcv.vol { display: inline-flex; border: 0; padding: 0; margin: 4px 6px 0 0; color: var(--ink-2); } .lvcv.vol .swatch { width: 13px; height: 11px; margin: 0; }
 .lvf { padding: 4px 0; display: flex; justify-content: center; }
 .lvf span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 9.5px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
-.lv-body { flex: 1; min-height: 0; position: relative; overflow: hidden; }
-.lv-body canvas { display: block; }
 .lv-tag { font: 700 9px var(--sans); padding: 0 4px; border-radius: 3px; letter-spacing: .3px; flex: none; }
 .lv-tag.las { background: var(--navy-soft); color: var(--navy); }
 .lv-tag.pp { background: var(--pp-soft); color: var(--pp); }
@@ -490,10 +533,11 @@ table.t.rt td:first-child { font-weight: 600; color: var(--ink); }
 .lv-th { display: flex; align-items: center; gap: 8px; }
 .lv-th .link { font-size: 11.5px; }
 .lv-cv { display: flex; align-items: center; gap: 5px; margin-top: 4px; }
+.lv-cv .swatch { margin: 0; width: 14px; }
 .lv-cv b { font: 600 11.5px var(--mono); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .lv-cv input { width: 58px; border: 1px solid var(--line); border-radius: 5px; padding: 2px 4px; font: 11px var(--mono); background: var(--surface); }
 .lv-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
-.lv-side #lvq { width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; margin-bottom: 6px; background: var(--surface); }
+.lv-q { width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; margin-bottom: 6px; background: var(--surface); }
 .lv-add { color: var(--muted); margin-bottom: 8px; }
 .lv-add select { border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; background: var(--surface); max-width: 170px; }
 .lv-gh { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink-2); margin: 10px 0 4px; }
@@ -506,40 +550,8 @@ table.t.rt td:first-child { font-weight: 600; color: var(--ink); }
 .lv-item.on { background: var(--surface-2); border-color: var(--line); }
 .lv-item.on > span:last-child { color: var(--done); }
 .wtools { display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
-.legend2 { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); align-items: center; }
-.legend2 i { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: 3px; margin-right: 5px; }
-.wp { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); overflow-x: auto; }
-.wp-in { display: inline-block; min-width: 100%; }
-.wp-read { position: sticky; left: 0; display: flex; gap: 4px 14px; flex-wrap: wrap; align-items: baseline; padding: 8px 14px; min-height: 36px; border-bottom: 1px solid var(--line-2); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.wp-read b { color: var(--ink); font-weight: 650; }
-.wp-top { position: sticky; left: 0; display: flex; align-items: flex-start; border-bottom: 1px solid var(--line-2); }
-.wp-top .wp-read { position: static; flex: 1; min-width: 0; border-bottom: 0; }
-.wp-btns { flex: none; display: flex; align-items: center; gap: 4px; padding: 5px 10px 5px 4px; }
-.wp-btns button { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 7px; min-width: 30px; height: 28px; padding: 0 9px; font-size: 13px; font-weight: 600; cursor: pointer; }
-.wp-btns button:hover:not(:disabled) { border-color: var(--navy); color: var(--navy); }
-.wp-btns button:disabled { opacity: .4; cursor: default; }
-.wp-btns .wp-exp { border-color: var(--accent); color: var(--accent-ink); margin-left: 6px; }
-.wp-btns .wp-exp:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
-.wp-read .rv1 { white-space: nowrap; }
-.wp-heads, .wp-body { display: flex; }
-.wp-heads { border-bottom: 1px solid var(--line); background: var(--surface-2); }
-.wp-h { flex: none; padding: 6px 8px 6px; border-left: 1px solid var(--line-2); font-size: 11px; line-height: 1.35; overflow: hidden; }
-.wp-h .lc { font-size: 10.5px; font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wp-h:first-child { border-left: 0; }
-.wp-h .tt2 { font-weight: 700; color: var(--ink-2); font-size: 10.5px; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 3px; line-height: 1.25; min-height: 26px; }
-.wp-h .cv { font-family: var(--mono); font-size: 10.5px; border-top: 2px solid; padding-top: 1px; margin-top: 4px; white-space: nowrap; }
-.wp-h .cv .cn { font-weight: 700; text-align: center; overflow: hidden; text-overflow: ellipsis; }
-.wp-h .cv .cn small { font-weight: 400; opacity: .8; }
-.wp-h .cv .cs { display: flex; justify-content: space-between; gap: 4px; font-size: 10px; opacity: .85; }
-.wp-h .cv.dash { border-top-style: dashed; }
-.wp-h .src { font-size: 9.5px; font-weight: 700; padding: 0 4px; border-radius: 3px; margin-left: 4px; vertical-align: 1px; }
-.wp-h .src.p { background: var(--pp-soft); color: var(--pp); } .wp-h .src.l { background: var(--code); color: var(--muted); }
-.wp-scroll { max-height: 78vh; overflow-y: auto; overflow-x: hidden; }
-.wp-body { position: relative; cursor: crosshair; }
-.wp-body svg { flex: none; display: block; border-left: 1px solid var(--line-2); }
-.wp-body svg:first-child { border-left: 0; }
-.xh { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--accent); pointer-events: none; display: none; }
-.zb { position: absolute; left: 0; right: 0; background: var(--accent); opacity: .09; pointer-events: none; border-top: 1px solid var(--accent); border-bottom: 1px solid var(--accent); }
+.ztable td.lith { min-width: 190px; }
+.ztable tr.rock td { color: var(--muted); border-top: 0; } .ztable tr.rock td.lith { padding-left: 22px; }
 .ztable tr { cursor: pointer; } .ztable tr.on td { background: var(--accent-soft) !important; }
 .wnote { font-size: 12.5px; color: var(--muted); margin-top: 8px; max-width: 100ch; line-height: 1.5; }
 .prose table.t:not(.merged) tbody tr:nth-child(even) td { background: var(--surface-2); }
@@ -686,11 +698,9 @@ details.ritem > summary .apill { min-width: 0; }
 .zb2 figcaption { font-size: 12px; color: var(--ink-2); margin-bottom: 2px; }
 .zb2.flat { font-size: 12.5px; color: var(--muted); padding: 8px 12px; align-self: start; }
 .zb2.flat b { color: var(--ink-2); }
-.zb.key { background: var(--navy); opacity: .06; border-color: var(--navy); }
-.zsw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--accent-soft); border: 1px solid var(--accent); vertical-align: -1px; margin-right: 6px; }
-.zsw.key { background: var(--navy-soft); border-color: var(--navy); }
 .marked { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 .marked .link { font-weight: 600; }
+@media (max-width: 760px) { .lgv { overflow-y: auto; } .lgv-plot { flex: 1 0 400px; } .lgv .lv-read { flex: none; } .lgv-find { width: 96px; } }
 /* the logs beside the conversation: a panel that stays on screen while the findings scroll (pinned to the window, over
    the column of the page kept for it: .logscol) */
 .wrap:has(.rv.withlogs) { max-width: none; }
@@ -699,14 +709,6 @@ details.ritem > summary .apill { min-width: 0; }
 .logsp { position: fixed; top: 112px; z-index: 5; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
   background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
 .logsp.over { right: 12px; z-index: 30; box-shadow: 0 8px 30px rgba(1,30,63,.18); }
-.lp-head { flex: none; display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding: 9px 10px 9px 14px; border-bottom: 1px solid var(--line); font-size: 13px; }
-.lp-head > b { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
-.lp-what { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0 4px; min-width: 0; color: var(--ink-2); }
-.lp-what .link { margin-left: 8px; font-weight: 600; }
-.logsp .wp { flex: 1; min-height: 0; display: flex; flex-direction: column; border: 0; border-radius: 0; box-shadow: none; }
-.logsp .wp-in { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.logsp .wp-top, .logsp .wp-heads { flex: none; }
-.logsp .wp-scroll { flex: 1; min-height: 0; max-height: none; }
 .learn.shown { background: var(--accent-soft); border-radius: 8px; box-shadow: 0 0 0 8px var(--accent-soft); }
 /* what it found: the answer's findings, one list */
 .statlink { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
@@ -717,8 +719,6 @@ details.ritem > summary .apill { min-width: 0; }
 .learn .lsub { font-size: 14px; line-height: 1.5; color: var(--ink-2); margin-top: 3px; max-width: 78ch; }
 .learn.found .fcharts { margin-top: 10px; max-width: 78ch; }
 .find.shown { box-shadow: 0 0 0 2px var(--accent); }
-.ztable tr.key td { background: var(--navy-soft); }
-.ztable tr.key td:first-child { box-shadow: inset 3px 0 0 var(--navy); }
 
 /* ---------- how it was computed: the answer's lineage, from the measured logs through the Petrophys steps ---------- */
 .lin { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
@@ -1166,6 +1166,7 @@ code.inl { font-family: var(--mono); font-size: 12px; background: var(--code); b
   </div>
 </div>
 
+<script src="/js/logviewer.js"></script>
 <script>
 "use strict";
 const $ = (s, el = document) => el.querySelector(s);
@@ -1185,7 +1186,7 @@ const host = u => { try { return new URL(u).host; } catch (e) { return u || ""; 
 const hostname = u => { try { const h = new URL(u).hostname; return /^(127\.|localhost$|\[?::1\]?$)/.test(h) ? "this computer" : /^[\d.]+$/.test(h) ? h : h.split(".")[0]; } catch (e) { return u || ""; } };
 const narrow = () => window.matchMedia("(max-width: 1180px)").matches;
 function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 1800); }
-const S = {lin: {}, cfg: null, las: null, tops: null, mode: "whole", job: null, since: 0, events: [], last: null, tab: "main", pinned: false, sig: "", poll: null, runs: [], det: {}, open: {}, raw: {}, evMode: "", hlZone: null, wellZoom: 1, wellData: null, m: null, res: null};
+const S = {lin: {}, cfg: null, las: null, tops: null, mode: "whole", job: null, since: 0, events: [], last: null, tab: "main", pinned: false, sig: "", poll: null, runs: [], det: {}, open: {}, raw: {}, evMode: "", picked: [], wellData: null, m: null, res: null};
 
 // ---------- inline text: evidence ids, zones, code, bold; in the answer, numbers traced to the results ----------
 const HL = /(\[?\bE\d{1,3}\b\]?)|(\bZ\d{1,3}\b)/g;
@@ -1614,12 +1615,12 @@ function iwellHtml(busy) {
   const p = S.preview;
   if (!p) return `<span class="wn"><span class="spin"></span> Petrophys is interpreting the well…</span>`;
   const iv = p.interval, u = p.unit || "", tot = p.interval_thickness || 0;
-  const strip = tot ? p.zones.map(z => `<span title="${esc(z.zone)} ${esc(z.lithology)} ${fmtD(z.top)}–${fmtD(z.base)} ${esc(u)}" style="left:${100 * (z.top - iv.top) / tot}%;width:${Math.max(.4, 100 * (z.base - z.top) / tot)}%;background:${lithColor(z.lithology)}"></span>`).join("") : "";
+  const strip = tot ? p.zones.map(z => `<span title="${esc(z.zone)} ${esc(zoneSays(z, null))} ${fmtD(z.top)}–${fmtD(z.base)} ${esc(u)}" style="left:${100 * (z.top - iv.top) / tot}%;width:${Math.max(.4, 100 * (z.base - z.top) / tot)}%;background:${zoneCss(z, "90deg")}"></span>`).join("") : "";
   const kind = p.lithology.source === "shale-volume bands" ? "shale-volume layer" : p.lithology.source === "none" ? "zone" : "lithology layer";
   const how = p.lithology.source === "shale-volume bands" ? "from shale-volume bands (no lithology log, none solved)" : p.lithology.source === "mineral solver" ? `from Petrophys's solved lithology (no lithology log; ${p.lithology.domain} domain)` : p.lithology.source === "lithology log" ? `from the lithology log ${p.lithology.curve}` : "";
   return `<div><b>${esc(iv.name)}</b> <span class="subtle">${fmtD(iv.top)}–${fmtD(iv.base)} ${esc(u)} · ${fmtN(iv.samples)} samples</span>${busy ? ' <span class="spin"></span>' : ""}</div>
     <div class="zs" role="img" aria-label="${p.zones.length} ${kind}${p.zones.length === 1 ? "" : "s"} over the interval">${strip}</div>
-    <div class="wn"><b>${p.zones.length}</b> ${kind}${p.zones.length === 1 ? "" : "s"}, <b>${fmtD(p.zoned)}</b> of ${fmtD(tot)} ${esc(u)} in ${p.zones.length === 1 ? "it" : "them"} · minimum ${fmtD(p.min_thickness)} ${esc(u)} · ${esc(how)}</div>`;
+    <div class="wn"><b>${p.zones.length}</b> ${kind}${p.zones.length === 1 ? "" : "s"}${p.thin ? ` (<b>${p.thin}</b> of thinner beds taken together)` : ""}, <b>${fmtD(p.zoned)}</b> of ${fmtD(tot)} ${esc(u)} in ${p.zones.length === 1 ? "it" : "them"} · minimum ${fmtD(p.min_thickness)} ${esc(u)} · ${esc(how)}</div>`;
 }
 let ipSeq = 0, ipTimer = null;
 function ischedule() { clearTimeout(ipTimer); ipTimer = setTimeout(interpPreview, 650); }
@@ -1628,7 +1629,7 @@ async function interpPreview() {
   const inp = ipInputs(); delete inp.question;
   if (!inp.las) { S.preview = null; box.innerHTML = iwellHtml(); return; }
   const seq = ++ipSeq; S.previewErr = ""; box.innerHTML = iwellHtml(true);
-  try { const r = await post("/api/preview", inp); if (seq !== ipSeq) return; S.preview = r; }
+  try { const r = await post("/api/preview", inp); if (seq !== ipSeq) return; takeLooks(r.liths); S.preview = r; }
   catch (e) { if (seq !== ipSeq) return; S.previewErr = e.message; }
   box.innerHTML = iwellHtml(false);
   $$("#imain [data-row]").forEach(row => { const f = ifield(row.dataset.row); if (f) { row.querySelector(".id").innerHTML = idHtml(f); iwireRow(row); } });
@@ -2222,7 +2223,7 @@ $("#refresh").onclick = loadRuns;
 // ---------- a run: polling ----------
 function resetRun(id) {
   clearTimeout(S.poll); replayStop();
-  Object.assign(S, {job: id, since: 0, events: [], last: null, sig: "", det: {}, open: {}, raw: {}, evMode: "", hlZone: null, selZones: null, selFrom: null, logs: false, wellData: null, lv: null, follow: true, wasLive: null, landed: false, tab: S.pinned ? S.tab : "main"});
+  Object.assign(S, {job: id, since: 0, events: [], last: null, sig: "", det: {}, open: {}, raw: {}, evMode: "", picked: [], selFrom: null, logs: false, wellData: null, lv: null, follow: true, wasLive: null, landed: false, tab: S.pinned ? S.tab : "main"});
   $$(".runitem").forEach(x => x.classList.toggle("cur", x.dataset.id === id));
   $("#run").innerHTML = `<div class="empty"><span class="spin"></span></div>`;
 }
@@ -2279,7 +2280,7 @@ function digest(events) {
   const m = {phase: {}, calls: [], byN: new Map(), results: new Map(), resultStep: new Map(), lastStep: 0, well: null};
   for (const e of events) {
     if (e.kind === "phase") m.phase[e.name] = e;
-    else if (e.kind === "well") m.well = e;
+    else if (e.kind === "well") { m.well = e; takeLooks(e.liths); }
     else if (e.kind === "display") m.display = e;
     else if (e.kind === "settings") m.settings = e;          // a follow-up's settings change, as the server made it
     else if (e.kind === "call") { const c = {...e, reply: null}; m.calls.push(c); m.byN.set(e.n, c); if (e.type === "step") m.lastStep = Math.max(m.lastStep, e.number); }
@@ -2471,11 +2472,12 @@ function render() {
   html += `</div>`;
   const lc = $("#livecard"), box = lc ? lc.getBoundingClientRect() : null;
   const following = !box || (box.top < window.innerHeight && box.bottom > 0);     // the reader has the step in flight on screen (or none was shown yet)
+  Object.values(VIEWS).forEach(v => v.leaving());
   $("#run").innerHTML = html;
   window.scrollTo(0, scroll);
   wire(j); turnsWire(); convLoad(j);
   streamWire(finished, following);
-  logsFit();
+  logsSize(); logsMount(j.id);
   const onMain = S.tab === "main" || S.tab === "answer";
   if (!finished) { S.wasLive = j.id; S.landed = true; }
   else if (S.wasLive === j.id) { S.wasLive = null; S.landed = true; if (following && onMain) toAnswer(true); }     // it finished while followed: the page goes on down to the answer, below the last step
@@ -2502,17 +2504,19 @@ function toAnswer(smooth) {
   S.glide = requestAnimationFrame(step);
 }
 function rerender() { S.sig = ""; render(); }
+function goTab(tab) {                    // a tab, picked by the reader; the Well logs open on the viewer, whole on screen
+  S.tab = tab; S.pinned = true; rerender();
+  const v = $(".lgslot.tab"); if (v) v.scrollIntoView({block: "start"});
+}
 function wire(j) {
-  $$(".tabs button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.pinned = true; rerender(); });
+  $$(".tabs button").forEach(b => b.onclick = () => goTab(b.dataset.tab));
   $$("#run .eid, #run .evchip[data-e]").forEach(x => x.onclick = e => { e.stopPropagation(); openEvidence(x.dataset.e, x.closest("[data-claim]")); });
   $$("#run .zone[data-z], #run .zstrip [data-z]").forEach(x => x.onclick = e => { e.stopPropagation();
     const from = x.closest(".learn[id], .find[id], .scard[id]");
     if (S.tab === "main" && showOnLogs([x.dataset.z], from ? from.id : "")) return;          // on the logs beside the conversation
-    S.hlZone = x.dataset.z; S.selZones = null; S.tab = "well"; S.pinned = true; rerender(); window.scrollTo(0, 0); });
+    S.picked = [x.dataset.z]; S.selFrom = null; goTab("well"); });
   $$("[data-onlogs]").forEach(b => b.onclick = e => { e.stopPropagation(); showOnLogs(b.dataset.onlogs ? b.dataset.onlogs.split(",") : [], b.dataset.from || ""); });
   $$("[data-logsclose]").forEach(b => b.onclick = closeLogs);
-  $$("[data-clearsel]").forEach(b => b.onclick = () => { S.selZones = null; S.hlZone = null; S.selFrom = null; rerender(); });
-
   $$("[data-toggle]").forEach(x => x.onclick = e => {
     if (e.target.closest(".eid, .zone, .evchip, a, button:not([data-toggle])")) return;
     const open = x.closest(".sbody").classList.contains("open"); S.det[x.dataset.toggle] = !open; rerender(); });
@@ -2528,10 +2532,9 @@ function wire(j) {
     if (el) el.scrollIntoView({behavior: "smooth", block: "start"});
   });
   $$("[data-lithok]").forEach(b => b.onclick = () => { S.det["w:lithok"] = true; rerender(); });
-  $$("[data-lv]").forEach(b => b.onclick = () => openViewer(j.id));
   $$("[data-rerun]").forEach(b => b.onclick = () => rerunWith(j, JSON.parse(b.dataset.rerun)));
   $$("[data-isettings]").forEach(b => b.onclick = () => interpOpen(S.followId ? "conv" : undefined));
-  $$("[data-goto]").forEach(b => b.onclick = () => { S.tab = b.dataset.goto; S.pinned = true; rerender(); window.scrollTo(0, 0); });
+  $$("[data-goto]").forEach(b => b.onclick = () => { window.scrollTo(0, 0); goTab(b.dataset.goto); });
   $$("[data-evmode]").forEach(b => b.onclick = () => { S.evMode = b.dataset.evmode; rerender(); });
   $$("[data-raw]").forEach(b => b.onclick = () => { S.raw[b.dataset.raw] = !S.raw[b.dataset.raw]; rerender(); });
   $$("details[data-k]").forEach(d => d.addEventListener("toggle", () => { S.det[d.dataset.k] = d.open; }));
@@ -2548,7 +2551,9 @@ function wire(j) {
     try { const r = await post(`/api/rate/${j.id}`, {verdict: v ? v.v : "", note: $("#ratenote").value}); j.rating = r; if (R.run) R.run.rating = r; $("#ratemsg").textContent = "Saved."; loadRuns(); }
     catch (e) { $("#ratemsg").textContent = e.message; }
   };
-  if (S.tab === "well" || S.tab === "main" || S.tab === "answer") wireWell();
+  $$(".ztable tr[data-z]").forEach(tr => tr.onclick = () => {                         // a row: its layer on the logs above
+    pickLayers(S.picked.includes(tr.dataset.z) ? [] : [tr.dataset.z]);
+    const v = $(".lgslot"); if (v && v.getBoundingClientRect().bottom < 200) v.scrollIntoView({block: "start", behavior: "smooth"}); });
   $$("[data-goclaim]").forEach(b => b.onclick = () => { S.tab = "evidence"; S.evMode = "claims"; S.pinned = true; rerender();
     const el = $(`.ccard[data-claim="${b.dataset.goclaim}"]`); if (el) { window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - 120}); el.classList.add("flash"); } });
 }
@@ -2589,11 +2594,6 @@ function errorBox(j, res) {
   if (j.status === "stopped") return stoppedBox(j, res);
   const tb = res && res.traceback;
   return `<div class="errbox">${esc(j.error || (res && res.error) || j.status)}${tb ? `<details><summary><span class="caret">▶</span>Traceback</summary><pre>${esc(tb)}</pre></details>` : ""}</div>`;
-}
-function lithChips(zones) {
-  const by = new Map();
-  for (const z of zones) { const t = by.get(z.lithology) || [0, 0]; by.set(z.lithology, [t[0] + 1, t[1] + (z.thickness || 0)]); }
-  return [...by].sort((a, b) => b[1][1] - a[1][1]).map(([l, [n]]) => `<span class="lithchip"><span class="swatch" style="background:${lithColor(l)}"></span>${esc(l)}${n > 1 ? ` <small>&nbsp;×${n}</small>` : ""}</span>`).join("");
 }
 function gradeBar(claims) {
   const order = ["high", "moderate", "low"], n = claims.length || 1, by = {};
@@ -2968,7 +2968,7 @@ function zoneStrip(zones, top, base, unit, w = S.wellData) {
   for (const z of zs) {
     if (z.top > at + span * 0.002) html += `<span style="flex:${z.top - at} 0 0;background:transparent;cursor:default" title="${out}"></span>`;
     const wd = Math.max(z.base - z.top, span * 0.006), lab = zoneLabel(z, w);
-    html += `<span data-z="${z.zone}" style="flex:${wd} 0 0;background:${lithColor(z.lithology)}" title="${esc(lab)}${Z.user ? ` (${z.zone})` : ` · ${esc(z.lithology)}`} · ${fmtD(z.top)}–${fmtD(z.base)} ${esc(unit || "")}">${wd / span > Math.max(0.05, 0.017 * lab.length) ? esc(lab) : ""}</span>`;
+    html += `<span data-z="${z.zone}" style="flex:${wd} 0 0;background:${zoneCss(z, "90deg")}" title="${esc(lab)}${Z.user ? ` (${z.zone})` : ` · ${esc(zoneSays(z, w))}`} · ${fmtD(z.top)}–${fmtD(z.base)} ${esc(unit || "")}">${wd / span > Math.max(0.05, 0.017 * lab.length) ? esc(lab) : ""}</span>`;
     at = Math.max(at, z.base);
   }
   if (t1 > at + span * 0.002) html += `<span style="flex:${t1 - at} 0 0;background:transparent;cursor:default" title="${out}"></span>`;
@@ -3088,360 +3088,52 @@ function evidencePane(m, res, finished, calls) {
 }
 
 // ---------- the well logs ----------
-const LITH = [[/COAL/, "#4a4a4a"], [/ANHY|GYP|SALT|HALITE|EVAPOR/, "#d9bfe3"], [/DOLO/, "#c3a9dd"], [/CHALK/, "#e4ecf8"], [/MARL/, "#b9d6cb"],
-  [/LIME|CALC|CARBON/, "#a8cbec"], [/SHALY SAND|ARGILLACEOUS SAND|SANDY SHALE/, "#dccb7c"], [/CLEAN|SAND/, "#f3db6a"], [/SILT/, "#d6c59f"],
-  [/SHALY/, "#bdb98e"], [/SHALE|CLAY|MUD/, "#9eab8d"], [/NO_LITH|NO LITH|UNKNOWN|NO DATA|^NONE$/, "#eeeeee"]];
-function lithColor(name) {
-  const n = String(name || "").toUpperCase();
-  for (const [re, c] of LITH) if (re.test(n)) return c;
-  let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  return `hsl(${h} 42% 82%)`;
-}
-const TRACK_COLORS = {"Gamma ray": ["#2b7536", "#6b7280"], "Resistivity": ["#b42318", "#285aa6", "#8f5300"], "Density · neutron": ["#b42318", "#285aa6"],
-  "Sonic": ["#6b4fa0"], "Shale volume": ["#7a5c2e"], "Porosity": ["#285aa6", "#6b7280"], "Water saturation": ["#1f5fa8"], "Permeability": ["#b84e12"]};
-const FILLS = {VCL: [[0, 1], "left", "#cdb98f"], PHIE: [[0.5, 0], "right", "#9cc3e6"], SW: [[1, 0], "left", "#9bd39b"]};
-const TW = {track: 130, log: 142, depth: 58, lith: 84, flag: 22};
-function lithW(w, runs = 48) {                  // the lithology column: the runs' colours, then the zones (wider for a user's names)
-  if (zoneKind(w) !== "user") return TW.lith;
-  return runs + 4 + Math.round(Math.max(32, Math.min(124, Math.max(...w.zones.map(z => zoneLabel(z, w).length), 2) * 6 + 12)));
-}
 function niceStep(span, n) { const raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))); return [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= raw) || 10 * p; }
 function fmtV(v) { if (v == null) return "–"; const a = Math.abs(v); return a >= 1000 ? v.toFixed(0) : a >= 100 ? v.toFixed(1) : a >= 1 ? v.toFixed(2) : a >= 0.01 ? v.toFixed(3) : v.toPrecision(2); }
-const ZOOMS = [1, 1.5, 2, 3, 4, 6, 8];          // a plot's depth zoom: its height against the fitted one
-function plotZoom(p) { return (S.pz && S.pz[p]) || 1; }
-function setPlotZoom(p, how) {                  // out, fit or in; the depth at the middle of the view stays there
-  const sc = $(`#${p}scroll`), at = ZOOMS.indexOf(plotZoom(p));
-  const mid = sc && sc.scrollHeight ? (sc.scrollTop + sc.clientHeight / 2) / sc.scrollHeight : 0.5;
-  S.pz = {...(S.pz || {}), [p]: how === "fit" ? 1 : ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, at + (how === "in" ? 1 : -1)))]};
-  rerender();
-  const now = $(`#${p}scroll`); if (now) now.scrollTop = Math.max(0, mid * now.scrollHeight - now.clientHeight / 2);
+// What a value of curve c is read over (formation.readings): each layer, and of an interbedded layer each of its rock types
+// (a flag's share is the layer's); only those with a value.
+function readRows(w, c) {
+  const flag = w.flags.some(f => f.name === c);
+  return w.zones.flatMap(z => z.rocks && !flag ? z.rocks.map(r => ({...z, shares: null, lithology: r.lithology, stats: r.stats, rock: r})) : [z]).filter(z => z.stats && z.stats[c] != null);
 }
-// the log plot: o.p (an id prefix), o.H (height), o.only (track titles to show; all when absent), o.flags (flag names
-// to show; all when absent), o.key (zones to mark), o.strong (mark them as a picked zone is), o.width (the width to fill)
-function plotHtml(w, o) {
-  const tracks = o.only ? w.tracks.filter(t => o.only.includes(t.title)) : w.tracks;
-  const flags = o.flags ? w.flags.filter(f => o.flags.includes(f.name)) : w.flags;
-  const tw = {...TW, lith: lithW(w)}, Z = zoneWords(w);
-  const avail = (o.width || 1100) - 4 - tw.depth - tw.lith - tw.flag * flags.length;
-  const nlog = tracks.filter(t => t.log).length, unit = avail / Math.max(1, tracks.length + 0.1 * nlog);
-  tw.track = Math.round(Math.max(80, Math.min(170, unit))); tw.log = Math.round(Math.max(86, Math.min(185, unit * 1.1)));
-  const H = o.H, span = (w.base - w.top) || 1, y = d => (d - w.top) / span * H;
-  const ticks = []; const st = niceStep(span, Math.max(4, H / 70));
-  for (let d = Math.ceil(w.top / st) * st; d <= w.base + 1e-9; d += st) ticks.push(+d.toFixed(6));
-  const key = new Set(o.key || []);
-  let heads = `<div class="wp-h" style="width:${tw.depth}px"><div class="tt2">Depth</div><div class="subtle" style="font-size:10.5px">${esc(w.unit)}</div></div>
-    <div class="wp-h" style="width:${tw.lith}px"><div class="tt2">Lithology</div><div class="subtle lc" title="${esc(w.lithology_curve ? `the lithology log ${w.lithology_curve}` : lithOf(w).source === "mineral solver" ? `Petrophys's mineral solver, ${lithOf(w).domain} domain` : w.zone_bands ? "shale-volume bands" : "")}">${w.lithology_curve ? esc(w.lithology_curve) : lithOf(w).source === "mineral solver" ? `${esc(lithOf(w).curve)} (solved)` : w.zone_bands ? "VCL bands" : "–"}</div><div class="subtle" style="font-size:10.5px">${Z.user ? "and your zones" : Z.kind === "lithology" ? "and its zones" : `and ${Z.many}`}</div></div>`;
-  let bodies = `<svg width="${tw.depth}" height="${H}">${ticks.map(d => `<line x1="${tw.depth - 6}" x2="${tw.depth}" y1="${y(d)}" y2="${y(d)}" stroke="var(--faint)"/><text x="${tw.depth - 9}" y="${y(d) + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)" font-family="var(--mono)">${fmtD(d)}</text>`).join("")}</svg>`;
-  const LW = 48, fitN = Math.max(2, Math.floor((tw.lith - LW - 10) / 6));
-  bodies += `<svg width="${tw.lith}" height="${H}">${w.lithology.map(r => `<rect x="0" y="${y(r.top)}" width="${LW}" height="${Math.max(0.5, y(r.base) - y(r.top))}" fill="${lithColor(r.lithology)}"><title>${esc(r.lithology)} ${fmtD(r.top)}–${fmtD(r.base)}</title></rect>`).join("")}
-    ${w.zones.map(z => { const y0 = y(z.top), y1 = y(z.base), k = key.has(z.zone), on = S.hlZone === z.zone || (!!o.strong && k);
-      return `<g data-z="${z.zone}" style="cursor:pointer"><rect x="${LW + 2}" y="${y0}" width="${tw.lith - LW - 4}" height="${Math.max(1, y1 - y0)}" rx="3" fill="${on ? "var(--accent-soft)" : k ? "var(--navy-soft)" : "var(--surface-2)"}" stroke="${on ? "var(--accent)" : k ? "var(--navy)" : "var(--line)"}"/>
-      ${y1 - y0 > 13 ? `<text x="${(LW + tw.lith) / 2 + 1}" y="${(y0 + y1) / 2 + 4}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--navy)" font-family="var(${Z.user ? "--sans" : "--mono"})">${esc(fitText(zoneLabel(z, w), fitN))}</text>` : ""}<title>${esc(cap(zoneTitle(z.zone, w)))}${Z.user ? "" : ` ${esc(z.lithology)}`} ${fmtD(z.top)}–${fmtD(z.base)}</title></g>`; }).join("")}</svg>`;
-  for (const t of tracks) {
-    const W = t.log ? tw.log : tw.track, cols = TRACK_COLORS[t.title] || ["#1c2433", "#6b7280", "#8f5300"], cid = `${o.p}cp-${t.title.replace(/\W/g, "")}`;
-    heads += `<div class="wp-h" style="width:${W}px"><div class="tt2" title="${esc(t.title)}">${esc(t.title)}</div>${t.curves.map((c, i) => `<div class="cv${i ? " dash" : ""}" style="border-color:${cols[i % cols.length]};color:${cols[i % cols.length]}" title="${esc([c.name, c.about, c.unit, c.source === "LAS" ? "measured (LAS)" : "computed by Petrophys"].filter(Boolean).join(" · "))}"><div class="cn">${esc(c.name)}<span class="src ${c.source === "LAS" ? "l" : "p"}">${c.source === "LAS" ? "LAS" : "PP"}</span>${c.unit ? ` <small>${esc(c.unit)}</small>` : ""}</div><div class="cs"><span>${fmtV(c.scale[0])}</span><span>${fmtV(c.scale[1])}</span></div></div>`).join("")}</div>`;
-    const grid = [];
-    if (t.log) { const [a, b] = t.curves[0].scale.map(v => Math.log10(Math.max(v, 1e-9))); for (let e = Math.ceil(Math.min(a, b)); e <= Math.max(a, b); e++) grid.push((e - a) / (b - a) * W); }
-    else for (let q = 1; q < 4; q++) grid.push(q * W / 4);
-    let svg = `<svg width="${W}" height="${H}"><defs><clipPath id="${cid}"><rect width="${W}" height="${H}"/></clipPath></defs>`;
-    svg += grid.map(x => `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="var(--line-2)"/>`).join("") + ticks.map(d => `<line x1="0" x2="${W}" y1="${y(d)}" y2="${y(d)}" stroke="var(--line-2)"/>`).join("");
-    svg += w.zones.map(z => `<line x1="0" x2="${W}" y1="${y(z.top)}" y2="${y(z.top)}" stroke="var(--faint)" stroke-dasharray="2 3" opacity=".6"/>`).join("");
-    svg += `<g clip-path="url(#${cid})">`;
-    t.curves.forEach((c, i) => {
-      const [l, r] = c.scale;
-      const x = t.log ? (v => v > 0 ? (Math.log10(v) - Math.log10(l)) / (Math.log10(r) - Math.log10(l)) * W : null) : (v => (v - l) / (r - l) * W);
-      const segs = []; let cur = [];
-      c.values.forEach((v, k) => { const xv = v == null ? null : x(v); if (xv == null || !isFinite(xv)) { if (cur.length) segs.push(cur); cur = []; } else cur.push([Math.max(-4, Math.min(W + 4, xv)), y(w.depth[k])]); });
-      if (cur.length) segs.push(cur);
-      const fill = FILLS[c.name];
-      if (i === 0 && fill && fill[0][0] === l && fill[0][1] === r) {
-        const x0 = fill[1] === "left" ? 0 : W;
-        svg += segs.map(s => `<path d="M${x0} ${s[0][1].toFixed(1)}L${s.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("L")}L${x0} ${s[s.length - 1][1].toFixed(1)}Z" fill="${fill[2]}" opacity=".55"/>`).join("");
-      }
-      svg += segs.map(s => `<path d="M${s.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("L")}" fill="none" stroke="${cols[i % cols.length]}" stroke-width="${i ? 1.1 : 1.4}"${i ? ' stroke-dasharray="4 2"' : ""}/>`).join("");
-    });
-    bodies += svg + `</g></svg>`;
-  }
-  for (const f of flags) {
-    heads += `<div class="wp-h" style="width:${tw.flag}px;padding:6px 2px"><div style="writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;font-weight:700;color:var(--ink-2);height:56px;white-space:nowrap" title="${esc(f.name)}">${esc(f.name)}</div></div>`;
-    const dy = w.step / span * H;
-    bodies += `<svg width="${tw.flag}" height="${H}">${f.values.map((v, k) => v > 0 ? `<rect x="3" y="${(y(w.depth[k]) - dy / 2).toFixed(1)}" width="${tw.flag - 6}" height="${Math.max(1, dy).toFixed(1)}" fill="${/PAY/.test(f.name) ? "#2b7536" : /RES/.test(f.name) ? "#4f9a5a" : "#8bbf93"}"/>` : "").join("")}</svg>`;
-  }
-  const bands = w.zones.filter(z => key.has(z.zone) && z.zone !== S.hlZone).map(z => `<div class="zb${o.strong ? "" : " key"}" style="top:${y(z.top)}px;height:${Math.max(2, y(z.base) - y(z.top))}px"></div>`).join("");
-  const hz = w.zones.find(z => z.zone === S.hlZone);
-  const pz = plotZoom(o.p), at = ZOOMS.indexOf(pz);
-  return `<div class="wp"><div class="wp-in"><div class="wp-top"><div class="wp-read" id="${o.p}read"><span>Move over the logs to read the values at a depth; click ${Z.a} to pick it.</span></div>
-    <div class="wp-btns"><button data-pz="out" data-p="${o.p}" title="Zoom out on depth"${at <= 0 ? " disabled" : ""}>−</button><button data-pz="fit" data-p="${o.p}" title="${pz === 1 ? "The whole interval is in view" : "Back to the whole interval"}">Zoom${pz === 1 ? "" : ` ${pz}×`}</button><button data-pz="in" data-p="${o.p}" title="Zoom in on depth (then scroll the plot)"${at >= ZOOMS.length - 1 ? " disabled" : ""}>+</button>
-      <button class="wp-exp" data-lv="1" title="Open the log viewer full screen: zoom to any depth in full detail, choose the curves and their scales">⤢ Expand</button></div></div>
-    <div class="wp-heads">${heads}</div><div class="wp-scroll" id="${o.p}scroll"${o.frame ? ` style="max-height:${o.frame}px"` : ""}><div class="wp-body" id="${o.p}body" data-h="${H}" style="height:${H}px">${bodies}${bands}
-    ${hz ? `<div class="zb" style="top:${y(hz.top)}px;height:${Math.max(2, y(hz.base) - y(hz.top))}px"></div>` : ""}<div class="xh" id="${o.p}xh"></div></div></div></div></div>`;
-}
-function zoneTable(w, key, opt = {}) {
-  const k = new Set(key || []);
-  const flagNames = w.flags.map(f => f.name).filter(f => !opt.flags || opt.flags.includes(f));
-  const cols = [...w.means.map(c => [c, `${c} mean`]), ...w.medians.map(c => [c, `${c} median`]), ...flagNames.map(f => [f, `${f} %`])].filter(([c]) => w.zones.some(z => z.stats && z.stats[c] != null));
-  const Z = zoneWords(w);                      // a user's zones: the name is the zone (no lithology of its own)
+const rockSays = z => `${lithName(z.lithology)}, ${z.rock.share < 1 ? "<1" : Math.round(z.rock.share)}% of it`;
+function zoneTable(w, opt = {}) {
+  const label = new Map(w.flags.map(f => [f.name, f.label || f.name]));
+  const flags = w.flags.map(f => f.name).filter(f => (!opt.flags || opt.flags.includes(f)) && w.zones.some(z => z.stats && z.stats[f] > 0));
+  const cols = [...w.means.map(c => [c, `${c} mean`]), ...w.medians.map(c => [c, `${c} median`]), ...flags.map(f => [f, `${label.get(f)} %`])].filter(([c]) => readRows(w, c).length);
+  const cells = s => cols.map(([c]) => `<td class="num">${s && s[c] != null ? fmtV(s[c]) : "–"}</td>`).join("");
+  const rocks = z => (z.rocks || []).map(r => `<tr data-z="${z.zone}" class="rock${S.picked.includes(z.zone) ? " on" : ""}" title="${esc(`${z.zone}, its ${lithName(r.lithology).toLowerCase()} beds`)}"><td></td><td class="lith">${swatch(lithColor(r.lithology))}${esc(lithName(r.lithology))}, ${r.share < 1 ? "&lt;1" : Math.round(r.share)}%</td><td></td><td></td><td class="num">${fmtV(r.thickness)}</td>${opt.samples ? `<td class="num">${fmtN(r.samples)}</td>` : ""}${cells(r.stats)}</tr>`).join("");
+  const Z = zoneWords(w), look = z => swatch(zoneCss(z));                      // a user's zones: the name is the zone (no lithology of its own)
   return `<div class="tblwrap"><table class="t ztable"><thead><tr>${Z.user ? "<th>Your zone</th>" : `<th>${esc(cap(Z.one))}</th><th>Lithology</th>`}<th class="num">Top</th><th class="num">Base</th><th class="num">Thick&shy;ness</th>${opt.samples ? `<th class="num">Samples</th>` : ""}${cols.map(([, l]) => `<th class="num">${esc(l)}</th>`).join("")}</tr></thead><tbody>
-    ${w.zones.map(z => `<tr data-z="${z.zone}" class="${S.hlZone === z.zone ? "on" : k.has(z.zone) ? "key" : ""}">${Z.user ? `<td class="nw"><span class="swatch" style="background:${lithColor(z.lithology)}"></span><span class="zone named">${esc(zoneLabel(z, w))}</span> <span class="subtle mono" style="font-size:11px">${z.zone}</span></td>`
-      : `<td class="nw"><span class="zone">${z.zone}</span></td><td class="nw"><span class="swatch" style="background:${lithColor(z.lithology)}"></span>${esc(z.lithology)}</td>`}<td class="num">${fmtD(z.top)}</td><td class="num">${fmtD(z.base)}</td><td class="num">${fmtV(z.thickness)}</td>${opt.samples ? `<td class="num">${fmtN(z.samples)}</td>` : ""}${cols.map(([c]) => `<td class="num">${z.stats && z.stats[c] != null ? fmtV(z.stats[c]) : "–"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    ${w.zones.map(z => `<tr data-z="${z.zone}" class="${S.picked.includes(z.zone) ? "on" : ""}" title="Show it on the logs">${Z.user ? `<td class="nw">${look(z)}<span class="zone named">${esc(zoneLabel(z, w))}</span> <span class="subtle mono" style="font-size:11px">${z.zone}</span></td>`
+      : `<td class="nw"><span class="zone">${z.zone}</span></td><td class="lith">${look(z)}${esc(zoneSays(z, w))}</td>`}<td class="num">${fmtZ(z.top)}</td><td class="num">${fmtZ(z.base)}</td><td class="num">${fmtV(z.thickness)}</td>${opt.samples ? `<td class="num">${fmtN(z.samples)}</td>` : ""}${cells(z.stats)}</tr>${rocks(z)}`).join("")}</tbody></table></div>`;
 }
-// ---------- the log viewer: the interval's logs full screen, as a log-viewing program shows them ----------
-// Zoom and pan on depth (the curves come back at the window's own detail), the curves and tracks chosen by the user,
-// each track's scale, and every curve marked as measured (in the LAS file) or computed by Petrophys.
-// Data: /api/run/<id>/logview and /logdata.
-const L = {run: null, extent: "interval", meta: null, top: 0, base: 1, tracks: [], flags: [], data: null, source: "all",
-           panel: true, drag: null, seq: 0, cur: null, addTo: "new", query: "", timer: null};
-const LV_PALETTE = ["#285aa6", "#b42318", "#2b7536", "#8f5300", "#6b4fa0", "#1f5fa8", "#b84e12", "#6b7280"];
-const lvCurve = name => (L.meta.curves.find(c => c.name === name) || {name, unit: "", scale: [0, 1], kind: "curve", source: ""});
-const lvCss = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-async function openViewer(runId) {
-  let el = $("#lv");
-  if (!el) { el = document.createElement("div"); el.id = "lv"; el.className = "lv"; document.body.appendChild(el); }
-  el.hidden = false; el.innerHTML = `<div class="lv-wait"><span class="spin"></span>Opening the logs…</div>`;
-  Object.assign(L, {run: runId, data: null, cur: null});
-  try { await lvLoad(L.extent); } catch (e) { el.innerHTML = `<div class="lv-wait"><div class="errbox">${esc(e.message)}</div><button class="btn" id="lvx">Close</button></div>`; $("#lvx").onclick = closeViewer; }
-}
-function closeViewer() { const el = $("#lv"); if (el) { el.hidden = true; el.innerHTML = ""; } window.removeEventListener("resize", lvDraw); }
-async function lvLoad(extent) {
-  const m = await api(`/api/run/${L.run}/logview?extent=${extent}`);
-  L.extent = extent; L.meta = m; L.top = m.top; L.base = m.base;
-  L.tracks = m.tracks.map(t => ({title: t.title, log: t.log, curves: t.curves.map((n, i) => ({name: n, color: (TRACK_COLORS[t.title] || LV_PALETTE)[i % (TRACK_COLORS[t.title] || LV_PALETTE).length], scale: [...lvCurve(n).scale]}))}));
-  L.flags = [...m.flags];
-  lvFrame(); lvFetch(true);
-}
-function lvFrame() {                                  // the viewer's fixed parts; the canvases are drawn by lvDraw
-  const m = L.meta, el = $("#lv");
-  el.innerHTML = `<div class="lv-bar"><b>Log viewer</b><span class="subtle" id="lvtitle"></span><span class="grow"></span>
-      <div class="seg">${["interval", "well"].map(x => `<button data-lvx="${x}" class="${L.extent === x ? "on" : ""}">${x === "well" ? "Whole well" : "The interval"}</button>`).join("")}</div>
-      <div class="seg"><button data-lvz="out" title="Zoom out (−)">−</button><button data-lvz="fit" title="Back to all of it">Zoom</button><button data-lvz="in" title="Zoom in (+)">+</button></div>
-      <div class="seg" title="Show every curve, only those measured (in the LAS file), or only those Petrophys computed">${[["all", "All curves"], ["LAS", "Measured · LAS"], ["Petrophys", "Computed · Petrophys"]].map(([k, l]) => `<button data-lvs0="${k}" class="${L.source === k ? "on" : ""}">${l}</button>`).join("")}</div>
-      <button class="btn small" id="lvpanel">${L.panel ? "Hide" : "Show"} curves</button><button class="btn small" id="lvclose" title="Close (Esc)">Close ✕</button></div>
-    <div class="lv-read" id="lvread"><span>Scroll or drag to move along depth; Ctrl + scroll, or + and −, to zoom; double-click to zoom in; click ${zoneWords(m).a} to zoom to it. <span class="lv-tag las">LAS</span> measured, in the LAS file · <span class="lv-tag pp">PP</span> computed by Petrophys.</span></div>
-    <div class="lv-main"><canvas id="lvover" class="lv-over" width="44"></canvas>
-      <div class="lv-plot"><div class="lv-heads" id="lvheads"></div><div class="lv-body" id="lvbody"><canvas id="lvc"></canvas></div></div>
-      <div class="lv-side" id="lvside"${L.panel ? "" : " hidden"}></div></div>`;
-  $("#lvclose").onclick = closeViewer;
-  $("#lvpanel").onclick = () => { L.panel = !L.panel; $("#lvside").hidden = !L.panel; $("#lvpanel").textContent = `${L.panel ? "Hide" : "Show"} curves`; lvDraw(); };
-  $$("[data-lvx]").forEach(b => b.onclick = () => lvLoad(b.dataset.lvx).catch(e => toast(e.message)));
-  $$("[data-lvz]").forEach(b => b.onclick = () => b.dataset.lvz === "fit" ? lvWindow(m.top, m.base) : lvZoom(b.dataset.lvz === "in" ? 0.5 : 2));
-  $$("[data-lvs0]").forEach(b => b.onclick = () => { L.source = b.dataset.lvs0; $$("[data-lvs0]").forEach(x => x.classList.toggle("on", x === b)); lvHeads(); lvDraw(); });
-  lvWire(); lvSide(); lvHeads(); lvDraw();
-  window.addEventListener("resize", lvDraw);
-}
-function lvWindow(top, base) {                        // set the depth window, kept inside the extent and no thinner than a few samples
-  const m = L.meta, least = Math.max(5 * (m.step || 0.1), (m.base - m.top) / 5000);
-  let span = Math.min(m.base - m.top, Math.max(least, base - top));
-  let t = Math.max(m.top, Math.min(m.base - span, top));
-  L.top = t; L.base = t + span; lvDraw(); lvFetch(false);
-}
-function lvZoom(f, at) { const c = at ?? (L.top + L.base) / 2, s = (L.base - L.top) * f; lvWindow(c - (c - L.top) * f, c - (c - L.top) * f + s); }
-function lvNames() { return [...new Set([...L.tracks.flatMap(t => t.curves.map(c => c.name)), ...L.flags])]; }
-const lvOn = name => L.source === "all" || lvCurve(name).source === L.source;      // the source filter
-function lvTracks() { return L.tracks.map(t => ({...t, curves: t.curves.filter(c => lvOn(c.name))})).filter(t => t.curves.length); }
-function lvFlags() { return L.flags.filter(lvOn); }
-function lvFetch(now) {                               // the curves for the window (with a margin either side), after a short pause
-  clearTimeout(L.timer);
-  L.timer = setTimeout(async () => {
-    const seq = ++L.seq, span = L.base - L.top, m = L.meta, names = lvNames();
-    const top = Math.max(m.top, L.top - span / 2), base = Math.min(m.base, L.base + span / 2);
-    const points = Math.max(600, 3 * (($("#lvc") && $("#lvc").clientHeight) || 700));
-    try {
-      const d = await api(`/api/run/${L.run}/logdata?extent=${L.extent}&top=${top}&base=${base}&points=${points}&curves=${encodeURIComponent(names.join(","))}`);
-      if (seq === L.seq) { L.data = d; lvDraw(); }
-    } catch (e) { toast(e.message); }
-  }, now ? 0 : 140);
-}
-function lvLayout() {                                 // the columns across the canvas: depth, lithology and zones, the tracks, the flags
-  const W = $("#lvbody").clientWidth, dep = 64, lith = zoneKind(L.meta) === "user" ? lithW(L.meta, 44) : 92, fw = 18, ts = lvTracks(), fs = lvFlags(), n = ts.length;
-  const tw = Math.max(96, Math.floor((W - dep - lith - fw * fs.length) / Math.max(1, n)));
-  let x = dep + lith;
-  return {W: Math.max(W, dep + lith + tw * n + fw * fs.length), dep, lith, fw, tw, ts, fs, tracks: ts.map(() => (x += tw) - tw), flags: fs.map(() => (x += fw) - fw)};
-}
-function lvHeads() {
-  const g = lvLayout();
-  $("#lvheads").innerHTML = `<div class="lvh" style="width:${g.dep}px"><b>Depth</b><small>${esc(L.meta.unit)}</small></div><div class="lvh" style="width:${g.lith}px"><b>Lithology</b><small>${zoneKind(L.meta) === "user" ? "and your zones" : zoneKind(L.meta) === "lithology" ? "and its zones" : `and ${zoneWord(L.meta, 2)}`}</small></div>` +
-    g.ts.map(t => `<div class="lvh" style="width:${g.tw}px"><b title="${esc(t.title)}">${esc(t.title)}</b>${t.curves.map(c => { const u = lvCurve(c.name), las = u.source === "LAS";
-      return `<div class="lvcv" style="color:${c.color}" title="${esc([c.name, u.about, u.unit, las ? "measured: in the LAS file" : "computed by Petrophys"].filter(Boolean).join(" · "))}"><span>${fmtV(c.scale[0])}</span><b><span class="lv-tag ${las ? "las" : "pp"}">${las ? "LAS" : "PP"}</span>${esc(c.name)}</b><span>${fmtV(c.scale[1])}</span></div>`; }).join("")}<small>${t.log ? "log scale" : "linear"}${t.curves[0] && lvCurve(t.curves[0].name).unit ? ` · ${esc(lvCurve(t.curves[0].name).unit)}` : ""}</small></div>`).join("") +
-    g.fs.map(f => `<div class="lvh lvf" style="width:${g.fw}px" title="${esc(f)} · flag computed by Petrophys"><span>${esc(f)}</span></div>`).join("");
-}
-function lvDraw() {
-  const cv = $("#lvc"), body = $("#lvbody"); if (!cv || !L.meta) return;
-  const g = lvLayout(), H = body.clientHeight, dpr = window.devicePixelRatio || 1, m = L.meta;
-  cv.width = g.W * dpr; cv.height = H * dpr; cv.style.width = g.W + "px"; cv.style.height = H + "px";
-  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, g.W, H);
-  const span = L.base - L.top, y = d => (d - L.top) / span * H;
-  const line = lvCss("--line-2"), faint = lvCss("--faint"), muted = lvCss("--muted"), navy = lvCss("--navy"), ink = lvCss("--ink");
-  c.fillStyle = lvCss("--surface"); c.fillRect(0, 0, g.W, H);
-  c.font = `11px ${lvCss("--mono") || "monospace"}`; c.textBaseline = "middle";
-  const st = niceStep(span, Math.max(4, H / 64)), ticks = [];
-  for (let d = Math.ceil(L.top / st) * st; d <= L.base + 1e-9; d += st) ticks.push(+d.toFixed(6));
-  c.fillStyle = muted; c.textAlign = "right";
-  for (const d of ticks) { c.fillText(fmtD(d), g.dep - 9, y(d)); c.strokeStyle = faint; c.beginPath(); c.moveTo(g.dep - 6, y(d)); c.lineTo(g.dep, y(d)); c.stroke(); }
-  const LW = 44;                                       // lithology runs, then the zones beside them
-  for (const r of m.lithology) { if (r.base < L.top || r.top > L.base) continue; c.fillStyle = lithColor(r.lithology); c.fillRect(g.dep, y(r.top), LW, Math.max(0.6, y(r.base) - y(r.top))); }
-  const named = zoneKind(m) === "user", fitN = Math.max(2, Math.floor((g.lith - LW - 10) / 6));
-  c.textAlign = "center"; c.font = `700 10px ${lvCss(named ? "--sans" : "--mono") || "monospace"}`;
-  for (const z of m.zones) {
-    if (z.base < L.top || z.top > L.base) continue;
-    const y0 = y(z.top), y1 = y(z.base);
-    c.fillStyle = lvCss("--surface-2"); c.strokeStyle = lvCss("--line"); c.beginPath(); c.rect(g.dep + LW + 2, y0, g.lith - LW - 4, Math.max(1, y1 - y0)); c.fill(); c.stroke();
-    if (y1 - y0 > 13) { c.fillStyle = navy; c.fillText(fitText(zoneLabel(z, m), fitN), g.dep + LW + (g.lith - LW) / 2, Math.max(8, Math.min(H - 8, (Math.max(0, y0) + Math.min(H, y1)) / 2))); }
-  }
-  const D = L.data, dep = D ? D.depth : [];
-  g.ts.forEach((t, i) => {
-    const x0 = g.tracks[i], W = g.tw;
-    c.save(); c.beginPath(); c.rect(x0, 0, W, H); c.clip();
-    c.strokeStyle = line; c.lineWidth = 1; c.beginPath();
-    if (t.log && t.curves[0]) { const [a, b] = t.curves[0].scale.map(v => Math.log10(Math.max(v, 1e-9))); for (let e = Math.ceil(Math.min(a, b)); e <= Math.max(a, b); e++) { const x = x0 + (e - a) / (b - a) * W; c.moveTo(x, 0); c.lineTo(x, H); } }
-    else for (let q = 1; q < 4; q++) { c.moveTo(x0 + q * W / 4, 0); c.lineTo(x0 + q * W / 4, H); }
-    for (const d of ticks) { c.moveTo(x0, y(d)); c.lineTo(x0 + W, y(d)); }
-    c.stroke();
-    c.strokeStyle = faint; c.setLineDash([2, 3]); c.beginPath();
-    for (const z of m.zones) if (z.top >= L.top && z.top <= L.base) { c.moveTo(x0, y(z.top)); c.lineTo(x0 + W, y(z.top)); }
-    c.stroke(); c.setLineDash([]);
-    t.curves.forEach((cu, k) => {
-      const vals = D && D.values[cu.name]; if (!vals) return;
-      const [l, r] = cu.scale, lg = t.log;
-      const X = lg ? (v => v > 0 ? x0 + (Math.log10(v) - Math.log10(Math.max(l, 1e-9))) / (Math.log10(Math.max(r, 1e-9)) - Math.log10(Math.max(l, 1e-9))) * W : null) : (v => x0 + (v - l) / (r - l) * W);
-      const segs = []; let cur = [];
-      for (let j = 0; j < vals.length; j++) { const v = vals[j], xv = v == null ? null : X(v); if (xv == null || !isFinite(xv)) { if (cur.length) segs.push(cur); cur = []; } else cur.push([Math.max(x0 - 4, Math.min(x0 + W + 4, xv)), y(dep[j])]); }
-      if (cur.length) segs.push(cur);
-      const fill = FILLS[cu.name];
-      if (k === 0 && fill) { const xe = fill[1] === "left" ? x0 : x0 + W; c.fillStyle = fill[2]; c.globalAlpha = 0.5;
-        for (const s of segs) { c.beginPath(); c.moveTo(xe, s[0][1]); for (const p of s) c.lineTo(p[0], p[1]); c.lineTo(xe, s[s.length - 1][1]); c.closePath(); c.fill(); } c.globalAlpha = 1; }
-      c.strokeStyle = cu.color; c.lineWidth = k ? 1.1 : 1.5; c.setLineDash(k ? [4, 2] : []);
-      for (const s of segs) { c.beginPath(); if (s.length === 1) c.rect(s[0][0] - 1, s[0][1] - 1, 2, 2); else { c.moveTo(s[0][0], s[0][1]); for (const p of s) c.lineTo(p[0], p[1]); } c.stroke(); }
-      c.setLineDash([]);
-    });
-    c.restore(); c.strokeStyle = lvCss("--line"); c.beginPath(); c.moveTo(x0 + 0.5, 0); c.lineTo(x0 + 0.5, H); c.stroke();
+// ---------- the log viewer on the page (js/logviewer.js) ----------
+// One viewer in the conversation (in the well's card, or beside the findings) and one in the Well logs tab, each kept
+// while the page draws itself again. They show the layers picked: S.picked, one list for the whole page.
+const VIEWS = {};
+const logSlot = name => `<div class="lgslot ${name}" data-view="${name}"></div>`;
+function logsMount(run) {
+  $$(".lgslot").forEach(slot => {
+    const name = slot.dataset.view;
+    const v = VIEWS[name] = VIEWS[name] || new LogView({compact: name === "talk", onclose: name === "talk" ? closeLogs : null, onpick: ids => pickLayers(ids), onexpand: ids => openViewer(S.job, ids, S.keyZones || [])});
+    slot.appendChild(v.el); v.back(); v.open(run, {layers: S.picked, marked: S.keyZones || []});
   });
-  const dy = D && dep.length > 1 ? Math.abs(y(dep[1]) - y(dep[0])) : 2;
-  g.fs.forEach((f, i) => { const vals = D && D.values[f]; if (!vals) return; c.fillStyle = /PAY/.test(f) ? "#2b7536" : /RES/.test(f) ? "#4f9a5a" : /BAD/.test(f) ? "#b42318" : "#8bbf93";
-    for (let j = 0; j < vals.length; j++) if (vals[j] > 0) c.fillRect(g.flags[i] + 3, y(dep[j]) - dy / 2, g.fw - 6, Math.max(1, dy)); });
-  if (L.cur != null) { c.strokeStyle = ink; c.globalAlpha = 0.55; c.lineWidth = 1; c.beginPath(); c.moveTo(g.dep, y(L.cur)); c.lineTo(g.W, y(L.cur)); c.stroke(); c.globalAlpha = 1; }
-  const every = D ? D.every : 1;
-  $("#lvtitle").textContent = `${fmtD(+L.top.toFixed(2))}–${fmtD(+L.base.toFixed(2))} ${m.unit} on screen (${fmtV(span)} ${m.unit} of ${fmtV(m.base - m.top)}) · ${every > 1 ? `every ${every}th sample` : "every sample"}`;
-  lvOver();
 }
-function lvOver() {                                   // the whole extent in a strip, the window on screen marked
-  const cv = $("#lvover"), m = L.meta; if (!cv) return;
-  const H = cv.parentElement.clientHeight, dpr = window.devicePixelRatio || 1;
-  cv.height = H * dpr; cv.width = 44 * dpr; cv.style.height = H + "px"; cv.style.width = "44px";
-  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, 44, H);
-  const y = d => (d - m.top) / ((m.base - m.top) || 1) * H;
-  for (const r of m.lithology) { c.fillStyle = lithColor(r.lithology); c.fillRect(8, y(r.top), 28, Math.max(0.5, y(r.base) - y(r.top))); }
-  c.strokeStyle = lvCss("--accent"); c.lineWidth = 2; c.strokeRect(4, y(L.top) + 1, 36, Math.max(4, y(L.base) - y(L.top) - 2));
-}
-function lvAt(ev) { const r = $("#lvc").getBoundingClientRect(); return L.top + (ev.clientY - r.top) / r.height * (L.base - L.top); }
-function lvRead(d) {                                  // the values at the nearest sample
-  const D = L.data, m = L.meta; if (!D || !D.depth.length) return;
-  let lo = 0, hi = D.depth.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (D.depth[mid] < d) lo = mid; else hi = mid; }
-  const k = Math.abs(D.depth[lo] - d) <= Math.abs(D.depth[hi] - d) ? lo : hi, z = m.zones.find(q => d >= q.top && d <= q.base), Z = zoneWords(m);
-  const vals = lvTracks().flatMap(t => t.curves).map(cu => `<span class="rv1">${esc(cu.name)} <b>${fmtV((D.values[cu.name] || [])[k])}</b>${lvCurve(cu.name).unit ? ` <small>${esc(lvCurve(cu.name).unit)}</small>` : ""}</span>`);
-  const fl = lvFlags().filter(f => (D.values[f] || [])[k] > 0).map(esc);
-  $("#lvread").innerHTML = `<span class="rv1"><b>${fmtD(D.depth[k])} ${esc(m.unit)}</b></span>${z ? `<span class="rv1"><span class="zone${Z.user ? " named" : ""}">${esc(zoneLabel(z, m))}</span> ${Z.user ? z.zone : esc(z.lithology)}</span>` : `<span class="rv1 subtle">outside ${Z.the}</span>`}${vals.join("")}${fl.length ? `<span class="rv1">flags <b>${fl.join(", ")}</b></span>` : ""}`;
-}
-function lvWire() {
-  const cv = $("#lvc"), ov = $("#lvover"); cv.style.cursor = "grab";
-  cv.onwheel = ev => { ev.preventDefault(); const span = L.base - L.top;
-    if (ev.ctrlKey || ev.metaKey) lvZoom(Math.exp(Math.max(-1, Math.min(1, ev.deltaY * 0.004))), lvAt(ev));
-    else lvWindow(L.top + ev.deltaY / cv.clientHeight * span, L.base + ev.deltaY / cv.clientHeight * span); };
-  cv.onmousedown = ev => { L.drag = {y: ev.clientY, top: L.top, base: L.base}; cv.style.cursor = "grabbing"; ev.preventDefault(); };
-  cv.onmousemove = ev => {
-    if (L.drag) { const dd = (L.drag.y - ev.clientY) / cv.clientHeight * (L.drag.base - L.drag.top); lvWindow(L.drag.top + dd, L.drag.base + dd); return; }
-    L.cur = lvAt(ev); lvRead(L.cur); lvDraw(); };
-  const up = ev => { const g = L.drag; L.drag = null; cv.style.cursor = "grab"; if (!g || Math.abs(ev.clientY - g.y) >= 3) return;
-    const lay = lvLayout(), r = cv.getBoundingClientRect(), x = ev.clientX - r.left, d = lvAt(ev), z = L.meta.zones.find(q => d >= q.top && d <= q.base);
-    if (z && x >= lay.dep && x <= lay.dep + lay.lith) { const pad = (z.base - z.top) * 0.1; lvWindow(z.top - pad, z.base + pad); } };   // a click on a zone: zoom to it
-  cv.onmouseup = up; cv.onmouseleave = ev => { if (L.drag) up(ev); L.cur = null; lvDraw(); };
-  cv.ondblclick = ev => lvZoom(0.5, lvAt(ev));
-  const jump = ev => { const r = ov.getBoundingClientRect(), m = L.meta, d = m.top + (ev.clientY - r.top) / r.height * (m.base - m.top), s = L.base - L.top; lvWindow(d - s / 2, d + s / 2); };
-  ov.onmousedown = ev => { jump(ev); ov.onmousemove = jump; }; ov.onmouseup = ov.onmouseleave = () => { ov.onmousemove = null; };
-}
-document.addEventListener("keydown", ev => { const el = $("#lv"); if (!el || el.hidden || /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return;
-  if (ev.key === "Escape") closeViewer();
-  else if (ev.key === "+" || ev.key === "=") lvZoom(0.5); else if (ev.key === "-") lvZoom(2);
-  else if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { const s = (L.base - L.top) * 0.2 * (ev.key === "ArrowDown" ? 1 : -1); lvWindow(L.top + s, L.base + s); ev.preventDefault(); } });
-function lvSide() {                                   // the tracks as they stand, and every curve of the well to add
-  const side = $("#lvside"), m = L.meta; if (!side) return;
-  const shown = new Set(lvNames()), q = L.query.trim().toLowerCase();
-  const list = m.curves.filter(c => !q || `${c.name} ${c.about} ${c.family || ""}`.toLowerCase().includes(q));
-  side.innerHTML = `<div class="lv-sh">Tracks</div>${L.tracks.map((t, i) => `<div class="lv-track"><div class="lv-th"><b>${esc(t.title)}</b><span class="grow"></span>
-      <button class="link" data-lvlog="${i}" title="Switch between a linear and a logarithmic scale">${t.log ? "log" : "linear"}</button><button class="link" data-lvdel="${i}" title="Remove the track">remove</button></div>
-      ${t.curves.map((c, k) => `<div class="lv-cv"><span class="lv-dot" style="background:${c.color}"></span><span class="lv-tag ${lvCurve(c.name).source === "LAS" ? "las" : "pp"}">${lvCurve(c.name).source === "LAS" ? "LAS" : "PP"}</span><b>${esc(c.name)}</b><input data-lvs="${i},${k},0" value="${c.scale[0]}" title="The value at the track's left edge"><input data-lvs="${i},${k},1" value="${c.scale[1]}" title="The value at the track's right edge"><button class="link" data-lvrm="${i},${k}" title="Take the curve off the track">✕</button></div>`).join("")}</div>`).join("")}
-    ${L.flags.length ? `<div class="lv-track"><div class="lv-th"><b>Flags</b></div>${L.flags.map(f => `<div class="lv-cv"><span class="lv-tag ${lvCurve(f).source === "LAS" ? "las" : "pp"}">${lvCurve(f).source === "LAS" ? "LAS" : "PP"}</span><b>${esc(f)}</b><span class="grow"></span><button class="link" data-lvfl="${esc(f)}">✕</button></div>`).join("")}</div>` : ""}
-    <div class="lv-sh" style="margin-top:14px">Every curve <span class="subtle">· ${m.curves.length}</span></div>
-    <input id="lvq" placeholder="Find a curve" value="${esc(L.query)}">
-    <div class="lv-add">Add to <select id="lvto"><option value="new">a new track</option>${L.tracks.map((t, i) => `<option value="${i}"${L.addTo === String(i) ? " selected" : ""}>${esc(t.title)}</option>`).join("")}</select></div>
-    ${[["LAS", "Measured: in the LAS file"], ["Petrophys", "Computed by Petrophys"]].map(([src, head]) => { const part = list.filter(c => c.source === src);
-      return `<div class="lv-gh"><span class="lv-tag ${src === "LAS" ? "las" : "pp"}">${src === "LAS" ? "LAS" : "PP"}</span>${head} <span class="subtle">· ${part.length}</span></div>
-        <div class="lv-list">${part.map(c => `<button class="lv-item${shown.has(c.name) ? " on" : ""}" data-lvadd="${esc(c.name)}" title="${esc([c.about, c.unit].filter(Boolean).join(" · "))}">
-          <b>${esc(c.name)}</b><small>${esc(c.kind === "curve" ? (c.unit || "") : c.kind)}</small><span class="grow"></span><span>${shown.has(c.name) ? "shown" : "add"}</span></button>`).join("") || `<div class="subtle" style="padding:4px 2px">none</div>`}</div>`; }).join("")}`;
-  const redo = () => { lvSide(); lvHeads(); lvDraw(); lvFetch(true); };
-  $("#lvq").oninput = ev => { L.query = ev.target.value; const pos = ev.target.selectionStart; lvSide(); const n = $("#lvq"); n.focus(); n.setSelectionRange(pos, pos); };
-  $("#lvto").onchange = ev => { L.addTo = ev.target.value; };
-  $$("[data-lvlog]").forEach(b => b.onclick = () => { const t = L.tracks[+b.dataset.lvlog]; t.log = !t.log; redo(); });
-  $$("[data-lvdel]").forEach(b => b.onclick = () => { L.tracks.splice(+b.dataset.lvdel, 1); L.addTo = "new"; redo(); });
-  $$("[data-lvrm]").forEach(b => b.onclick = () => { const [i, k] = b.dataset.lvrm.split(",").map(Number); L.tracks[i].curves.splice(k, 1); if (!L.tracks[i].curves.length) { L.tracks.splice(i, 1); L.addTo = "new"; } redo(); });
-  $$("[data-lvfl]").forEach(b => b.onclick = () => { L.flags = L.flags.filter(f => f !== b.dataset.lvfl); redo(); });
-  $$("[data-lvs]").forEach(inp => inp.onchange = () => { const [i, k, e] = inp.dataset.lvs.split(",").map(Number), v = parseFloat(inp.value); if (isFinite(v)) { L.tracks[i].curves[k].scale[e] = v; lvHeads(); lvDraw(); } });
-  $$("[data-lvadd]").forEach(b => b.onclick = () => { const name = b.dataset.lvadd, c = lvCurve(name);
-    if (lvNames().includes(name)) { L.flags = L.flags.filter(f => f !== name); L.tracks.forEach(t => t.curves = t.curves.filter(x => x.name !== name)); L.tracks = L.tracks.filter(t => t.curves.length); L.addTo = "new"; }
-    else if (c.kind === "flag") L.flags.push(name);
-    else if (L.addTo !== "new" && L.tracks[+L.addTo]) { const t = L.tracks[+L.addTo]; t.curves.push({name, color: LV_PALETTE[(t.curves.length + 3) % LV_PALETTE.length], scale: [...c.scale]}); }
-    else L.tracks.push({title: name, log: !!c.log, curves: [{name, color: LV_PALETTE[L.tracks.length % LV_PALETTE.length], scale: [...c.scale]}]});
-    redo(); });
-}
+function pickLayers(ids, from = null) { S.picked = ids; S.selFrom = ids.length ? from : null; rerender(); }      // from: the finding whose layers these are
 function wellPane(m, res, finished) {
   const w = m.well;
   if (!w) return `<div class="card"><div class="cb"><div class="thinking">${finished ? "This run has no plot of the well (it was asked before the plot existed, or failed before Petrophys read the well)." : `<span class="spin"></span>The logs appear here once Petrophys has interpreted the well.`}</div></div></div>`;
   if (w.error) return `<div class="errbox">The plot could not be drawn: ${esc(w.error)}</div>`;
   S.wellData = w;
-  const zoom = plotZoom("wp"), iv = res && res.interval, Z = zoneWords(w);
-  let html = `<div class="wtools"><div><b>${esc((iv && iv.name) || "The interval")}</b> <span class="subtle">${esc(fmtD(w.top))}–${esc(fmtD(w.base))} ${esc(w.unit)} · ${fmtN(w.samples)} samples · ${esc(Z.count(w.zones.length))}${Z.user ? esc(zonesFile(w)) : res ? esc(`, ${lithText(res.lithology)}`) : ""}</span></div>
-    <span class="grow"></span><button class="btn" data-lv="1" title="Full screen: zoom and move along depth, choose the curves and their scales">Open the log viewer ⤢</button></div>` + plotLegend();
-  html += plotHtml(w, {p: "wp", H: Math.round(680 * zoom), width: ($("#run") && $("#run").clientWidth) || 1100});
-  const liths = [...new Set(w.lithology.map(r => r.lithology))];
-  html += `<div class="legend2" style="margin-top:8px"><b style="color:var(--ink-2)">Lithology</b>${liths.map(l => `<span><span class="swatch" style="background:${lithColor(l)}"></span>${esc(l)}</span>`).join("")}</div>`;
+  const iv = res && res.interval, Z = zoneWords(w);
+  let html = `<div class="wtools"><div><b>${esc((iv && iv.name) || "The interval")}</b> <span class="subtle">${fmtZ(w.top)}–${fmtZ(w.base)} ${esc(w.unit)} · ${fmtN(w.samples)} samples · ${esc(Z.count(w.zones.length))}${Z.user ? esc(zonesFile(w)) : res ? esc(`, ${lithText(res.lithology)}`) : ""}</span></div></div>${logSlot("tab")}`;
   if (m.display && m.display.file && S.job) html += `<details class="basis"${S.det.pview ? " open" : ""} data-k="pview"><summary><span class="caret">▶</span> The interval as Petrophys displays it</summary>
     <div class="bnote">The standard log display of the interval, drawn by Petrophys (its log viewer), with ${Z.the} as the lithology track.</div>
     <img src="/api/run/${esc(S.job)}/figures/${esc(m.display.file)}" alt="The interval's log display by Petrophys" loading="lazy" style="display:block;max-width:100%;height:auto;margin:0 auto"></details>`;
-  html += `<h3 class="sec">${esc(cap(Z.the))}</h3>` + zoneTable(w, [], {samples: true}) +
-    `<div class="wnote">The curves as Petrophys interpreted this interval. The values here are plain means of the samples in ${Z.each} (permeability: the median), for orientation; the answer's numbers come from the results in Evidence, which the model opened with its tools.</div>`;
+  html += `<h3 class="sec">${esc(cap(Z.the))}</h3>` + zoneTable(w, {samples: true}) +
+    `<div class="wnote">The curves as Petrophys interpreted this interval. The values here are plain means of the samples in ${Z.each} (permeability: the median)${w.zones.some(z => z.rocks) ? `, an interbedded ${Z.one}'s for each of its rock types` : ""}, for orientation; the answer's numbers come from the results in Evidence, which the model opened with its tools.</div>`;
   return html;
-}
-function plotLegend() {
-  return `<div class="legend2" style="margin-bottom:8px"><span><span style="font-size:10px;font-weight:700;padding:0 4px;border-radius:3px;background:var(--pp-soft);color:var(--pp)">PP</span> computed by Petrophys</span><span><span style="font-size:10px;font-weight:700;padding:0 4px;border-radius:3px;background:var(--code);color:var(--muted)">LAS</span> measured</span>
-    <span>Shaded: <span class="swatch" style="background:#cdb98f"></span>shale volume, <span class="swatch" style="background:#9cc3e6"></span>effective porosity, <span class="swatch" style="background:#9bd39b"></span>hydrocarbon (1 − SW)</span></div>`;
-}
-function wirePlot(p) {
-  const w = S.wellData, body = $(`#${p}body`); if (!w || !body) return;
-  const H = +body.dataset.h, span = (w.base - w.top) || 1;
-  const xh = $(`#${p}xh`), read = $(`#${p}read`);
-  const at = ev => { const r = body.getBoundingClientRect(); return w.top + (ev.clientY - r.top) / H * span; };
-  const index = d => { let lo = 0, hi = w.depth.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (w.depth[mid] < d) lo = mid; else hi = mid; } return Math.abs(w.depth[lo] - d) <= Math.abs(w.depth[hi] - d) ? lo : hi; };
-  const zoneAt = d => w.zones.find(z => d >= z.top && d <= z.base), Z = zoneWords(w);
-  body.onmousemove = ev => {
-    const d = at(ev), k = index(d), z = zoneAt(d);
-    xh.style.display = "block"; xh.style.top = `${(w.depth[k] - w.top) / span * H}px`;
-    const vals = w.tracks.flatMap(t => t.curves).map(c => `<span class="rv1">${esc(c.name)} <b>${fmtV(c.values[k])}</b>${c.unit ? ` <small>${esc(c.unit)}</small>` : ""}</span>`);
-    const fl = w.flags.filter(f => f.values[k] > 0).map(f => esc(f.name));
-    read.innerHTML = `<span class="rv1"><b>${fmtD(w.depth[k])} ${esc(w.unit)}</b></span>${z ? `<span class="rv1"><span class="zone${Z.user ? " named" : ""}">${esc(zoneLabel(z, w))}</span> ${Z.user ? z.zone : esc(z.lithology)}</span>` : `<span class="rv1 subtle">outside ${Z.the}</span>`}${vals.join("")}${fl.length ? `<span class="rv1">flags <b>${fl.join(", ")}</b></span>` : ""}`;
-  };
-  body.onmouseleave = () => { xh.style.display = "none"; };
-  body.onclick = ev => { const z = zoneAt(at(ev)); S.hlZone = z ? (S.hlZone === z.zone ? null : z.zone) : null; rerender(); };
-  scrollToZone(p);
-}
-function wireWell() {
-  for (const p of ["wp", "sp", "lp"]) wirePlot(p);
-  $$(".ztable tr[data-z]").forEach(tr => tr.onclick = () => { S.hlZone = S.hlZone === tr.dataset.z ? null : tr.dataset.z; rerender(); });
-  $$("[data-pz]").forEach(b => b.onclick = ev => { ev.stopPropagation(); setPlotZoom(b.dataset.p, b.dataset.pz); });
-}
-function scrollToZone(p, zone) {
-  const w = S.wellData, sc = $(`#${p}scroll`), body = $(`#${p}body`), z = w && w.zones.find(x => x.zone === (zone || S.hlZone));
-  if (!sc || !z || !body) return;
-  const H = +body.dataset.h, y0 = (z.top - w.top) / ((w.base - w.top) || 1) * H;
-  if (y0 < sc.scrollTop || y0 > sc.scrollTop + sc.clientHeight - 40) sc.scrollTop = Math.max(0, y0 - 60);
 }
 
 // ---------- the interpretation: the run told as a petrophysicist reads a report ----------
@@ -3453,7 +3145,7 @@ const CURVE_COLOR = {VCL: "#8a6a2e", PHIE: "#2f7fc1", SW: "#1f3a68", PERM: "#b84
 const CONF = {high: "High confidence", moderate: "Moderate confidence", low: "Low confidence", hypothesis: "Not settled", undetermined: "Undetermined", "not indicated": "Not indicated"};
 function curvesIn(text, w) {
   if (!w) return [];
-  const have = [...w.means, ...w.medians, ...w.flags.map(f => f.name)].filter(c => w.zones.some(z => z.stats && z.stats[c] != null));
+  const have = [...w.means, ...w.medians, ...w.flags.map(f => f.name)].filter(c => readRows(w, c).length);
   const at = c => {
     const m = new RegExp(`(?<![A-Za-z0-9_])${c}(?![A-Za-z0-9_])`).exec(text);
     const v = WORDS[c] ? WORDS[c].exec(text) : null;
@@ -3472,8 +3164,13 @@ function knownZones(text) {
   const w = S.wellData, named = zonesIn(text);
   return w && named.size ? w.zones.filter(z => named.has(z.zone)).map(z => z.zone) : [];
 }
+function zoneMark(z, y) {                        // a layer's lithology beside its bar: 9 px of its colour, or of its beds' by share
+  let at = 0;
+  return Object.entries(isMixed(z) ? z.shares : {[z.lithology]: 100}).map(([l, s]) => { const x = at; at += 9 * s / 100; return `<rect x="${x.toFixed(2)}" y="${y}" width="${(9 * s / 100).toFixed(2)}" height="9" fill="${lithColor(l)}"/>`; }).join("") +
+    `<rect x="0" y="${y}" width="9" height="9" rx="1" fill="none" stroke="rgba(0,0,0,.2)"/>`;
+}
 function zoneBars(w, c, hl) {
-  const zs = w.zones.filter(z => z.stats && z.stats[c] != null);
+  const zs = readRows(w, c);
   if (!zs.length) return "";
   const flag = w.flags.some(f => f.name === c), log = w.medians.includes(c), cut = w.cutoffs ? w.cutoffs[c] : null;
   const vals = zs.map(z => z.stats[c]);
@@ -3490,9 +3187,9 @@ function zoneBars(w, c, hl) {
   const any = zs.some(z => hl.has(z.zone));
   let svg = zs.map((z, i) => {
     const yy = top0 + i * row, v = z.stats[c], on = !any || hl.has(z.zone);
-    return `<g><rect x="0" y="${yy + 5}" width="9" height="9" rx="2" fill="${lithColor(z.lithology)}" stroke="rgba(0,0,0,.15)"/><text x="14" y="${yy + 14}" font-size="11" font-family="var(${Z.user ? "--sans" : "--mono"})" font-weight="${on && any ? 700 : 500}" fill="${on ? "var(--ink)" : "var(--faint)"}">${esc(fitText(zoneLabel(z, w), fitN))}</text>
+    return `<g>${zoneMark(z, yy + 5)}<text x="14" y="${yy + 14}" font-size="11" font-family="var(${Z.user ? "--sans" : "--mono"})" font-weight="${on && any ? 700 : 500}" fill="${on ? "var(--ink)" : "var(--faint)"}">${esc(fitText(zoneLabel(z, w), fitN))}</text>
       <rect x="${L}" y="${yy + 3}" width="${Math.max(1.5, Math.min(BW, x(v)))}" height="${row - 7}" rx="3" fill="${on ? col : "var(--line)"}"/>
-      <text x="${L + Math.min(BW, x(v)) + 5}" y="${yy + 14}" font-size="11" fill="${on ? "var(--ink-2)" : "var(--faint)"}" font-variant-numeric="tabular-nums">${fmtV(v)}${flag ? "%" : ""}</text><title>${esc(cap(zoneTitle(z.zone, w)))}${Z.user ? "" : ` ${esc(z.lithology)}`}: ${c} ${fmtV(v)}${flag ? "% of samples set" : log ? " (median)" : " (mean)"}</title></g>`;
+      <text x="${L + Math.min(BW, x(v)) + 5}" y="${yy + 14}" font-size="11" fill="${on ? "var(--ink-2)" : "var(--faint)"}" font-variant-numeric="tabular-nums">${fmtV(v)}${flag ? "%" : ""}</text><title>${esc(cap(zoneTitle(z.zone, w)))}${Z.user ? "" : ` (${esc(z.rock ? rockSays(z) : zoneSays(z, w))})`}: ${c} ${fmtV(v)}${flag ? "% of samples set" : log ? " (median)" : " (mean)"}</title></g>`;
   }).join("");
   if (cut != null && cut >= lo && cut <= hi) {
     const cx = L + x(cut);
@@ -3577,7 +3274,7 @@ function madeHtml(w, j) {
   const arrow = `<span class="marrow">→</span>`;
   const nz = w.zones.length, minT = md.zone_rule && md.zone_rule.min_thickness;
   const Z = zoneWords(w), Zm = zoneWords(w, false);      // the zones that frame the interval; the ones Petrophys made
-  const rule = md.zone_rule && md.zone_rule.layout === "formation" ? "one zone: the formation" : `runs of one ${src === "shale-volume bands" ? "band" : "lithology"}${minT ? ` thicker than ${fmtV(minT)} ${u}` : ""}`;
+  const rule = md.zone_rule && md.zone_rule.layout === "formation" ? "one zone: the formation" : `runs of one ${src === "shale-volume bands" ? "band" : "lithology"}${minT ? ` thicker than ${fmtV(minT)} ${u}` : ""}${md.zone_rule.interbedded ? "; the thinner beds between two of them, taken together, are a layer too" : ""}`;
   const zonesNode = Z.user ? node(esc(cap(Zm.many)), `${rule}<div class="msub">they lie under your zones as L1, L2, …</div>`, "zones")
     : node(esc(cap(Z.count(nz))), `${zoneStrip(w.zones, w.top, w.base, w.unit, w)}<div class="msub">${rule}</div>`, "zones");
   let flow = "";
@@ -3635,17 +3332,15 @@ async function rerunWith(j, change) {             // this question again, as the
     S.pinned = false; openRun(id); loadRuns();
   } catch (e) { toast(e.message); $$("[data-rerun]").forEach(b => b.disabled = false); }
 }
-function lithSummary(w) {                         // each lithology of the zones: how many zones, how thick, its share
-  const by = new Map();                           // (under a user's zones, which carry no lithology: the runs of the lithology column)
-  const rows = zoneKind(w) === "user" ? (w.lithology || []).map(r => ({lithology: r.lithology, thickness: r.base - r.top})) : w.zones;
-  for (const z of rows) { const k = z.lithology || "unknown"; const e = by.get(k) || {lith: k, n: 0, thick: 0}; e.n += 1; e.thick += +z.thickness || 0; by.set(k, e); }
+function lithSummary(w) {                         // each lithology of the reading: how many beds, how thick, its share
+  const by = new Map();
+  for (const r of w.lithology || []) { const e = by.get(r.lithology) || {lith: r.lithology, n: 0, thick: 0}; e.n += 1; e.thick += r.base - r.top; by.set(r.lithology, e); }
   const all = [...by.values()].reduce((s, e) => s + e.thick, 0) || 1;
   return [...by.values()].sort((a, b) => b.thick - a.thick).map(e => ({...e, share: 100 * e.thick / all}));
 }
 function lithTable(w) {
-  const rows = lithSummary(w), Z = zoneWords(w);
-  return `<div class="tblwrap"><table class="t ltable"><thead><tr><th>Lithology</th><th class="num">${Z.user ? "Runs" : esc(cap(Z.many))}</th><th class="num">Thickness (${esc(w.unit)})</th><th class="num">Share of the ${Z.user ? "interval" : "zoned thickness"}</th></tr></thead><tbody>
-    ${rows.map(e => `<tr><td class="nw"><span class="swatch" style="background:${lithColor(e.lith)}"></span>${esc(e.lith)}</td><td class="num">${e.n}</td><td class="num">${fmtV(e.thick)}</td>
+  return `<div class="tblwrap"><table class="t ltable"><thead><tr><th>Lithology</th><th class="num">Beds</th><th class="num">Thickness (${esc(w.unit)})</th><th class="num">Share of the interval</th></tr></thead><tbody>
+    ${lithSummary(w).map(e => `<tr><td class="nw">${swatch(lithCss(e.lith))}${esc(lithName(e.lith))}</td><td class="num">${fmtN(e.n)}</td><td class="num">${fmtV(e.thick)}</td>
       <td class="num"><span class="lshare"><span class="ltrack"><span class="lbar" style="width:${Math.max(1, Math.round(e.share))}%;background:${lithColor(e.lith)}"></span></span><span>${e.share.toFixed(1)}%</span></span></td></tr>`).join("")}</tbody></table></div>`;
 }
 // an answer's opening that introduces a list ("... the reads are:") is shown with the list's items, each by its first
@@ -3812,13 +3507,9 @@ function wellBody(j, m, finished) {
   if (!w) return m.well && m.well.error ? `<div class="sc-note">${esc(m.well.error)}</div>` : "";
   const zt = !!S.det["w:zt"], lt = !!S.det["w:lt"], mt = !!S.det["w:made"], nl = lithSummary(w).length, Z = zoneWords(w), zw = Z.many;
   const made = madeHtml(w, j);
-  const feed = $(".feed"), run = $("#run"), key = S.keyZones || [];
-  const width = Math.max(520, Math.min(((feed && feed.clientWidth) || ((run && run.clientWidth) || 1100) - 324) - 46, 1100));
-  const said = key.length ? `<div><span class="zsw key"></span>The answer centres on ${key.length === 1 ? Z.one : Z.many} <b>${esc(zoneList(key, w))}</b>, marked on the logs.</div>` : "";
   const logs = S.logs                                            // the logs: here, unless they are open beside the conversation
     ? `<div class="marked"><span>The logs are open beside the conversation.</span><button class="link" data-logsclose="1">Show them here</button></div>`
-    : `${said}${plotHtml(w, {p: "sp", H: Math.round(440 * plotZoom("sp")), frame: 440, width, key,
-      only: ["Gamma ray", "Resistivity", "Density · neutron", "Shale volume", "Porosity", "Water saturation", "Permeability"], flags: w.flags.map(f => f.name).filter(f => /PAY|RES/.test(f)).slice(0, 2)})}`;
+    : logSlot("talk");
   return `<div class="sc-sec" id="welllogs">${logs}</div>
     ${lithPromptHtml(w, j, finished)}
     <div class="wtogs" id="welltogs"><button class="wtog${zt ? " on" : ""}" data-more="w:zt"><span class="chev"${zt ? ' style="transform:rotate(90deg)"' : ""}>▶</span>${esc(zw.charAt(0).toUpperCase() + zw.slice(1))} · ${w.zones.length}</button>
@@ -3827,7 +3518,7 @@ function wellBody(j, m, finished) {
       <span class="grow"></span>${S.logs ? "" : `<button class="morebtn" data-onlogs="" data-from="welltogs">Open the logs beside the findings</button>`}<button class="morebtn" data-goto="well">All the logs →</button></div>
     ${mt ? made : ""}
     ${lt ? `<div>${lithTable(w)}</div>` : ""}
-    ${zt ? `<div>${zoneTable(w, [], {flags: w.flags.map(f => f.name).filter(f => /PAY/.test(f))})}</div>
+    ${zt ? `<div>${zoneTable(w, {flags: w.flags.map(f => f.name).filter(f => /PAY/.test(f))})}</div>
       <div class="wnote">The values are plain means of the samples in ${Z.each} (permeability: the median), for orientation.</div>` : ""}`;
 }
 function readBody(s) {
@@ -3932,7 +3623,7 @@ function repairBody(s, res) {
 // ---------- the logs beside the conversation ----------
 // A finding's zones, or one zone, on the well's logs: a panel beside the findings with those zones marked. It stays on
 // screen while the conversation scrolls, so a finding is read against its logs without leaving it.
-const LOGS_TRACKS = ["Gamma ray", "Resistivity", "Porosity", "Water saturation", "Density · neutron", "Permeability", "Shale volume"];     // the tracks a narrow panel keeps first
+
 function logsBox() {                     // the panel's size in this window; over: too narrow to stand beside, it lies over the page
   const main = $(".main"), cs = main ? getComputedStyle(main) : null, comp = $("#composer");
   const inner = main ? main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) : 1200;
@@ -3955,17 +3646,8 @@ function zoneRuns(zs) {                  // Z2, Z3, Z4, Z7: "Z2–Z4, Z7" (L ids
 function logsPanel(m) {
   const w = m.well && !m.well.error ? m.well : null;
   if (!w || !S.logs) return "";
-  const box = logsBox(), key = S.keyZones || [], sel = S.selZones || (S.hlZone ? [S.hlZone] : null);
-  const flags = w.flags.map(f => f.name).filter(f => /PAY|RES/.test(f)).slice(0, 2);
-  const width = box.w - 18;                                       // less the border and the room of a scroll bar
-  const n = Math.max(3, Math.min(LOGS_TRACKS.length, Math.floor((width - 4 - TW.depth - lithW(w) - TW.flag * flags.length - 12) / 80)));
-  const Z = zoneWords(w), kind = ids => ids.length === 1 ? Z.one : Z.many;
-  const frame = Math.max(160, box.h - (S.lpChrome || 236));        // the panel less its fixed parts (measured once drawn: logsFit)
-  const what = sel ? `<span class="zsw"></span>Marked: ${kind(sel)} <b>${esc(zoneList(sel, w))}</b><button class="link" data-clearsel="1">Clear</button>`
-    : key.length ? `<span class="zsw key"></span>The answer centres on ${kind(key)} <b>${esc(zoneList(key, w))}</b>` : "";
-  const panel = `<aside class="logsp${box.over ? " over" : ""}" id="logsp" style="height:${box.h}px;width:${box.w}px" aria-label="The well's logs">
-    <div class="lp-head"><b>Well logs</b><span class="lp-what">${what}</span><span class="grow"></span><button class="btn small" data-logsclose="1">Close</button></div>
-    ${plotHtml(w, {p: "lp", H: Math.round(frame * plotZoom("lp")), width, key: S.selZones || key, strong: !!S.selZones, only: LOGS_TRACKS.slice(0, n), flags})}</aside>`;
+  const box = logsBox();
+  const panel = `<aside class="logsp${box.over ? " over" : ""}" id="logsp" style="height:${box.h}px;width:${box.w}px" aria-label="The well's logs">${logSlot("talk")}</aside>`;
   return box.over ? panel : `<div class="logscol">${panel}</div>`;       // beside: a column of the page keeps its place
 }
 function logsSize() {                    // the panel over its column, from under the tabs to above the question box
@@ -3975,12 +3657,6 @@ function logsSize() {                    // the panel over its column, from unde
   if (col) { lp.style.left = `${col.left}px`; lp.style.width = `${col.width}px`; }
   lp.style.top = `${top}px`;
   lp.style.height = `${Math.max(240, window.innerHeight - top - (comp ? comp.offsetHeight : 140) - 12)}px`;
-}
-function logsFit() {                     // the plot's height: the panel's less its fixed parts, known once it is drawn
-  const lp = $("#logsp"), sc = $("#lpscroll"); if (!lp || !sc) return;
-  const chrome = lp.offsetHeight - sc.clientHeight;
-  logsSize();
-  if (Math.abs(chrome - (S.lpChrome || 236)) > 1 && !S.fitting) { S.lpChrome = chrome; S.fitting = true; try { rerender(); } finally { S.fitting = false; } }
 }
 // the page drawn again with the reader's place kept: the element they were at (else the first block on screen) stays put
 function keepPlace(id, draw) {
@@ -4001,18 +3677,16 @@ function showOnLogs(zones, from) {
   const w = S.wellData, known = w ? w.zones.filter(z => zones.includes(z.zone)).map(z => z.zone) : [];
   if (!w || (zones.length && !known.length)) return false;
   keepPlace(from, () => {
-    S.logs = true; S.selZones = known.length > 1 ? known : null; S.hlZone = known.length === 1 ? known[0] : null;
-    S.selFrom = known.length ? from || null : null;               // the finding whose zones these are
-    rerender();
+    S.logs = true; pickLayers(known, from || null);
+    if (known.length) VIEWS.talk.show(known, false);              // asked for again: back to their own window
   });
   // at the top of the page the panel's column starts low: the page moves up to give the panel its height (what was
   // clicked lies below the column's top, so it stays on screen)
   const col = $(".logscol"), low = col ? col.getBoundingClientRect().top - 112 : 0;
   if (low > 1) window.scrollBy({top: low, behavior: S.last && ["queued", "running"].includes(S.last.status) ? "auto" : "smooth"});
-  if (known.length) scrollToZone("lp", known[0]);
   return true;
 }
-function closeLogs() { keepPlace("", () => { S.logs = false; S.selZones = null; S.hlZone = null; S.selFrom = null; rerender(); }); }
+function closeLogs() { keepPlace("", () => { S.logs = false; pickLayers([]); }); }
 window.addEventListener("scroll", () => { if (S.logs) requestAnimationFrame(logsSize); }, {passive: true});
 window.addEventListener("resize", () => { if (S.logs) { clearTimeout(S.lpTimer); S.lpTimer = setTimeout(rerender, 150); } });
 function howLine(m, res) {

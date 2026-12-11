@@ -28,6 +28,7 @@ import time
 import traceback
 import warnings
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 MAX_QUESTION = 8000
@@ -413,16 +414,38 @@ def notes_info(path) -> dict:
     return {k: n[k] for k in ("path", "name", "settings", "notes")}
 
 
-def view_of(inputs: dict, cache: Path):
+def view_of(inputs: dict, cache: Path, rule: dict | None = None):
     """The interval's view for a run's inputs: the well as Petrophys interpreted it under the run's settings (read from
-    `cache`, the runs' shared cache, where the run left it), the interval and its zones. For the log viewer."""
+    `cache`, the runs' shared cache, where the run left it), the interval and its zones, cut and named as the run's were
+    (`rule`: the zone rule its plot recorded, wellplot.made; None for a run with no plot yet). For the log viewer."""
     from petroharness import interval as I
     kw = arguments({**inputs, "question": "(the logs)"})
     las = kw.pop("las")
     keys = (*PREPARE_KEYS, "zones")                 # the user's zones frame the viewer as they framed the run
-    p = I.prepare(las, "logs", I.Inputs.of({k: v for k, v in kw.items() if k in keys}).loaded(), cache=cache)
+    switches = None if rule is None else {"interbedded": bool(rule.get("interbedded"))}
+    p = I.prepare(las, "logs", I.Inputs.of({k: v for k, v in kw.items() if k in keys}).loaded(), cache=cache,
+                  switches=switches)
     I.check(p, I.task_for(p, "(the interval)")[0])
-    return p.view
+    return p.view if rule is None else _named_as(p.view, rule)
+
+
+def _named_as(view, rule: dict):
+    """The view with its units called as a saved run called them: lithology layers, L1.., or, in a run from before
+    them, zones, Z1.. (the same runs in the same order)."""
+    view = replace(view, lithology_words=rule.get("lithology_words", "zone"))
+    if view.unit_words != "layer" or rule.get("words") == "layer":
+        return view
+    return replace(view, unit_words="zone", zones=[replace(z, zone_id=f"Z{k}") for k, z in enumerate(view.zones, start=1)])
+
+
+def styled(record: dict) -> dict:
+    """A saved run's record for the page: the plot of a run from before the page took its lithology colours from the
+    server gets them (wellplot.payload's liths)."""
+    from petroharness.ui.logstyle import lithologies
+    for e in record.get("events") or []:
+        if e.get("kind") == "well" and e.get("lithology") and "liths" not in e:
+            e["liths"] = lithologies([*(r["lithology"] for r in e["lithology"]), *(z["lithology"] for z in e["zones"])])
+    return record
 
 
 def preview(inputs: dict, cache: Path) -> dict:
@@ -432,6 +455,8 @@ def preview(inputs: dict, cache: Path) -> dict:
     well is kept in `cache` (the runs' shared cache), so the question that follows reuses it."""
     from petroharness import interval as I
     from petroharness.well import settings as T
+    from petroharness.ui.logstyle import lithologies
+    from petroharness.well.formation import zone_row
     kw = arguments({**inputs, "question": "(a preview of the interpretation)"})
     las = kw.pop("las")
     inputs = I.Inputs.of({k: v for k, v in kw.items() if k in PREPARE_KEYS}).loaded()   # field notes' settings under
@@ -441,9 +466,8 @@ def preview(inputs: dict, cache: Path) -> dict:
     zones = view.zones
     thick = [float(z.base - z.top) for z in zones]
     return {"interval": p.used, "lithology": p.litho, "unit": view.depth_unit,
-            "zones": [{"zone": z.zone_id, "lithology": z.lithology, "top": round(float(z.top), 4),
-                       "base": round(float(z.base), 4)} for z in zones],
-            "zoned": round(sum(thick), 4), "interval_thickness": round(float(view.interval.base - view.interval.top), 4)
+            "zones": [zone_row(z) for z in zones], "liths": lithologies(z.lithology for z in zones),
+            "thin": sum(bool(z.beds) for z in zones), "zoned": round(sum(thick), 4), "interval_thickness": round(float(view.interval.base - view.interval.top), 4)
             if view.interval.base is not None and view.interval.top is not None else None,
             "min_thickness": round(view.to_unit(float(view.policy["zones"]["min_thickness_m"])), 4)
             if hasattr(view, "to_unit") else None,

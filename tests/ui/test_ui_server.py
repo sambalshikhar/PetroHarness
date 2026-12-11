@@ -794,7 +794,7 @@ def test_a_run_is_a_list_of_its_steps_beside_a_feed_of_their_cards():
     assert "its reasoning" in _js_function(page, "footOf") and "r.thinking" in _js_function(page, "footOf")
     assert "data-step=" in _js_function(page, "railHtml") and "[data-step]" in _js_function(page, "wire")       # a step in the list opens its card
     well = _js_function(page, "wellBody")                      # the well's logs: in the conversation, in its card, which stands open
-    assert 'plotHtml(w, {p: "sp"' in well and "lithPromptHtml(w, j, finished)" in well
+    assert 'logSlot("talk")' in well and "lithPromptHtml(w, j, finished)" in well
     assert 'if (s.kind === "well") return s.state === "done";' in _js_function(page, "cardOpen")
     assert "Investigation log" not in page and "storyPane" not in page and "workHtml" not in page
 
@@ -816,27 +816,59 @@ def test_a_finding_leads_with_what_it_means():
 
 def test_a_finding_or_a_zone_opens_the_logs_beside_the_conversation():
     """A zone named in the text, or a finding's "Show on the logs", opens the well's logs in a panel beside the
-    conversation with those zones marked; the panel is a column of the run's page that stays on screen, the reader's
-    place is kept, and the finding whose zones are marked says so."""
+    conversation with those zones shown, each zoomed to its own depths; the panel is a column of the run's page that
+    stays on screen, the reader's place is kept, and the finding whose zones are shown says so."""
     page = (U.STATIC / "index.html").read_text()
     show = _js_function(page, "showOnLogs")
-    assert "keepPlace(from, () => {" in show and "S.logs = true" in show and 'scrollToZone("lp", known[0])' in show
+    assert "keepPlace(from, () => {" in show and "S.logs = true" in show
+    assert "pickLayers(known, from || null)" in show and "VIEWS.talk.show(known, false)" in show      # asked again: zoomed again
     assert "w.zones.filter(z => zones.includes(z.zone))" in show                    # only zones the well has
     panel = _js_function(page, "logsPanel")
-    assert 'p: "lp"' in panel and "key: S.selZones || key, strong: !!S.selZones" in panel
-    assert "data-clearsel=" in panel and "data-logsclose=" in panel and "LOGS_TRACKS.slice(0, n)" in panel
+    assert 'logSlot("talk")' in panel and "onclose: name === \"talk\" ? closeLogs : null" in _js_function(page, "logsMount")
     main = _js_function(page, "mainPane")
     assert "${box ? logsPanel(m) : \"\"}" in main and "withlogs" in main            # a column of the run's page
     assert ".logsp { position: fixed;" in page and '<div class="logscol">${panel}</div>' in panel   # on screen while the findings scroll
     assert "data-onlogs=" in _js_function(page, "learnedHtml") and "data-onlogs=" in _js_function(page, "foundHtml")
     assert '"On the logs now"' in _js_function(page, "learnedHtml")
     well = _js_function(page, "wellBody")
-    assert "The logs are open beside the conversation." in well and 'p: "sp"' in well   # one plot at a time
+    assert "The logs are open beside the conversation." in well and "S.logs" in well   # one viewer: in the card or beside
     wire = _js_function(page, "wire")
     assert 'S.tab === "main" && showOnLogs([x.dataset.z]' in wire                   # a zone named in the text
-    assert "[data-onlogs]" in wire and "[data-logsclose]" in wire and "[data-clearsel]" in wire
-    assert '["wp", "sp", "lp"]' in _js_function(page, "wireWell")
-    assert "selFrom: null, logs: false" in _js_function(page, "resetRun")             # another run starts with the panel closed
+    assert "[data-onlogs]" in wire and "[data-logsclose]" in wire
+    assert "picked: [], selFrom: null, logs: false" in _js_function(page, "resetRun")     # another run starts with the panel closed
+
+
+def test_the_logs_are_one_viewer_wherever_the_page_shows_them():
+    """The well's card, the panel beside the conversation, the Well logs tab and the full screen show the logs with one
+    component (js/logviewer.js), kept while the page draws itself again. It lists the layers, shows those picked each
+    on its own and zoomed, has every lithology and flag in its legend, and draws with what the server says of them:
+    no colour table, no track list and no flag names of the page's own."""
+    page, js = (U.STATIC / "index.html").read_text(), (U.STATIC / "js" / "logviewer.js").read_text()
+    assert '<script src="/js/logviewer.js"></script>' in page and page.index("/js/logviewer.js") < page.index('"use strict";')
+    mount = _js_function(page, "logsMount")
+    assert "new LogView({" in mount and "v.open(run, {layers: S.picked, marked: S.keyZones || []})" in mount and "openViewer(" in mount
+    drawn = _js_function(page, "render")                              # the viewer survives the page drawing itself again
+    assert drawn.index("v.leaving()") < drawn.index('$("#run").innerHTML = html') < drawn.index("logsMount(j.id)")
+    assert 'logSlot("tab")' in _js_function(page, "wellPane") and "class LogView" in js and "function openViewer(" in js
+    for gone in ("plotHtml", "TRACK_COLORS", "FILLS", "const LITH ", "wirePlot", "hlZone", "selZones"):
+        assert gone not in page, gone
+    for part in ("lgv-chips", "lgv-legend", "PANELS", "this.show([id])", "this.toggle(id)", "zoneLabel(z, m)", "f.label", "takeLooks(m.liths)"):
+        assert part in js, part
+    for name in ("BAD_HOLE", "NET_PAY", "Gamma ray", "#f3db6a"):        # only the bad-hole shading names its flag
+        assert js.count(name) == (1 if name in ("BAD_HOLE",) else 0), name
+    # a page that takes its looks from the server: the well's plot, the preview and the viewer's index each bring them
+    assert "takeLooks(e.liths)" in _js_function(page, "digest") and "takeLooks(r.liths)" in _js_function(page, "interpPreview")
+
+
+def test_the_viewers_file_is_served_and_nothing_outside_its_folder(ui):
+    """/js/logviewer.js comes with the page as a script; a path out of the folder is not found."""
+    _, c = ui
+    status, ctype, body = c.get("/js/logviewer.js")
+    assert status == 200 and ctype.startswith("text/javascript") and b"class LogView" in body
+    for bad in ("/js/../index.html", "/js/none.js", "/js/%2e%2e/index.html", "/js/logviewer.js/x"):
+        with pytest.raises(urllib.error.HTTPError) as e:
+            c.get(bad)
+        assert e.value.code == 404
 
 
 def test_a_lookup_is_a_line_in_plain_words():
@@ -879,15 +911,14 @@ def test_the_page_says_which_zones_they_are():
         assert bare not in page, bare
     # a user's zone goes by its name where the page labels it
     assert "z.name || z.lithology || z.zone" in _js_function(page, "zoneLabel")
-    for fn in ("plotHtml", "zoneTable", "zoneBars", "zoneStrip", "lvDraw"):
+    for fn in ("zoneTable", "zoneBars", "zoneStrip"):
         assert "zoneLabel(z, " in _js_function(page, fn), fn
-    assert "zoneList(sel, w)" in _js_function(page, "logsPanel") and "kind(sel)" in _js_function(page, "logsPanel")
     assert "<th>Your zone</th>" in _js_function(page, "zoneTable")
     # and a text that names it links to the logs: the names are part of what the text's chips and buttons look for
     assert "zoneNames()" in _js_function(page, "hlRe") and "hlRe.ids.get(" in _js_function(page, "hl")
     assert "zoneNames()" in _js_function(page, "zonesIn") and "nameRe(name).test(t)" in _js_function(page, "zonesIn")
-    # under a user's zones the lithology summary counts the lithology column's runs, never the user's names
-    assert 'zoneKind(w) === "user" ? (w.lithology || []).map(' in _js_function(page, "lithSummary")
+    # the lithology summary counts the beds of the lithology column, never the user's names
+    assert "for (const r of w.lithology || [])" in _js_function(page, "lithSummary")
     assert 'l.source === "mineral solver"' in _js_function(page, "lithText")      # a solved lithology is said as one
 
 
