@@ -270,12 +270,11 @@ def test_the_card_s_thinking_per_kind_of_call():
     assert llm.template_kwargs(stage="read") == {"reasoning_effort": "high"}            # no table: as before
 
 
-@pytest.mark.parametrize("card", ["k2_horizon_7b.yaml", "welllogllm_7b.yaml"])
-def test_the_7b_cards_write_and_settle_at_medium(card):
+def test_the_default_card_writes_and_settles_at_medium():
     """Reading the question stays at the card's high effort: at low it misread scopes and what lies outside the
     well's logs (the live question suite)."""
     import yaml
-    m = yaml.safe_load((ROOT / "src" / "petroharness" / "resources" / "models" / card).read_text())["model"]
+    m = yaml.safe_load((ROOT / "src" / "petroharness" / "resources" / "models" / "k2_horizon_7b.yaml").read_text())["model"]
     assert m["chat_template_kwargs"] == {"reasoning_effort": "high"}                     # reading, the steps
     assert m["call_template_kwargs"] == {"writer": {"reasoning_effort": "medium"}, "settle": {"reasoning_effort": "medium"}}
     assert m["light_template_kwargs"] == {"reasoning_effort": "low"}                     # a repair's patches

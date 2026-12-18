@@ -98,11 +98,11 @@ def ollama():
 
 @pytest.fixture
 def vllm():
-    """A stand-in vLLM server that serves welllogllm-7b (64k context) and a small model, to the key sk-test only."""
+    """A stand-in vLLM server that serves welllogllm-3.7b (64k context) and a small model, to the key sk-test only."""
     def models(body, h):
         if h.get("Authorization") != "Bearer sk-test":
             return 401, {"error": {"message": "Unauthorized"}}
-        return 200, {"data": [{"id": "welllogllm-7b", "max_model_len": 65536},
+        return 200, {"data": [{"id": "welllogllm-3.7b", "max_model_len": 65536},
                               {"id": "tiny-chat", "max_model_len": 8192}]}
     srv = _server({("GET", "/v1/models"): models})
     yield srv
@@ -158,15 +158,13 @@ def test_a_card_reads_its_key_from_its_own_variable():
 # --- the packaged WellLogLLM cards ----------------------------------------------------------------------------------
 
 def test_the_welllogllm_cards_call_the_model_as_k2_horizon_s_card_does():
-    """As K2-Horizon-7B's card, but for the thinking per kind of call: the 7B's table (read low, the writer and settle
-    medium), the 3.7B's none (every call at the card's effort, as before: the table is the 7B's, measured on it)."""
+    """As K2-Horizon-7B's card, but with no thinking per kind of call (every call at the card's effort: that table was
+    measured on K2-Horizon-7B)."""
     k2 = card_settings("models/k2_horizon_7b.yaml")
     differs = {"model", "label", "base_url", "call_template_kwargs"}
-    for name, served, label, table in [("welllogllm_7b", "welllogllm-7b", "WellLogLLM-7B", k2["call_template_kwargs"]),
-                                       ("welllogllm_3_7b", "welllogllm-3.7b", "WellLogLLM-3.7B", None)]:
-        got = card_settings(f"models/{name}.yaml")
-        assert (got["model"], got["label"], got["call_template_kwargs"]) == (served, label, table)
-        assert {k: v for k, v in got.items() if k not in differs} == {k: v for k, v in k2.items() if k not in differs}
+    got = card_settings("models/welllogllm_3_7b.yaml")
+    assert (got["model"], got["label"], got["call_template_kwargs"]) == ("welllogllm-3.7b", "WellLogLLM-3.7B", None)
+    assert {k: v for k, v in got.items() if k not in differs} == {k: v for k, v in k2.items() if k not in differs}
     assert k2["call_template_kwargs"]
     for size, g in C.GGUF.items():
         gguf = card_settings(f"models/{g['card']}.yaml")
@@ -239,11 +237,11 @@ def test_ollama_too_old_or_missing_is_said_with_what_to_do(ollama):
         C.connect({"route": "ollama", "url": ollama.url, "model": "welllogllm", "size": "13b"})
 
 
-def test_on_this_computer_wellogllm_is_the_3_7b_the_7b_is_for_a_gpu_server(ollama):
-    assert set(C.GGUF) == {"3.7b"}                                              # no 7B GGUF to run on a CPU
+def test_welllogllm_is_offered_from_its_public_repositories(ollama):
+    assert set(C.GGUF) == {"3.7b"} and C.GGUF["3.7b"]["repo"] == "EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF"
+    assert [(m["label"], m["repo"]) for m in C.vllm_guide()["models"]] == [("WellLogLLM-3.7B", "EnergyAI-MBZUAI/WellLogLLM-3.7B")]
     with pytest.raises(ValueError, match="no WellLogLLM of size 7b"):
         C.connect({"route": "ollama", "url": ollama.url, "model": "welllogllm", "size": "7b"})
-    assert "WellLogLLM-7B" in [m["label"] for m in C.vllm_guide()["models"]]  # the 7B: the vLLM command
 
 
 # --- what is not ideal on this computer ---------------------------------------------------------------------------------
@@ -314,15 +312,15 @@ def test_a_connection_stopped_mid_download_is_cancelled(ollama):
 
 def test_a_server_s_key_is_kept_and_its_card_reads_it(vllm):
     with pytest.raises(ValueError, match="401.*FIX: give the server's API key"):
-        C.connect({"route": "server", "url": vllm.url + "/v1", "model": "welllogllm-7b"})
-    choice = C.connect({"route": "server", "url": vllm.url + "/v1/", "key": "sk-test", "model": "welllogllm-7b"})
+        C.connect({"route": "server", "url": vllm.url + "/v1", "model": "welllogllm-3.7b"})
+    choice = C.connect({"route": "server", "url": vllm.url + "/v1/", "key": "sk-test", "model": "welllogllm-3.7b"})
     card = card_settings(choice["model_card"])
-    assert (card["label"], card["chat_template_kwargs"]) == ("WellLogLLM-7B", {"reasoning_effort": "high"})
+    assert (card["label"], card["chat_template_kwargs"]) == ("WellLogLLM-3.7B", {"reasoning_effort": "high"})
     assert card["api_key_env"] == C.key_env(C.slot("server", vllm.url + "/v1")) and os.environ[card["api_key_env"]] == "sk-test"
     assert C.key(C.slot("server", vllm.url + "/v1")) == "sk-test"
     again = C.connect({"route": "server", "url": vllm.url + "/v1", "model": "tiny-chat"})   # the kept key, a new model
     assert card_settings(again["model_card"])["send_template_kwargs"] is False and "65,536" in again["warnings"][0]
-    with pytest.raises(ValueError, match="does not serve nothing-here.*welllogllm-7b, tiny-chat"):
+    with pytest.raises(ValueError, match="does not serve nothing-here.*welllogllm-3.7b, tiny-chat"):
         C.connect({"route": "server", "url": vllm.url + "/v1", "model": "nothing-here"})
     with pytest.raises(ValueError, match="http:// or https://"):
         C.server_models("localhost:8000/v1")
@@ -350,20 +348,20 @@ def test_openrouter_lists_text_models_and_writes_a_hosted_api_card(openrouter):
 # --- the saved choice -------------------------------------------------------------------------------------------------
 
 def test_the_saved_choice_comes_back_with_its_key_and_without_it_in_the_file(vllm, monkeypatch):
-    choice = C.connect({"route": "server", "url": vllm.url + "/v1", "key": "sk-test", "model": "welllogllm-7b"})
-    C.save_choice(choice | {"request": {"route": "server", "url": vllm.url + "/v1", "model": "welllogllm-7b"}})
+    choice = C.connect({"route": "server", "url": vllm.url + "/v1", "key": "sk-test", "model": "welllogllm-3.7b"})
+    C.save_choice(choice | {"request": {"route": "server", "url": vllm.url + "/v1", "model": "welllogllm-3.7b"}})
     assert "sk-test" not in (C.home() / "model.json").read_text()
     env = card_settings(choice["model_card"])["api_key_env"]
     monkeypatch.delenv(env)
     kept = C.saved()
-    assert (kept["label"], kept["urls"]) == ("WellLogLLM-7B", [vllm.url + "/v1"]) and os.environ[env] == "sk-test"
+    assert (kept["label"], kept["urls"]) == ("WellLogLLM-3.7B", [vllm.url + "/v1"]) and os.environ[env] == "sk-test"
     os.remove(kept["model_card"])
     assert C.saved() is None                                                     # its card is gone: no choice
 
 
 def test_the_command_uses_the_saved_choice_and_explicit_options_win(vllm, monkeypatch):
     monkeypatch.delenv("PETROHARNESS_MODEL_URL", raising=False)
-    choice = C.connect({"route": "server", "url": vllm.url + "/v1", "key": "sk-test", "model": "welllogllm-7b"})
+    choice = C.connect({"route": "server", "url": vllm.url + "/v1", "key": "sk-test", "model": "welllogllm-3.7b"})
     C.save_choice(choice)
     kw = {"model": None, "model_card": None, "model_url": None}
     ASK.default_model(kw)
@@ -473,8 +471,8 @@ def test_a_wrong_choice_is_said_in_the_dialog(tmp_path):
 
 def test_the_endpoints_health_check_carries_the_card_s_key(vllm, monkeypatch):
     monkeypatch.setenv("PETROHARNESS_KEY_TEST", "sk-test")
-    assert U.Endpoints([vllm.url + "/v1"], "welllogllm-7b", key_env="PETROHARNESS_KEY_TEST").health()[0]["ok"]
-    assert not U.Endpoints([vllm.url + "/v1"], "welllogllm-7b").health()[0]["ok"]          # no key: 401
+    assert U.Endpoints([vllm.url + "/v1"], "welllogllm-3.7b", key_env="PETROHARNESS_KEY_TEST").health()[0]["ok"]
+    assert not U.Endpoints([vllm.url + "/v1"], "welllogllm-3.7b").health()[0]["ok"]          # no key: 401
 
 
 def test_the_ui_starts_nothing_until_a_model_is_chosen_in_the_page(tmp_path, monkeypatch, ollama):

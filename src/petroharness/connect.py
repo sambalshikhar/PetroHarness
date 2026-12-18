@@ -42,9 +42,9 @@ OPENROUTER_KEYS = "https://openrouter.ai/keys"
 
 # WellLogLLM as GGUF files, by size: the Hugging Face repository Ollama pulls them from, each quantization's download
 # size in GB, the name of PetroHarness's copy in Ollama, the packaged card, and the Ollama release that first runs their
-# architecture (K2-Horizon). The 3.7B only: a computer without a GPU runs it; WellLogLLM-7B is for a GPU server (vLLM).
+# architecture (K2-Horizon).
 GGUF = {
-    "3.7b": {"label": "WellLogLLM-3.7B, GGUF", "repo": "sambal/WellLogLLM-3.7B-GGUF", "copy": "welllogllm-3.7b",
+    "3.7b": {"label": "WellLogLLM-3.7B, GGUF", "repo": "EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF", "copy": "welllogllm-3.7b",
              "quants": {"Q8_0": 5.4, "Q6_K": 4.2, "Q5_K_M": 3.6, "Q4_K_M": 3.2},   # the files: 5.39, 4.16, 3.64, 3.16 GB
              "quant": "Q8_0", "ollama": "0.40.4", "card": "welllogllm_3_7b_gguf"},
 }
@@ -61,12 +61,11 @@ def gguf_needs(size: str, quant: str) -> float:
 # WellLogLLM on a vLLM server (vllm_guide()), in full precision (BF16): each model's Hugging Face repository, its served
 # name (that of its packaged card) and the GPU memory it needs at the harness's context window.
 VLLM_MODELS = [
-    {"label": "WellLogLLM-7B", "repo": "sambal/WellLogLLM-7B", "served": "welllogllm-7b", "gpu": "40 GB"},
-    {"label": "WellLogLLM-3.7B", "repo": "sambal/WellLogLLM-3.7B", "served": "welllogllm-3.7b", "gpu": "24 GB"},
+    {"label": "WellLogLLM-3.7B", "repo": "EnergyAI-MBZUAI/WellLogLLM-3.7B", "served": "welllogllm-3.7b", "gpu": "24 GB"},
 ]
 VLLM_URL = "http://localhost:8000/v1"
 # How the harness calls a server's model: the packaged card a choice starts from (resources/models).
-KINDS = {"welllogllm": "welllogllm_7b", "generic": "generic"}
+KINDS = {"welllogllm": "k2_horizon_7b", "generic": "generic"}
 NAMED = re.compile(r"welllog|k2.*horizon|k2h", re.I)     # a model of the WellLogLLM / K2-Horizon family, by its name
 ProgressFn = Callable[[dict], None]
 
@@ -892,12 +891,9 @@ def _connect_server(body: dict, report: ProgressFn) -> dict:
 
 
 def _known_label(model: str) -> str:
-    """A packaged WellLogLLM card's label for the served name it gives; else the name as served."""
-    for card in ("welllogllm_7b", "welllogllm_3_7b"):
-        fields = packaged(card)
-        if fields.get("model") == model:
-            return fields.get("label") or model
-    return model
+    """The packaged WellLogLLM card's label for the served name it gives; else the name as served."""
+    fields = packaged("welllogllm_3_7b")
+    return fields["label"] if fields["model"] == model else model
 
 
 def _connect_openrouter(body: dict, report: ProgressFn) -> dict:
