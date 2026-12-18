@@ -4,10 +4,6 @@
 
 The answer reads as one piece, after the work that led to it.
 
-- **WellLogLLM-3.7B from its release.** The model downloads from its public repositories,
-  [`EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF`](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF) (Ollama) and
-  [`EnergyAI-MBZUAI/WellLogLLM-3.7B`](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B) (vLLM). It is the only
-  WellLogLLM model that is released, and the one the Model dialog and the documentation offer.
 - **The answer comes after the steps, shown once and whole.** The Interpretation page runs in the order the work was
   done: how it got here, the answer, what it found, the figures, how it was computed. The excerpt at the top, *Read
   the whole answer*, the separate limits box and the folded written answer are gone: the answer is one block, with
@@ -85,6 +81,17 @@ The answer reads as one piece, after the work that led to it.
   layout, mineral volumes included; every flag it computed is drawn and named (bad hole, gas crossover, seal and the
   prime targets were missing), and a flag the well has no logs for is named as not computed, with what it needs; a
   legend names each lithology on screen with its share.
+
+## 1.5.1 (2026-12-18)
+
+WellLogLLM-3.7B downloads from its public release.
+
+- **The model's address.** Ollama and the vLLM command get WellLogLLM-3.7B from its public repositories,
+  [`EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF`](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF) and
+  [`EnergyAI-MBZUAI/WellLogLLM-3.7B`](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B). 1.5.0 and earlier ask for it at an
+  address that is no longer public, so a first download fails there: update with `pip install -U petroharness`. A model
+  already downloaded is used as it is.
+- The Model dialog and the documentation show the commands for WellLogLLM-3.7B.
 
 ## 1.5.0 (2026-12-07)
 

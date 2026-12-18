@@ -237,7 +237,7 @@ def test_ollama_too_old_or_missing_is_said_with_what_to_do(ollama):
         C.connect({"route": "ollama", "url": ollama.url, "model": "welllogllm", "size": "13b"})
 
 
-def test_the_one_released_welllogllm_is_offered_from_its_public_repositories(ollama):
+def test_welllogllm_is_offered_from_its_public_repositories(ollama):
     assert set(C.GGUF) == {"3.7b"} and C.GGUF["3.7b"]["repo"] == "EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF"
     assert [(m["label"], m["repo"]) for m in C.vllm_guide()["models"]] == [("WellLogLLM-3.7B", "EnergyAI-MBZUAI/WellLogLLM-3.7B")]
     with pytest.raises(ValueError, match="no WellLogLLM of size 7b"):

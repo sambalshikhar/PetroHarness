@@ -149,9 +149,8 @@ vllm serve EnergyAI-MBZUAI/WellLogLLM-3.7B --served-model-name welllogllm-3.7b -
   --reasoning-parser k2_horizon --chat-template-content-format string
 ```
 
-WellLogLLM-3.7B is the only WellLogLLM model that is released. The Model dialog shows the same command, with a Copy
-button. vLLM runs on Linux with an NVIDIA GPU; on a Mac, run WellLogLLM-3.7B in Ollama
-instead (section 3a).
+The Model dialog shows the same command, with a Copy button. vLLM runs on Linux with an NVIDIA GPU; on a Mac, run
+WellLogLLM-3.7B in Ollama instead (section 3a).
 
 Then connect to it, in the page or from the command line:
 

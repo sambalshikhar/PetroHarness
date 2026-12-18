@@ -108,8 +108,7 @@ Our post-trained K2-Horizon-7B goes from 64.0 to 69.3.
 
 <sub>W is WellLogBench's overall score, from 0 to 100. Without the harness, the same model answers from the well's
 full Petrophys interpretation, given to it in one prompt. Post-trained (ours): after our WellLogLLM post-training for
-well logs; the post-trained K2-Horizon-3.7B is WellLogLLM-3.7B, the only one of them that is released. Base: the open
-model as released.</sub>
+well logs. Base: the open model as released.</sub>
 
 <details>
 <summary>The numbers, with 95% confidence intervals</summary>

@@ -111,7 +111,7 @@ petroharness --model qwen3:32b --model-url http://localhost:11434/v1 --las $LAS 
 <summary>WellLogLLM-3.7B</summary>
 
 Our post-trained K2-Horizon-3.7B ([`EnergyAI-MBZUAI/WellLogLLM-3.7B`](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B)),
-the only WellLogLLM model that is released, served by vLLM 0.30 or later under the name its card gives:
+served by vLLM 0.30 or later under the name its card gives:
 
 ```bash
 vllm serve EnergyAI-MBZUAI/WellLogLLM-3.7B --served-model-name welllogllm-3.7b --port 8000 \
