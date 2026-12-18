@@ -388,11 +388,11 @@ They take both routes a question can take:
 
 | Question | Route | Status | Steps | Model calls | Figures chosen |
 |---|---|---|---|---|---|
-| 1 | investigation | ok | 8 | 15 | 3 |
-| 2 | investigation | ok | 8 | 14 | 3 |
-| 3 | direct (a short answer) | ok | 2 look steps | 5 | 2 |
+| 1 | investigation | ok | 8 | 16 | 3 |
+| 2 | investigation | ok | 8 | 15 | 3 |
+| 3 | direct (a short answer) | ok | 2 look steps | 6 | 2 |
 
-The model calls are the recorded ones on each tape; the last is the call that chooses the figures. Every request the
+The model calls are the recorded ones on each tape; the first is the desk's, the last is the call that chooses the figures. Every request the
 code builds must equal the recorded one byte for byte, and everything else a user gets must come out the same:
 
 ```mermaid

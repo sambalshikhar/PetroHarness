@@ -16,6 +16,7 @@ question on:
     /frame lithology           the next questions report by the lithology layers; /frame zones: by the zones in force
     /zones zones.csv           your zones from the next question (CSV, TSV or Excel); /zones none: the lithology layers
     /settings                  the settings in force and the changes made
+When an answer offers numbered choices (the harness asks back, or replies in words), type a choice's number to ask it.
 The conversation is kept in --session (default ./petroharness-sessions/<LAS name>-<time>): resume it later with --resume.
 """
 from __future__ import annotations
@@ -126,6 +127,8 @@ def _say(turn) -> None:
     print(f"\n--- question {turn.number} ({turn.status}; {A._route_text(t)}, "
           f"{t.get('seconds', '?')} s; {turn.folder}) ---", file=sys.stderr)
     print(turn.answer if turn.answer else f"(no answer: {t.get('error', turn.status)})")
+    for i, choice in enumerate(turn.choices, 1):
+        print(f"  {i}. {choice['label']}")
     for g in turn.figures:
         print(f"[{g['caption']} -> {turn.folder / g['file']}]")
     sys.stdout.flush()
@@ -171,6 +174,7 @@ def main(argv: list | None = None) -> int:
     except RuntimeError as exc:                     # Petrophys could not interpret the LAS
         print(f"petroharness chat: {exc}", file=sys.stderr)
         return 1
+    c.place = "terminal"
     failed = False
     for q in asked:
         if q.startswith("/"):                       # a /set or /settings line among the questions

@@ -73,6 +73,36 @@ opened eight of its own (E11 to E18), and began:
 > 2877.60–2890.85 m) has the best combined rock quality: cleanest mean clay (VCL 0.0268), […] core-calibrated PERM_CC
 > 416.0 mD, and the largest flow capacity (k·h = 5516 mD·m; […]).
 
+### When it is not clear what to work on
+
+A message that names nothing to look at is not guessed at: the harness asks you one question back, with numbered
+choices, and computes nothing. Type a choice's number, or answer in your own words. A message that needs nothing
+computed gets a reply in words. A real conversation on the Brent Group:
+
+```text
+question> what is this about ?
+You are looking at Well 30_6-5, whose logs run from 176.6 to 3556.1 m. The part in focus is the Brent Group, from
+about 2841 to 2958 m, made mostly of sandstone and siltstone with thin shale and coal layers. What would you like to
+know about this interval?
+  1. Rock and layers
+  2. Porosity and fluids
+  3. Shales and coals
+  4. Log quality
+question> the second one
+In Well 30_6-5, Brent Group (2841.0193–2957.9102 m, 768 samples, layers pooled), total porosity PHIT mean 0.2005 v/v
+and core-calibrated effective porosity PHIE_CC mean 0.1206 v/v; water saturation in the uninvaded zone SW mean
+0.7783 v/v […]
+question> what does net pay mean?
+Net pay is the thickness of a rock interval that passes three limits: a shale cutoff, a porosity cutoff, and a water
+saturation cutoff. […]
+```
+
+The three took 10.7 s, 55.0 s and 5.3 s. "The second one" was read with the question before it, and the log keeps how
+(`read_as`): "What are the porosity and fluid saturation values in the Brent Group?" Typing `2` asks the second
+choice's own question instead: "How porous is the Brent Group and how much water does it hold?" The harness never asks
+more than twice in a row. With `--investigate` every message is worked on; only a name that could mean several
+stretches of the well is still asked about.
+
 A later answer is checked as a first answer is: every number in it must come from a result.
 
 A question stopped from the web UI ([Stopping a question](UI.md#stopping-a-question)) stays in the conversation as a

@@ -98,7 +98,7 @@ def test_the_three_interval_forms(ui, form):
     phases = [e["name"] for e in events if e["kind"] == "phase"]
     assert phases == ["queued", "started", "interpreting", "finished"]
     calls = [(e["type"], e.get("number")) for e in events if e["kind"] == "call"]
-    assert calls[0] == ("read", None) and ("step", 1) in calls and ("step", 2) in calls
+    assert calls[:2] == [("desk", None), ("read", None)] and ("step", 1) in calls and ("step", 2) in calls
     assert ("settle", None) in calls and ("writer", None) in calls and ("repair", 1) in calls
     replies = {e["n"]: e for e in events if e["kind"] == "reply"}
     assert len(replies) == len(calls) and all("seconds" in r for r in replies.values())
@@ -284,7 +284,7 @@ def test_a_question_is_stopped_from_the_page_and_its_conversation_goes_on(env, t
         events, first = wait(c, ids[0])
         assert first["status"] == "stopped" and first["answer"] == "" and not first["error"]
         assert [e["name"] for e in events if e["kind"] == "phase"][-2:] == ["stopping", "finished"]
-        assert [e["stage"] for e in events if e["kind"] == "call"] == ["read"]         # no step was asked
+        assert [e["stage"] for e in events if e["kind"] == "call"] == ["desk"]         # no step was asked
         assert first["conversation"]["turn"] == 1 and first["conversation"]["thread"][0]["status"] == "stopped"
         assert first["result"]["status"] == "stopped" and not first["result"].get("traceback")
         session = app.store.folder(ids[0]) / "session"

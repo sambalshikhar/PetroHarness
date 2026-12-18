@@ -47,7 +47,7 @@ def test_the_later_question_graph_is_the_question_graph_without_build_plus_the_r
     _, qnodes, qedges = _shape(GRAPH)
     text = _section("The later-question graph")
     assert nodes == qnodes - {"build"}                            # the same nodes, the well not built again
-    kept = {e for e in qedges if "build" not in e}
+    kept = {e for e in qedges if "build" not in e}                # (the desk's routes among them)
     assert kept <= edges and edges - kept <= _routes(text), sorted(edges - kept - _routes(text))
     assert edges - kept == {("settle", "write_brief")}            # the one more route: the short form after settling
     assert (ROOT / "docs" / "graph_later.mmd").read_text() == g.draw_mermaid(), "docs/graph_later.mmd: redraw it"
@@ -57,9 +57,11 @@ def test_the_routes_decide_as_the_blueprint_says():
     from petroharness.agent import graph as Q
     from petroharness.session import graph as S
     ctx = lambda **kw: NS(context=NS(conversation=NS(**kw)))
-    ok, bad, empty = ({"got": {"answer": a, "status": s}} for a, s in (("text", "ok"), ("", "error: X"), ("  ", "ok")))
+    ok, bad, empty, asked = ({"got": {"answer": a, "status": s, "trace": t}} for a, s, t in (
+        ("text", "ok", {}), ("", "error: X", {}), ("  ", "ok", {}), ("Which?", "ask_user", {"ask_user": "Which?"})))
     assert S.after_turn(ok, ctx(live=object())) == "project"
     assert S.after_turn(bad, ctx(live=object())) == S.after_turn(empty, ctx(live=object())) == "commit"
+    assert S.after_turn(asked, ctx(live=object())) == "commit"                    # put back to the user: nothing to draw
     assert S.after_turn(ok, ctx(live=None)) == "commit"
     assert S.after_project({}, ctx(figures=True)) == "figures" and S.after_project({}, ctx(figures=False)) == "commit"
     run = lambda reply, depth="investigate": NS(context=NS(session=NS(reply=reply, depth=depth, claims=object(),

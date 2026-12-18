@@ -20,7 +20,7 @@ from petroharness.well.words import say
 from petroharness.agent import components as C
 from petroharness import options
 from petroharness import reasoning as R
-from petroharness.agent import direction, ending, vocabulary
+from petroharness.agent import desk, direction, ending, vocabulary
 from petroharness.agent.claims import Claims, coerce_edit
 from petroharness.agent.inventory import calibrated_twins
 from petroharness.agent.map import too_many
@@ -76,6 +76,7 @@ class Run:
     max_tokens_writer: int = 0   # the writer's and a repair's output cap (cfg.model.max_tokens_writer)
     session: Optional[Session] = None
     depth: bool = False          # the READ call is asked whether the question is direct (docs/GRAPH.md, The direct route)
+    place: str = ""              # where the conversation is held ("page", "terminal"): what the desk says of using it
     system: str = ""             # the brief (step and settle system prompt)
     head: str = ""               # QUESTION, the note of what it names that the record lacks, THE MAP, DIRECTION (a library's)
     first_look: str = ""
@@ -116,6 +117,24 @@ def build(state: State, runtime: Runtime[Run]) -> dict:
     r.session.reads_depth = r.depth
     r.trace["map_chars"] = len(r.session.map)
     return {}
+
+
+def front_desk(state: State, runtime: Runtime[Run]) -> dict:
+    """The desk (agent.desk): work on the message, ask the user back, or reply in words."""
+    r = runtime.context
+    desk.receive(r.llm, r.session, r.usage, r.max_tokens, r.trace, r.place, r.trace.get("model", ""))
+    return {}
+
+
+def to_desk(state: State, runtime: Runtime[Run]) -> str:
+    """A question on the user's own well (the switch front_desk) is received at the desk first; a run that asked for
+    the investigation every time, and a benchmark question, is read at once."""
+    r = runtime.context
+    return "desk" if options.get().front_desk and r.depth else "read"
+
+
+def after_desk(state: State, runtime: Runtime[Run]) -> str:
+    return "ask_user" if runtime.context.session.ask_user else "read"
 
 
 def read_step(state: State, runtime: Runtime[Run]) -> dict:
@@ -530,8 +549,10 @@ ASK_USER = "ask_user"
 
 
 def ask_user(state: State, runtime: Runtime[Run]) -> dict:
-    """The question back to the user (read.ask_listed_twice): the answer, nothing computed."""
+    """The question back to the user (the desk's, or read.ask_back's) or the reply in words: the answer, nothing
+    computed."""
     s = runtime.context.session
+    runtime.context.trace["options"] = options.as_dict()
     return {"answer": s.ask_user, "status": getattr(s, "ask_status", "") or ASK_USER}
 
 
@@ -814,13 +835,14 @@ def _writer(g: StateGraph) -> None:
 
 
 def question_graph():
-    """build -> read -> the investigation -> settle -> the writer and its checker (docs/GRAPH.md)."""
+    """build -> (the desk) -> read -> the investigation -> settle -> the writer and its checker (docs/GRAPH.md)."""
     g = StateGraph(State, context_schema=Run)
-    for name, fn in (("build", build), ("read", read_step)) + INVESTIGATION_NODES \
+    for name, fn in (("build", build), ("desk", front_desk), ("read", read_step)) + INVESTIGATION_NODES \
             + (("no_answer", no_answer), ("settle", settle_step), ("write_brief", write_brief)) + WRITER_NODES:
         g.add_node(name, fn)
     g.add_edge(START, "build")
-    g.add_edge("build", "read")
+    g.add_conditional_edges("build", to_desk, ["desk", "read"])
+    g.add_conditional_edges("desk", after_desk, ["ask_user", "read"])
     g.add_node("ask_user", ask_user)
     g.add_edge("ask_user", END)
     g.add_conditional_edges("read", after_read, ["ask_user", "first_look"])
@@ -838,10 +860,11 @@ def later_graph():
     question graph without `build`, on the session the earlier questions ran on, with one more route: the answer
     length the model chose in step 1 picks the writer node (reply_form: write, or write_brief)."""
     g = StateGraph(State, context_schema=Run)
-    for name, fn in (("read", read_step),) + INVESTIGATION_NODES \
+    for name, fn in (("desk", front_desk), ("read", read_step)) + INVESTIGATION_NODES \
             + (("no_answer", no_answer), ("settle", settle_step), ("write_brief", write_brief)) + WRITER_NODES:
         g.add_node(name, fn)
-    g.add_edge(START, "read")
+    g.add_conditional_edges(START, to_desk, ["desk", "read"])
+    g.add_conditional_edges("desk", after_desk, ["ask_user", "read"])
     g.add_node("ask_user", ask_user)
     g.add_edge("ask_user", END)
     g.add_conditional_edges("read", after_read, ["ask_user", "first_look"])
@@ -924,8 +947,11 @@ def answer(task, model_key: str, rep: int, max_steps: int = MAX_STEPS, writer: s
 
 
 def route(trace: dict) -> str:
-    """How a question was answered, from its trace: "direct" (look steps and a short answer), "investigation", or
-    "investigation after a look" (read as direct, then sent to an investigation)."""
+    """How a question was answered, from its trace: "direct" (look steps and a short answer), "investigation",
+    "investigation after a look" (read as direct, then sent to an investigation), or, with nothing computed, "asked
+    back" (a question to the user) or "in words" (the desk's reply, or what this assistant does)."""
+    if trace.get("ask_user"):
+        return "in words" if trace.get("outside") or (trace.get("desk") or {}).get("then") == "reply" else "asked back"
     if isinstance(trace.get("depth"), dict):
         return "investigation after a look"
     return "direct" if (trace.get("read") or {}).get("depth") == "direct" else "investigation"
@@ -936,6 +962,8 @@ def route_text(trace: dict) -> str:
     n = len(trace.get("steps") or [])
     steps = f"{n} step{'' if n == 1 else 's'}"
     how = route(trace)
+    if how in ("asked back", "in words"):
+        return "a question back, nothing computed" if how == "asked back" else "a reply in words, nothing computed"
     if how == "direct":
         return f"a direct answer, {n} look step{'' if n == 1 else 's'}"
     if how == "investigation after a look":
@@ -945,12 +973,13 @@ def route_text(trace: dict) -> str:
 
 def turn(task, model_key: str, rep: int, max_steps: int = MAX_STEPS, writer: str = "", fmt: str = "profile",
          llm_factory: Optional[Callable] = None, commit: str = "", session: Optional[Session] = None,
-         depth: bool = True) -> tuple:
+         depth: bool = True, place: str = "") -> tuple:
     """One question -> ({"answer", "status", "trace"}, the session it ran on). The first question of a conversation
     builds the session (`session` None: the whole question graph, as answer()). A later one runs on the session the
     earlier questions left, already moved to this task (Session.next_turn): the graph starts at the READ call, the
     well is not prepared again and the ledger's ids go on. `depth`: the READ call also says whether the question is
-    direct (the direct route, docs/GRAPH.md); False: every question gets the full investigation."""
+    direct (the direct route, docs/GRAPH.md); False: every question gets the full investigation. `place`: where the
+    conversation is held, "page" or "terminal" (agent.desk.about)."""
     tcfg = task_config(task, model_key, rep)
     library = direction.plugged(tcfg)                # the skill library, checked as it loads: a bad one stops here
     llm, usage = (llm_factory or LLM)(tcfg), Usage()
@@ -961,7 +990,7 @@ def turn(task, model_key: str, rep: int, max_steps: int = MAX_STEPS, writer: str
     C.recording(llm, trace, library)                 # every call's attribution: trace["calls"]
     run = Run(task=task, cfg=tcfg, llm=llm, usage=usage, trace=trace, writer=writer, fmt=fmt,
               max_tokens=tcfg.model.max_tokens_spec, max_tokens_writer=tcfg.model.max_tokens_writer, session=session,
-              depth=bool(depth))
+              depth=bool(depth), place=place)
     trace["reads_depth"] = run.depth                 # the route setting: False gives every question the investigation
     if session is not None:
         session.reads_depth = run.depth

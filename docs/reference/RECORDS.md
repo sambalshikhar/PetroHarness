@@ -206,14 +206,14 @@ Set in `agent/graph.py` unless noted.
 | `skills` | object | always | `{"library": <name>, "version": <hash>}`, or `{"library": "none", "version": null}` | `agent/direction.py`, `stamp` |
 | `components` | object | always | Each prompt component's version, `C1` to `C10`: 12 hex of SHA-1 over its files and the code it frames | `agent/components.py`, `versions` |
 | `reads_depth` | bool | always | Whether the READ call was asked if the question is direct (false with `--investigate`) | `turn` |
-| `options` | object | after the investigation | The switches in force (`options.py`); `{}` when none is defined | `close` |
-| `status` | str | always | `ok`, `unresolved_numbers`, `ask_user` (asked back, nothing computed), `outside` (a request outside what the harness does), `stopped` (its user stopped it: no answer, and `stopped: true` in the trace), `error: empty answer (the writer's last draft was empty)` or `error: <exception type>` | `turn`, `finalize`, `answer_status` |
+| `options` | object | after the investigation, or a question back | The switches in force (`options.py`); `{}` when none is defined | `close` |
+| `status` | str | always | `ok`, `unresolved_numbers`, `ask_user` (asked back, nothing computed), `reply` (answered in words, nothing computed), `outside` (a request outside what the harness does), `stopped` (its user stopped it: no answer, and `stopped: true` in the trace), `error: empty answer (the writer's last draft was empty)` or `error: <exception type>` | `turn`, `finalize`, `answer_status` |
 | `seconds` | float | always | Wall time of the question graph, to 0.1 s | `turn` |
 | `error`, `traceback` | str | the run failed | `<type>: <message>`, and the last 4,000 characters of the traceback; for an empty answer only `error`, `the writer's last draft was empty` | `turn`, `finalize` |
 | `answer` | str | always | The delivered answer | `ask.py`, `session/graph.py`, `cli.py` |
 
 ```json
-{"task_id": "a2f8275dd57", "well": "30_6-5", "formation": "BRENT GP.", "harness": "petroharness 1.5.1",
+{"task_id": "a2f8275dd57", "well": "30_6-5", "formation": "BRENT GP.", "harness": "petroharness 1.6.0",
  "commit": "<commit>", "model": "K2-Horizon-7B", "skills": {"library": "researched", "version": "18c03ad5d3f8"},
  "components": {"C1": "6f8f4c39893a", "...": "..."}, "reads_depth": true, "status": "ok", "seconds": 903.5}
 ```
@@ -228,7 +228,8 @@ Set in `agent/graph.py` unless noted.
 | Key | Type | Present | Meaning | Set by |
 |---|---|---|---|---|
 | `map_chars` | int | always | Length of the map, set after `build` and after the READ call | `build`, `read_step` |
-| `read` | object | always | The READ call: `reply` (first 3,000 characters), `parse` (`ok`, `retry`, `failed`), `topics`, `named`, and `depth` when asked (`direct` or `investigate`; `outside` for a request outside what the harness does). `reply` keeps the word as the model wrote it | `agent/read.py`, `read_question` |
+| `desk` | object | a question on the user's own well (the switch `front_desk`) | The desk's call ([GRAPH.md](../GRAPH.md#the-desk)): `reply` (first 3,000 characters), `parse` (`ok`, `retry`, `cut`: sentences or choices with a number it was not shown left out, `failed`: the question went on as it was), `names` (the message's words that say what to look at), `then` (`work`, `ask`, `reply`), `text`, `choices`, `in_full` (an answer to a question back, in full, as the later prompts read it), `numbers` (those it was not shown), `unsaid` (what it took for named and the user had not said: decided again) and `asked_before` (questions put back just before, in a row). `{"then": "work", "scope_chosen": true}` with no call, where the question is the user's choice of stretch | `agent/desk.py`, `receive` |
+| `read` | object | not where the desk asked back or replied | The READ call: `reply` (first 3,000 characters), `parse` (`ok`, `retry`, `failed`), `topics`, `named`, and `depth` when asked (`direct` or `investigate`; `outside` for a request outside what the harness does). `reply` keeps the word as the model wrote it | `agent/read.py`, `read_question` |
 | `topics` | list of str | always | The topic areas the model chose (at most 4; `[]` when unreadable, or when the model named none: a request outside what the harness does needs none) | `agent/read.py`, `read_question` |
 | `absent` | list of objects | always | `{"name", "curves"}` for each measurement the question names with no data here | `first_look` |
 | `overview` | str | a first look ran | The first look's call, as `stats {"curves": [...]}` | `first_look` |
@@ -236,7 +237,7 @@ Set in `agent/graph.py` unless noted.
 | `scope` | object | a question with a tops file, zones or depth ranges to choose from | The stretches the READ named (`read`), those used (`used`), the reason when none could be (`note`), the units merged (`merged`); `by: "user"` when the user's scope stood in, `frame` when the answer is framed by your zones | `agent/read.py`, `read_question` |
 | `read_scope_again` | object | the READ named no usable stretch | The second READ call, asked once with the reason: `reply` (first 1,500 characters), `scope`, `note` | `agent/read.py`, `read_question` |
 | `scope_chosen` | list | the question answers a question back | The stretches the user chose, used whatever the READ reads | `agent/read.py`, `read_question` |
-| `ask_user`, `ask_choices` | str, list of objects | the question was asked back | The question back, and its choices (`{"label", "question"}`, with `scope` where a choice is a stretch); nothing was computed (status `ask_user`) | `agent/read.py`, `read_question` |
+| `ask_user`, `ask_choices` | str, list of objects | the question was asked back, or answered in words | The question back or the reply, and the choices with it (`{"label", "question"}`, with `scope` where a choice is a stretch); nothing was computed (status `ask_user`, `reply` or `outside`) | `agent/desk.py`, `receive`; `agent/read.py`, `read_question` |
 | `outside` | bool | the request is outside what the harness does | `true`; the answer says what the harness does, with example questions (status `outside`) | `agent/read.py`, `read_question` |
 | `question_notes`, `reader_notes` | str, list of objects | the question names something the record lacks | The note the model is shown under the question, and the same as data for the answer's reader (`{"kind": "absent" or "empty", "name", "curves", ...}`; `agent/vocabulary.py`, `facts`) | `first_look` |
 
@@ -603,7 +604,7 @@ The setup record of the process answering from this question on ([section 9](#9-
 
 ```json
 {"seq": 3, "time": "<time>", "turn": 1, "type": "setup", "hash": "d70dbbf039dd",
- "harness": "1.5.1", "commit": "<commit>", "petrophys": "3.0.0@files-c5de047fe601",
+ "harness": "1.6.0", "commit": "<commit>", "petrophys": "3.0.0@files-c5de047fe601",
  "components": {"C1": "6f8f4c39893a", "...": "..."}, "functions": "1e177d0c7ca2", "model": "<served model name>",
  "card": "33012b760d52", "data": "61dcbf7ecfe4", "policy": "7631a4a859eb", "writer": "open", "max_steps": 8, "...": "..."}
 ```
@@ -705,7 +706,7 @@ The question's summary; later questions, the resume and the evidence graph read 
 | Field | Type | Default | Meaning | Defined in |
 |---|---|---|---|---|
 | `question`, `task_id` | str | none | The question as asked, and its task id | `commit` |
-| `status` | str | none | `ok`, `unresolved_numbers`, `ask_user`, `outside`, `stopped`, `error: empty answer (...)` or `error: <type>`, as the trace's `status` | `commit` |
+| `status` | str | none | `ok`, `unresolved_numbers`, `ask_user`, `reply`, `outside`, `stopped`, `error: empty answer (...)` or `error: <type>`, as the trace's `status` | `commit` |
 | `opening` | str | `""` | The answer's first prose paragraph of at least 40 characters, at most 600 (`earlier.opening`) | `session/earlier.py`, `opening` |
 | `claims` | list of objects | `[]` | The settled claims (not `hypothesis`): `point`, `text`, `grade`, `ev` | `turn` |
 | `opened` | list of str | `[]` | The ids this question opened | `commit` |
@@ -720,6 +721,8 @@ The question's summary; later questions, the resume and the evidence graph read 
 | `prompt_tokens`, `completion_tokens` | int | 0 | Sums over the question's usage entries | `commit` |
 | `seconds` | float | none | The trace's `seconds` | `commit` |
 | `settings_changed` | list | absent | The changes made for this question, `[{key, from, to}]` | `commit` |
+| `said`, `choices` | str, list of objects | absent | A question put back to the user, or a reply in words: its text and its choices, which the next question's EARLIER block shows | `commit` |
+| `read_as` | str | absent | An answer to a question back, in full, as the desk worded it and the prompts read it | `commit` |
 | `read_from` | list of str | absent | An answer without settled claims: the results it was read from (look steps' results, then the question's own) | `commit` |
 
 ```json
@@ -882,7 +885,7 @@ Set in `core/setup.py`, `of` unless noted.
 
 | Field | Type | Default | Meaning | Defined in |
 |---|---|---|---|---|
-| `harness` | str | none | The package version (`petroharness.__version__`, `1.5.1`) | `of` |
+| `harness` | str | none | The package version (`petroharness.__version__`, `1.6.0`) | `of` |
 | `commit` | str | `""` for an installed package | The harness commit when `core/setup.py` is a tracked file, with `+dirty` when `src/` has changes | `harness_commit` |
 | `petrophys` | str | none | The Petrophys build (`library_identity`) | `well/prepare.py` |
 | `components` | object | none | Each component's version | `agent/components.py`, `versions` |
@@ -1225,7 +1228,7 @@ Defined in `evidence/report.py`, `markdown` unless noted.
 - **Interval:** BRENT GP. (2841.0-2958.0 m; 768 samples)
 - **LAS file:** `<site-packages>/petrophys/datasets/geolink/30_6-5.las`, SHA-256 `5ecf2c53...801b9`
 - ...
-- **PetroHarness:** 1.5.1 commit <commit>, setup `d70dbbf039dd`
+- **PetroHarness:** 1.6.0 commit <commit>, setup `d70dbbf039dd`
 - **Questions:** 2 answered of 2 asked
 ```
 
@@ -1235,15 +1238,15 @@ Defined in `evidence/report.py`, `markdown` unless noted.
 
 `tape.record(llm, path)` wraps the client's `chat.completions.create` and appends one JSON line per call: the request
 as sent and the reply as received, so a question replays without a model server. The mini set
-(`tests/gate/mini/brent/turns/`) keeps one per question: question 1's, an investigation, has 15 lines (`n` 0 to 13:
-READ, eight steps and one asked for again because its reply was not readable JSON, the settle step, the answer and two
-repair calls; then `n` 0 again for the figure choice); question 2's, an investigation, has 14 (`n` 0 to 12: the same
-calls without the one asked for again; then the figure choice); question 3's, read as direct, has 5 (READ, two look
-steps, the short answer, the figure choice).
-Question 1's first line, cut:
+(`tests/gate/mini/brent/turns/`) keeps one per question: question 1's, an investigation, has 16 lines (`n` 0 to 14:
+the desk, READ, eight steps and one asked for again because its reply was not readable JSON, the settle step, the
+answer and two repair calls; then `n` 0 again for the figure choice); question 2's, an investigation, has 15 (`n` 0 to
+13: the same calls without the one asked for again; then the figure choice); question 3's, read as direct, has 6 (the
+desk, READ, two look steps, the short answer, the figure choice).
+Question 1's second line, its READ call, cut:
 
 ```json
-{"n": 0,
+{"n": 1,
  "request": {"model": "<served model name>", "messages": [{"role": "system", "content": "..."}, {"role": "user", "content": "..."}],
              "max_tokens": 32768, "temperature": 1.0, "extra_body": {"chat_template_kwargs": {"reasoning_effort": "high"}},
              "top_p": 0.95, "response_format": {"type": "json_schema", "json_schema": {"name": "read", "...": "..."}}},

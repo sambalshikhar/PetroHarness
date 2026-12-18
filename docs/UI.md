@@ -444,19 +444,30 @@ every number's path from the answer back to the LAS file.
 
 ## When the harness asks you
 
-When a question could mean more than one stretch of the well, or names one the harness cannot use, the harness asks
-you back instead of guessing; a request outside what it does gets a reply that says what it does. Such a run reads the
-question and stops, with nothing computed. In place of the answer, a card headed "A question for you before I answer"
-(or "Outside what I do here") holds the harness's text and one button per choice. Clicking a choice asks it as the
-next question of the conversation; you can also reply in your own words in the box.
+Type anything. A message that says what to look at, if only by one word ("porosity"), is worked on at once. One that
+does not, or that turns on something only you know, gets one short question back, with two to four choices to click.
+One that needs nothing computed gets a reply in words. Either way it takes seconds and computes nothing.
 
-On tuhua-7, with McKee as the interval, "What is the mean gamma ray of the Manganui?" got:
+On 30/6-5, Brent Group, "what is this about ?" got:
+
+![The harness asks before it starts](images/ui-brent-asks.png "The answer to a message that names nothing to look at: what the interval is, one question, and a button per choice. The steps on the left show how it got there.")
+
+- **Click a choice, or answer in your own words.** Your answer is read with the question: the next run's page shows
+  how ("Read as: …") under what you typed.
+- **At most two questions in a row.** After two, the harness works on the likeliest reading.
+- **A reply in words** answers a greeting, "how does this work?", or "what does net pay mean?", and offers questions to
+  go on with.
+- **Nothing is asked in the middle of an investigation.** Once work starts, it runs to the answer.
+- **A full investigation for every question** (advanced options) works on every message without this first look.
+
+A question that names a stretch the well holds twice, or one the harness cannot use, is always asked back. On tuhua-7,
+with McKee as the interval, "What is the mean gamma ray of the Manganui?" got:
 
 > The tops file lists Manganui 2 times (line 3: 874.014-1250.75 m, line 10: 2164.99-2347.42 m). A name listed more
 > than once is not one stretch, so I have not computed on it: which one do you mean, or all of them? Reply with its
 > depths (for example /scope 874.014-1250.75 m), or fix the tops file so each listing has its own name, and ask again.
 
-![The harness asks back](images/ui-tuhua-7-asks.png "The card of that question: the harness's text, one button per choice, and the note that nothing was computed yet.")
+![The harness asks which one](images/ui-tuhua-7-asks.png "The card of that question: the harness's text, one button per choice, and the note that nothing was computed yet.")
 
 with the buttons "Manganui 874.014-1250.75 m", "Manganui 2164.99-2347.42 m" and "all 2 of them". Clicking the first
 asks the same question on that stretch. The run header shows "on Manganui (874.014-1250.75 m) · your choice", and
@@ -469,6 +480,9 @@ not replace it.
 
 | The question | The card | The buttons |
 |---|---|---|
+| names nothing to look at ("what is this about?", "help", "run it") | what the interval is, and what you would like to know | what you may mean, each a full question |
+| points at something nobody said ("the other method"), or turns on your own limit, value or purpose ("is it above our limit?") | the one thing missing | likely answers |
+| needs nothing of the well computed ("hi", "what is a cutoff?", "how long does it take?") | the reply, headed "PetroHarness" | questions to go on with, or none |
 | names a unit the tops file lists more than once | which listing, or all of them, or fix the file | one per listing ("Manganui 874.014-1250.75 m") and "all 2 of them": the same question on that stretch |
 | names a unit whose row the tops file reader cannot use | the row's problem: fix the row, or give the stretch by its depths | when the row has a top and a base: "NAME as TOP-BASE m (the row's depths, in order)" |
 | names a unit the file lacks but close to units it lists | did you mean one of them | each close unit: the question with that unit's name |
@@ -477,8 +491,10 @@ not replace it.
 
 - A unit the tops file lacks, with no close name, is not asked about: the answer is computed, and its *Before you
   read:* strip says the unit is not in the file.
-- The status pill and the runs drawer read *asks you* or *outside* for such a run. Above a later question, its box
-  opens "Asked you: …" (or "Outside what it does: …").
+- The status pill and the runs drawer read *asks you*, *replied* or *outside* for such a run. Above a later question,
+  its box opens "Asked you: …", "Replied: …" or "Outside what it does: …".
+- The run's steps list shows how the message was taken under *Your message*: what it names, and how the harness went on.
+  How the choice is made: [the desk](GRAPH.md#the-desk).
 - A run that asked back is a question of its conversation: the next question, a choice or your own words, continues
   it.
 

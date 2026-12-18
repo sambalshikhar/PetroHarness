@@ -159,7 +159,7 @@ a what-if, an estimate, from about 300 functions.
 
 **Conversations**<br>
 Keep an interval open and keep asking. A follow-up builds on what the earlier questions found, and answers carry
-figures drawn by Petrophys.
+figures drawn by Petrophys. When a message does not say what to look at, the harness asks first, with choices to pick.
 
 [Conversations →](https://welllogbench.com/petroharness/docs/sessions.html)
 

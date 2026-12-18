@@ -656,8 +656,8 @@ A switch exists only while a comparison needs it: it defaults off, and once meas
 (`src/petroharness/options.py`). A switch can be on for questions on the user's own well (the page, `petroharness
 ask`: inside `options.own_well()`) while benchmark questions keep it off until it is measured. `tight_numbers` and
 `cell_thickness` change answers and wait on a fix before they can become the code; `every_sample`, `interbedded`,
-`interval_values` and `short_overview` are on for the user's own well and off for benchmark questions. A saved run keeps
-the switches it was answered under (`options.recorded`):
+`interval_values`, `short_overview` and `front_desk` are on for the user's own well and off for benchmark questions. A
+saved run keeps the switches it was answered under (`options.recorded`):
 
 <!-- generated: switches (tests/docs_tables.py) -->
 | Switch | On | Off (today) | Own well |
@@ -668,6 +668,7 @@ the switches it was answered under (`options.recorded`):
 | `interbedded` | the thin beds between two lithology layers (runs no thicker than the minimum) are a layer of their own, an interbedded layer with the share of each lithology, so every sample lies in a layer and is analyzed there, an average rock by rock | runs no thicker than the minimum lie between layers, in none | on |
 | `interval_values` | runs lists the intervals of a condition each with its own values (porosity, water saturation, permeability, the pay inside, the bad hole, the share at a curve's limit), thickest first or in the order the call asks for, and joins those closer than a gap it names; a condition reads back its curves' units, and darcy is read; the question's quantities are said in the record's units under it | runs lists their depths and thickness, top to base; a number in darcy is refused | on |
 | `short_overview` | past 60 lithology layers the map, the first look and the answer's table say what the layers are as a whole and name only those that matter, and the first look opens the intervals of net reservoir and net pay | every layer is listed, as many as fit | on |
+| `front_desk` | before a question is read, one short call says how to go on: work on it, ask the user one question back with choices (a message that names nothing to look at), or reply in words (a greeting, what a term means, how this works); an answer to a question back goes on with its full wording under it | every message is read as a question about the well, and worked on | on |
 <!-- end generated: switches -->
 
 ```python
@@ -812,7 +813,7 @@ mistakes fail a named test.
 | A display kind with characters other than lower-case letters and `_` | The UI cannot serve the figure (404) | `ui.store.Store.figure` |
 | A new zone-rule field without its `_zone_default` entry | `schema()` raises `KeyError` | `well.settings._zone_default` |
 | A zone-rule field without a `DataPaths` field | The data settings are refused as an unknown key | `config.DataPaths` |
-| `PETROHARNESS_SET` naming no switch | `ValueError: PETROHARNESS_SET: no option '<name>'; options: cell_thickness, every_sample, interbedded, interval_values, short_overview, tight_numbers` | `options.parse` |
+| `PETROHARNESS_SET` naming no switch | `ValueError: PETROHARNESS_SET: no option '<name>'; options: cell_thickness, every_sample, front_desk, interbedded, interval_values, short_overview, tight_numbers` | `options.parse` |
 | A recording with a switch the replay turns on | The golden comparison fails: `trace.options: new switches on: [...]` | `tape.compare_run` |
 
 </details>

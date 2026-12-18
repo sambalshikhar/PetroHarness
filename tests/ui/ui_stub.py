@@ -1,4 +1,4 @@
-"""A stand-in for K2-Horizon-7B in the UI tests, replying by stage: the READ call's topics; step 1 opening results
+"""A stand-in for K2-Horizon-7B in the UI tests, replying by stage: the desk's go-ahead; the READ call's topics; step 1 opening results
 of several tools and reading a guide (which opens sections); step 2 citing the first look and saying done; the settle
 step with no edits; a writer draft holding a number no result shows (so the checker asks for one repair round); the
 repair. Every call is recorded."""
@@ -7,6 +7,7 @@ import threading
 
 from _support.model import DONE, ScriptedModel
 
+WORK = {"names": "porosity", "then": "work", "text": "", "choices": [], "in_full": ""}     # the desk: a clear question
 READ = {"topics": ["porosity", "shale_clay"], "named": ["PHIE"]}
 STEP1 = {"asks": "How porous is the interval, and how much shale does it hold?",
          "points": ["How does porosity vary by zone?"], "intent": "characterize", "focus": "porosity and shale by zone",
@@ -26,7 +27,7 @@ class StubModel(ScriptedModel):
     every model a test makes."""
 
     def __init__(self, cfg=None, gate=None, log=None):
-        super().__init__({"read*": READ, "step_1": STEP1, "step_2": STEP2, "step_*": DONE, "settle*": DONE,
+        super().__init__({"desk*": WORK, "read*": READ, "step_1": STEP1, "step_2": STEP2, "step_*": DONE, "settle*": DONE,
                           "writer*": DRAFT}, default=REPAIRED)
         self.cfg, self.gate = cfg, gate
         if log is not None:

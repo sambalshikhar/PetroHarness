@@ -336,7 +336,7 @@ def test_a_question_naming_no_unit_listed_twice_is_not_asked_back(brent):
 def test_the_graph_ends_with_the_question_to_the_user_when_one_is_asked():
     from types import SimpleNamespace as NS
     from petroharness.agent.graph import ASK_USER, after_read, ask_user
-    run = NS(context=NS(session=NS(ask_user="The tops file lists X 2 times ...")))
+    run = NS(context=NS(session=NS(ask_user="The tops file lists X 2 times ..."), trace={}))
     assert after_read({}, run) == "ask_user"
     assert ask_user({}, run) == {"answer": "The tops file lists X 2 times ...", "status": ASK_USER}
     assert after_read({}, NS(context=NS(session=NS(ask_user="")))) == "first_look"
@@ -502,7 +502,7 @@ def test_a_request_outside_the_wells_logs_is_answered_with_what_the_assistant_do
     assert '"outside"' in llm.first("read")[1] or "outside" in llm.first("read")[1]
     from types import SimpleNamespace as NS
     from petroharness.agent.graph import after_read, ask_user
-    run = NS(context=NS(session=s))
+    run = NS(context=NS(session=s, trace={}))
     assert after_read({}, run) == "ask_user" and ask_user({}, run)["status"] == "outside"
 
 

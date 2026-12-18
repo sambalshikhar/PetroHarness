@@ -32,6 +32,8 @@ class Task(BaseModel):
     scope: Optional[list] = None
     scope_chosen: bool = False     # the scope is the user's answer to a question back: this question computes on it
     frame: Optional[str] = None
+    # The user's own words, where `question` says more than they wrote (the operator's lithology, the field notes)
+    said: Optional[str] = None
 
 
 def opaque_id(qa_id: str) -> str:

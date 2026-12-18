@@ -8,7 +8,9 @@ run leaves. The examples are from one question on GeoLink 30/6-5, the one the [t
 
 ```mermaid
 flowchart TB
-    R["Read the question<br/>topics, scope, direct or not"]:::model --> S["Steps 1 to 8<br/>look things up, add or revise findings"]:::model
+    M["Read your message<br/>work on it, ask you back, or reply"]:::model -->|work| R["Read the question<br/>topics, scope, direct or not"]:::model
+    M -- "ask, or reply" --> B["Its question to you, or its reply<br/>nothing computed"]:::output
+    R --> S["Steps 1 to 8<br/>look things up, add or revise findings"]:::model
     S <--> P["Tools over Petrophys<br/>results E1, E2, …"]:::petrophys
     S --> T["Settle<br/>the findings made final"]:::model
     T --> W["Write the answer"]:::model
@@ -29,6 +31,7 @@ holds.
 
 | Call | What it produces | Its step in the page |
 |---|---|---|
+| Message | how to go on: work on it, ask you one question back, or reply in words ([When the harness asks you](UI.md#when-the-harness-asks-you)) | *Read your message* |
 | Read | the topics, the stretches of the well the question is about, and whether the question is direct | *Read the question* |
 | Step | a focus, the lookups it asks for, and edits to the findings | the step's focus, in the model's words |
 | Settle | the findings made final, with every result in view | *Agreed the findings* |
@@ -40,7 +43,7 @@ The page lists these as the run's steps, after the well Petrophys interpreted, a
 outcome: *Every number checked*, or what still stands.
 
 A direct question (a value, a setting, a fact one or two lookups state) takes a short route: the read, one or two
-look steps, the answer.
+look steps, the answer. A run that asks you back, or replies in words, ends after its first call.
 
 ## Four kinds of text, and which are checked
 

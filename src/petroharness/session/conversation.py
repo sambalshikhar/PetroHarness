@@ -33,7 +33,7 @@ from pathlib import Path
 
 from petroharness import ask as A
 from petroharness import interval as I
-from petroharness.session.earlier import block
+from petroharness.session.earlier import block, picked
 from petroharness.session.log import SessionLog
 
 # what a conversation on a LAS file is started with, kept in the log so it can be resumed (the model endpoint is not:
@@ -47,7 +47,8 @@ class Turn:
     number: int
     question: str
     answer: str
-    status: str                   # ok, unresolved_numbers, stopped (by its user: no answer), error: ...
+    status: str                   # ok, unresolved_numbers, ask_user (a question back), reply or outside (in words,
+    #                               nothing computed), stopped (by its user: no answer), error: ...
     trace: dict
     folder: Path                  # turns/NN (answer.md, trace.json, tape.jsonl, figures/)
     figures: list = field(default_factory=list)   # the figures drawn for it (petroharness.figures): caption, file
@@ -56,6 +57,12 @@ class Turn:
     @property
     def ok(self) -> bool:
         return not unanswered(self.status)
+
+    @property
+    def choices(self) -> list:
+        """What the user may pick next, each {label, question, scope?}: the answers to a question put back, or the
+        questions a reply in words offers."""
+        return [c for c in self.trace.get("ask_choices") or [] if isinstance(c, dict) and c.get("question")]
 
     @property
     def stopped(self) -> bool:
@@ -103,6 +110,7 @@ class Conversation:
         self.on_view = None               # called with the interval's view when the well is interpreted (the UI's plot)
         self._scope = None                # the user's /scope and /frame, waiting for the next question (Task.scope, .frame)
         self._frame = None
+        self.place = ""                   # where it is held, "page" or "terminal": what the desk says of using it (agent.desk)
 
     # --- opening ------------------------------------------------------------------------------------------------------
     @classmethod
@@ -424,11 +432,12 @@ class Conversation:
             with self._settings():
                 task = tasks[rec["turn"]]
                 if self.live is None:
-                    if rec["turn"] not in results and unanswered(rec.get("status")):
-                        continue                          # a question that failed, or was stopped, before the well was read
+                    if rec["turn"] not in results and str(rec.get("status") or "").startswith("error"):
+                        continue                          # a question that failed, it may be before the well was read
                     self.live = Session.build(task, graph.task_config(task, self.key, 1))
                 else:
                     self.live.next_turn(task, "")
+                self.live.read_as(rec.get("read_as") or "")
                 for e in results.get(rec["turn"], []):
                     try:
                         if e["tool"] == "calc":
@@ -468,12 +477,18 @@ class Conversation:
 
     def ask(self, question: str) -> Turn:
         """The next question of a conversation on a LAS file -> its Turn. The first question is answered as
-        petroharness.ask answers it; a later one runs on the same session with the earlier questions in view."""
+        petroharness.ask answers it; a later one runs on the same session with the earlier questions in view. When the
+        last question offered choices, a choice's number or label asks that choice."""
         if self.p is None:
             raise ValueError("WHAT: this conversation runs prepared tasks. FIX: use ask_task(task).")
         question = str(question or "").strip()
         if not question:
             raise ValueError("WHAT: the question is empty. FIX: give the question to answer.")
+        choice = picked(self.turns, question)         # a choice offered with the last question, by its number or label
+        if choice:
+            question = choice["question"]
+            if choice.get("scope") and self._scope is None:
+                self.set_scope(choice["scope"], chosen=True)
         task, sent = I.task_for(self.p, question, len(self.turns) + 1)
         pending = {k: v for k, v in (("scope", self._scope), ("frame", self._frame)) if v is not None}
         if pending.get("scope") and getattr(self, "_scope_chosen", False):

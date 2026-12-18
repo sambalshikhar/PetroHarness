@@ -337,6 +337,7 @@ Their output goes to standard error.
 | `/scope` | `ITEMS` (comma-separated), or none | Sets the stretches the questions from the next one on are about (units of the tops file, your zones, depth ranges `TOP-BASE`, the whole well) until changed; alone, the interval again. Prints `from question N: scope <items>`, or `from question N: scope the interval`. A scope that names nothing in the well prints `not changed: <why>`. | `session.chat.command`, `Conversation.set_scope` |
 | `/frame` | `lithology` or `zones` | `lithology`: the next questions report by the lithology layers; `zones` (or none): by the zones in force. Prints `from question N: by the lithology layers`, or `from question N: by the zones in force`. | `session.chat.command`, `Conversation.set_frame` |
 | `/zones` | `FILE` or `none` | Your zones from the next question on (the well is not interpreted again); `none` takes them away. Prints `from question N: your zones from <file>`, or `from question N: the lithology layers (your zones taken away)`. A file that cannot be used prints `not changed: <why>`. | `session.chat.command`, `Conversation.adopt_zones` |
+| a choice's number, or its label | none | After a question back or a reply in words, whose choices are printed as `  1. …`: asks that choice's full question, and sets its stretch when it has one. | `Conversation.ask`, `session.earlier.picked` |
 | any other `/word` | any | Prints `unknown command /word: /set name=value, /settings, /scope ITEMS, /frame lithology\|zones, /zones FILE\|none`. | `session.chat.command` |
 | an empty line, or end of input (Ctrl-D) | none | Ends the conversation. | `session.chat.main` |
 
@@ -495,7 +496,7 @@ The start of the report (the LAS path is shortened, the rest cut at […]):
 - **LAS file:** `…/petrophys/datasets/geolink/30_6-5.las`, SHA-256 `5ecf2c53826981f978c2efb47fe016abf94dac62e83dbdb54eee115596f801b9`
 - **Model:** K2-Horizon-7B
 - **Petrophys:** 3.0.0@files-c5de047fe601
-- **PetroHarness:** 1.5.1 commit <commit>, setup `d70dbbf039dd`
+- **PetroHarness:** 1.6.0 commit <commit>, setup `d70dbbf039dd`
 - **Questions:** 2 answered of 2 asked
 
 ![The interval as Petrophys displays it](overview.png)
@@ -545,7 +546,7 @@ The first command prints:
 
 ```text
 setup ae3aa9e6820f
-  harness: 1.5.1
+  harness: 1.6.0
   commit: <commit>
   petrophys: 3.0.0@files-c5de047fe601
   components:

@@ -133,8 +133,8 @@ def read_question(llm: LLM, s: Session, usage: Usage, max_tokens: int, trace: di
             trace["scope_chosen"] = list(s.user_scope)   # whatever the READ reads (UI check: a misread unit replaced it)
             read = None
         if s.depth != "outside":
-            s.ask_user = "" if s.user_scope else ask_back(s, [s.task.question])     # the user's own words (question
-        #   the READ restated the unit the user's answer had resolved, and the question was asked again)
+            s.ask_user = "" if s.user_scope else ask_back(s, [own_words(s)])     # the user's own words (a question the
+        #   READ restated with the unit the user's answer had resolved was asked again)
         if s.ask_user:                               # a unit listed more than once: the user chooses (a scope the user
             #                                          set is that choice), nothing read on
             trace["scope"] = {"read": read, "used": [], "note": "", "merged": ""}
@@ -227,6 +227,11 @@ def say_zones_left(s: Session) -> None:
                                                      for n, t, b, why in left]}]
 
 
+def own_words(s: Session) -> str:
+    """The question as the user wrote it: without what the harness says under it (Task.said)."""
+    return s.task.said or s.task.question
+
+
 def ask_back(s: Session, texts) -> str:
     """The question back to the user when the question cannot be read as one stretch of the tops file: a unit it lists
     more than once (which one), a unit whose row was left out (the row to fix), a name close to units it lists but
@@ -237,7 +242,7 @@ def ask_back(s: Session, texts) -> str:
     if asked:
         return asked
     u = s.f.view.report_unit
-    q = s.task.question
+    q = own_words(s)
     shared = shared_names_unread(s.f, texts)
     if shared:
         name, us = shared[0]
@@ -292,8 +297,8 @@ def ask_listed_twice(s: Session, texts) -> str:
                                                                 in rows) + ")" for name, rows in found)
     name, rows = found[0]
     spans = [f"{top:g}-{base:g} {u}" for _, top, base in rows]
-    s.ask_choices = [{"label": f"{name} {sp}", "question": s.task.question, "scope": [sp]} for sp in spans] \
-        + [{"label": f"all {len(spans)} of them", "question": s.task.question, "scope": spans}]
+    s.ask_choices = [{"label": f"{name} {sp}", "question": own_words(s), "scope": [sp]} for sp in spans] \
+        + [{"label": f"all {len(spans)} of them", "question": own_words(s), "scope": spans}]
     return C.fill("C9", "ask_listed_twice", listed=listed, example=f"{rows[0][1]:g}-{rows[0][2]:g} {u}")
 
 

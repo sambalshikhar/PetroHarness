@@ -83,8 +83,11 @@ class Session:
     scope: list = field(default_factory=list)        # the stretches this question is about (READ, reach well): the
     scope_note: str = ""                             #   default zones of every lookup; why a scope read was not used
     ask_user: str = ""                               # the question back to the user (read.ask_back)
-    ask_status: str = "ask_user"                     # its status: ask_user, or outside (a request outside the well's logs)
+    ask_status: str = "ask_user"                     # its status: ask_user, reply (answered in words: agent.desk), or
+    #                                                  outside (a request outside the well's logs)
     ask_choices: list = field(default_factory=list)  # its answers to pick, each {label, question, scope?} (the UI's buttons)
+    asks: int = 0                                    # questions put back to the user just before this one, in a row
+    picked: bool = False                             # this question is a choice offered just before it (agent.desk)
     unit_note: str = ""                              # a unit the question names that the tops file does not have
     unit_facts: list = field(default_factory=list)   # the same notes as data, for the answer's reader (vocabulary.facts)
     scope_merged: str = ""                           # what the scope's items became (one part of another, joined)
@@ -136,11 +139,13 @@ class Session:
         self.task = task
         self.map = render(self.f.inv)
 
-    def next_turn(self, task, earlier: str) -> None:
+    def next_turn(self, task, earlier: str, asks: int = 0, picked: bool = False) -> None:
         """A further question of the same conversation: the well, the ledger and its ids stay (results opened before
         are read with get and find, and may be cited); the question's own state (topics, points, claims, guides)
-        starts again. `earlier`: the earlier questions and what was found, as the prompts show them."""
+        starts again. `earlier`: the earlier questions and what was found, as the prompts show them. `asks`: how many
+        questions were just put back to the user, in a row; `picked`: this one is a choice offered with the last."""
         self.task, self.earlier = task, earlier
+        self.asks, self.picked = asks, picked
         self.turn += 1
         self.turn_start = self.ledger.turn_start = len(self.ledger.items)
         self.claims, self.points, self.intent, self.reply = None, [], "characterize", "full"
@@ -149,6 +154,14 @@ class Session:
         self.scope, self.scope_note, self.scope_merged, self.scope_by_user = [], "", "", False   # this question's own:
         self.map = render(self.f.inv)                    #   a READ that reads no scope must not keep the last one
         self.take_user_scope(task)
+
+    def read_as(self, in_full: str) -> None:
+        """The full wording of an answer to a question back (agent.desk), under the question in every prompt that shows
+        it; "" leaves the question as it is. The user's own words stay in the task's `said`."""
+        if in_full:
+            own = self.task.said or self.task.question
+            self.task = self.task.model_copy(update={
+                "said": own, "question": f"{self.task.question}\n\n{C.fill('C5', 'desk_read_as', in_full=in_full).strip()}"})
 
     def choose(self, topics: list) -> None:
         """The topics the model chose: their families, and the map's notes scoped to them."""

@@ -153,8 +153,12 @@ A conversation can also change course:
 - **Ask about another stretch** of the well by name or by depth; the question's scope follows it.
 - **Start a new conversation** (top right) with the same well in the chips.
 
-When a question could mean more than one stretch of the well, the harness asks you back instead of guessing, with one
-button per choice:
+A message that does not say what to look at ("what is this about?") gets one short question back, with choices to
+click, before anything is computed ([When the harness asks you](UI.md#when-the-harness-asks-you)):
+
+![The harness asks before it starts](images/ui-brent-asks.png "What the interval is, one question, and a button per choice. Data: GeoLink, NLOD 2.0.")
+
+So does a question that could mean more than one stretch of the well:
 
 ![The harness asks back](images/ui-tuhua-7-asks.png "On Taranaki tuhua-7, whose tops file lists the Manganui twice: the question named it, so the harness asks which listing is meant before computing anything. A click on a choice asks the question again on that stretch. Data: Taranaki Basin Curated Well Logs Dataset (New Zealand Petroleum & Minerals), CDLA-Sharing-1.0.")
 

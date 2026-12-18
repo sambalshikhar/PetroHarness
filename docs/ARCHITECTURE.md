@@ -38,6 +38,7 @@ at step 2, which opened nothing new, and its one repair was a single call for th
 | Stage | What happens | On the Brent Group |
 |---|---|---|
 | **build** | Petrophys interprets the LAS (cached); the interval view, its zones, the workflow store, the inventory and the map | 2841–2958 m, 768 samples, 20 zones from the lithology log `LITHOLOGY_GEOLINK` |
+| **desk** | One call on the user's own well: work on the message, ask the user one question back, or reply in words ([the desk](GRAPH.md#the-desk)) | (the recording predates it) |
 | **read** | One call: the model's topic areas, the measurements the question names, and whether it is direct or needs an investigation; the map's notes are scoped to the topics | `porosity`, `water_saturation`, `permeability_rock_quality`, `hydrocarbon_detection`; an investigation |
 | **first look** | The topics' key curves, the curves the READ reply names, and the interval's VCL, PHIE, SW and PERM, each with its core-calibrated twin where the record holds one: the default statistics, zone by zone | E1: PHIT, PHIE, PHIE_CC, PHID, PHIN, PHIS, PHI_SEC, VCL, SW, PERM, PERM_CC |
 | **steps** | One call each: the reply read as JSON (an unreadable one is salvaged, or the model fixes its own syntax), the claim edits applied, the actions run into the ledger, the rule that ends the investigation checked | 8 steps (the cap), 2 guides read, E2–E10 opened |
@@ -352,7 +353,8 @@ another stretch computes nothing new.
   pooled, and the whole selection.
 - **The scope** is the stretches a question is about, read from its words by the READ call (units, your zones, depth
   ranges, the whole well) and used by every call of that question; a name the tops file lists more than once, or a
-  name close to several units, is asked back instead (status `ask_user`). In a conversation, `/scope`, `/frame` and
+  name close to several units, is asked back instead (status `ask_user`), as is a message that does not say what to
+  look at ([the desk](GRAPH.md#the-desk)). In a conversation, `/scope`, `/frame` and
   `/zones` set them for the next questions ([SESSIONS.md](SESSIONS.md)); each change is logged and named in the
   prompts.
 
@@ -404,7 +406,7 @@ span by span to its components. A change touches one component, so its version s
 
 `options.py` holds the switches under test. A switch exists only while a comparison needs it: it defaults off,
 and once measured it becomes the default or goes. Six are defined: `tight_numbers` and `cell_thickness`, off
-everywhere, and `every_sample`, `interbedded`, `interval_values` and `short_overview`, on for a question on the user's
+everywhere, and `every_sample`, `interbedded`, `interval_values`, `short_overview` and `front_desk`, on for a question on the user's
 own well and off for a benchmark question ([EXTENDING](reference/EXTENDING.md#12-make-a-behaviour-change-a-switch));
 `depth` (the direct route for every question: [GRAPH](GRAPH.md#the-direct-route)) was measured on the whole benchmark
 with both models and is the code.

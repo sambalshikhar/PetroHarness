@@ -625,6 +625,7 @@ def run(job: Job, out: Path, model_url: str | None, model_factory: Callable | No
                     delta.update({k: None for k in c.settings if k not in want})
                     made = c.adopt(delta, by="user")
                     job.emit({"kind": "settings", "changes": made})
+            c.place = "page"
             if c.settings or "interpretation" in job.inputs:   # what the question runs under (a follow-up: the
                 job.inputs["interpretation"] = c.settings     # settings in force, changed or not)
             shown = c.overview()                              # the interval's log display by Petrophys, once
@@ -721,7 +722,9 @@ def summary(trace: dict, interval: dict, status: str) -> dict:
         # buttons, each a question to send and, for a stretch, the scope set first (agent.read.ask_back)
         "ask": {"text": trace.get("ask_user") or "", "outside": bool(trace.get("outside")),
                 "choices": [c for c in trace.get("ask_choices") or [] if isinstance(c, dict) and c.get("question")]}
-               if status in ("ask_user", "outside") else None,
+               if status in ("ask_user", "outside", "reply") else None,
+        # an answer to a question back in full, as the prompts read it (agent.desk); "" for any other message
+        "read_as": (trace.get("desk") or {}).get("in_full") or "" if status not in ("ask_user", "outside", "reply") else "",
         "notes": _notes(trace),
         # the stretch the answer computed on, when not the interval: as used, who set it, and what its items became
         "scope": {"used": list((trace.get("scope") or {}).get("used") or []),

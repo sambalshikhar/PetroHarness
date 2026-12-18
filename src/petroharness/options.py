@@ -65,6 +65,11 @@ class Options:
         "past 60 lithology layers the map, the first look and the answer's table say what the layers are as a whole and "
         "name only those that matter, and the first look opens the intervals of net reservoir and net pay",
         "every layer is listed, as many as fit", own_well=True)
+    front_desk: bool = _switch(
+        "before a question is read, one short call says how to go on: work on it, ask the user one question back with "
+        "choices (a message that names nothing to look at), or reply in words (a greeting, what a term means, how this "
+        "works); an answer to a question back goes on with its full wording under it",
+        "every message is read as a question about the well, and worked on", own_well=True)
 
 
 def parse(text: str, base: "Options | None" = None) -> Options:

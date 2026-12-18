@@ -1,7 +1,18 @@
 id: C5
 name: orchestration
-purpose: 'what each stage asks (reading, step 1, step k, points, settle and its bookkeeping), and each section header''s owner'
+purpose: 'what each stage asks (the desk, reading, step 1, step k, points, settle and its bookkeeping), and each section header''s owner'
 texts:
+  desk: desk.md                           # the desk (agent/desk.py): how to go on with a message: work, ask or reply
+  desk_message: desk_message.md           # its request: the well in a few lines, the conversation, the message
+  desk_about: desk_about.md               # what this assistant does, for the desk to answer from
+  desk_terms: desk_terms.md               # what the words of a log interpretation mean, for the desk to explain them by
+  desk_page: desk_page.md                 # what using the web page adds to it
+  desk_terminal: desk_terminal.md         # what using the terminal chat adds to it
+  desk_no_more: desk_no_more.md           # two questions were just put back: no third
+  desk_numbers: desk_numbers.md           # a reply with numbers it was not shown, sent back once
+  desk_first: desk_first.md               # in the place of the conversation, on its first message
+  desk_names: desk_names.md               # "work" on something the user did not say, sent back once
+  desk_read_as: desk_read_as.md           # the full wording of an answer to a question back, under the question
   read_outside: read_outside.md   # reach well: a request outside the well's logs, answered with what this assistant does
   read: read.md
   read_depth: read_depth.md               # READ also says whether the question is direct (the direct route)
@@ -23,6 +34,7 @@ texts:
   step_settled_check: step_settled_check.md   # the brief's checks once every point is settled
   section_owners: section_owners.json
 frames:
+- agent/desk.py
 - agent/graph.py
 - agent/state.py
 - agent/prompts.py

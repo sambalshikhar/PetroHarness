@@ -310,7 +310,8 @@ def task_for(p: Prepared, question: str, turn: int = 1):
                 question=sent, well=p.las.stem, formation=span["name"], las_path=p.las, top=span["top"],
                 base=span["base"], depth_unit=None if span["top"] is None else
                 ("las" if span["unit"] in (None, las_unit) else span["unit"]),
-                base_closed=span["closed"], formation_lithology=p.said.upper() or None)
+                base_closed=span["closed"], formation_lithology=p.said.upper() or None,
+                said=question if sent != question else None)
     return task, sent
 
 

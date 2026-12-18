@@ -4,7 +4,7 @@ equal).
 
     open -> turn -> project -> figures -> commit
               |        |__________________^        figures off, or prepared tasks: no figures
-              |___________________________^        a question with no answer: nothing to project or draw
+              |___________________________^        no answer, or one with nothing computed: nothing to project or draw
 
 The question itself runs inside `turn` as its own graph (petroharness.agent.graph: the question graph for the first
 question, the later-question graph after it), invoked in the node, so the two graphs share no state. What comes after
@@ -28,7 +28,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 
 from petroharness import ask as A
-from petroharness.session.earlier import opening
+from petroharness.session.earlier import asked, opening, picked
 
 
 @dataclass
@@ -76,7 +76,7 @@ def open_question(state: State, runtime: Runtime[Ctx]) -> dict:
     shown = c.earlier() if c.live is not None else ""
     if c.live is not None:
         with c._settings():
-            c.live.next_turn(task, shown)
+            c.live.next_turn(task, shown, asks=asked(c.turns), picked=picked(c.turns, state["question"]) is not None)
     return {"n": n, "folder": folder, "start": start, "shown": shown}
 
 
@@ -89,7 +89,8 @@ def turn(state: State, runtime: Runtime[Ctx]) -> dict:
     task, n = state["task"], state["n"]
     with c._settings():
         got, live = graph.turn(task, c.key, 1, c.max_steps or graph.MAX_STEPS, c.writer, c.fmt,
-                               llm_factory=c._factory(state["folder"]), commit=COMMIT, session=c.live, depth=c.depth)
+                               llm_factory=c._factory(state["folder"]), commit=COMMIT, session=c.live, depth=c.depth,
+                               place=c.place)
     c.live = live if live is not None else c.live
     trace = got["trace"]
     trace["answer"] = got["answer"]
@@ -167,6 +168,10 @@ def commit(state: State, runtime: Runtime[Ctx]) -> dict:
            "prompt_tokens": sum(u.get("prompt_tokens") or 0 for u in usage),
            "completion_tokens": sum(u.get("completion_tokens") or 0 for u in usage),
            "seconds": trace.get("seconds")}
+    if trace.get("ask_user"):                              # asked back, or answered in words: the text and its choices
+        rec["said"], rec["choices"] = got["answer"], [dict(x) for x in trace.get("ask_choices") or []]
+    elif (trace.get("desk") or {}).get("in_full"):         # an answer to a question back: its full wording, which the prompts read
+        rec["read_as"] = trace["desk"]["in_full"]
     if (trace.get("settings") or {}).get("changed"):       # the settings were changed for this question
         rec["settings_changed"] = trace["settings"]["changed"]
     if not settled and state.get("cited"):                # a short answer: the results it was read from (it has no
@@ -188,10 +193,11 @@ def commit(state: State, runtime: Runtime[Ctx]) -> dict:
 
 def after_turn(state: State, runtime: Runtime[Ctx]) -> str:
     """An answered question goes on to its projections; one with no answer (an error, an empty reply, a question its
-    user stopped) is committed as it is."""
+    user stopped), or put back to the user or answered in words with nothing computed, is committed as it is."""
     from petroharness.session.conversation import unanswered
     c, got = runtime.context.conversation, state["got"]
-    answered = c.live is not None and got["answer"].strip() and not unanswered(got["status"])
+    answered = (c.live is not None and got["answer"].strip() and not unanswered(got["status"])
+                and not got["trace"].get("ask_user"))
     return "project" if answered else "commit"
 
 

@@ -5,6 +5,7 @@ and the same answers come out.
 
     PETROHARNESS_MODEL_URL=http://HOST:PORT/v1 python tests/gate/record_mini.py [NAME ...]
     python tests/gate/record_mini.py --replay [NAME ...]
+    PETROHARNESS_MODEL_URL=http://HOST:PORT/v1 python tests/gate/record_mini.py --added [NAME ...]
 
 Record again when a change is meant to alter what the model is sent or how a conversation runs (the same rule as the
 golden tapes: tests/agent/record_golden.py). Run from a clean checkout of the commit the tapes are for.
@@ -12,6 +13,9 @@ golden tapes: tests/agent/record_golden.py). Run from a clean checkout of the co
 links, the steps, the figures) as this code gives it from the tapes, with no model server: for a change to what is
 done with the model's replies, not to what the model is sent. It stops, and writes nothing, at the first request a
 tape does not hold.
+--added is --replay for a change that only adds calls: a request that is not the tape's next one is asked live and
+recorded in its place, and every recorded request must still be made, in order, to the letter (so the calls after the
+new ones are proved unchanged, and the answers stay).
 """
 import gzip
 import hashlib
@@ -105,7 +109,7 @@ def record(name: str) -> None:
     print(f"{name}: kept in {out}")
 
 
-def replay(name: str) -> None:
+def replay(name: str, added: bool = False) -> None:
     from petroharness import tape
     from petroharness.llm import LLM
     from petroharness.session import Conversation
@@ -113,15 +117,22 @@ def replay(name: str) -> None:
     out = MINI / name
     old = json.loads((out / "set.json").read_text(encoding="utf-8"))
     las, tops = sample_files(old)
-    served = {}
+    served, asked = {}, []
 
     def factory(cfg):                                     # the harness's own client, answered from the tape
-        llm = LLM(cfg)
-        llm.client.chat.completions.create = served["replayer"]
+        llm, recorded = LLM(cfg), served["replayer"]
+        live = llm.client.chat.completions.create
+
+        def answer(**request):
+            if added and not recorded.holds(request):
+                asked.append(request)
+                return live(**request)
+            return recorded(**request)
+        llm.client.chat.completions.create = answer
         return llm
     with tempfile.TemporaryDirectory() as tmp:
         c = Conversation.start(las, Path(tmp) / "session", formation=old["formation"], tops=tops, llm_factory=factory)
-        turns, answers = {}, {}
+        turns, answers, tapes = {}, {}, {}
         for n, question in enumerate(old["questions"], 1):
             key = f"{n:02d}"
             served["replayer"] = tape.Replayer(tape.load(out / "turns" / f"{key}.tape.jsonl.gz"))
@@ -133,18 +144,22 @@ def replay(name: str) -> None:
                 raise SystemExit(f"{name} question {n}: the code no longer builds the recorded requests ({why[:300]}); "
                                  "nothing written. Record it again live.")
             turns[key], answers[key] = expected(c, turn), turn.answer
+            tapes[key] = (turn.folder / "tape.jsonl").read_bytes()
             changed = "changed" if turn.answer != (out / "turns" / f"{key}.answer.md").read_text(encoding="utf-8") else "unchanged"
             print(f"{name} question {n}: {turn.status}, answer {changed}", flush=True)
         for key, text in answers.items():
             (out / "turns" / f"{key}.answer.md").write_text(text, encoding="utf-8")
+            if asked:
+                with gzip.open(out / "turns" / f"{key}.tape.jsonl.gz", "wb") as dst:
+                    dst.write(tapes[key])
         (out / "set.json").write_text(json.dumps(
             {**old, "interval": c.p.used, "petrophys": library_identity(),
              "setup": {"hash": c.setup.hash(), **c.setup.to_dict()}, "turns": turns}, indent=1), encoding="utf-8")
-    print(f"{name}: expectations rewritten from the tapes in {out}")
+    print(f"{name}: expectations rewritten from the tapes in {out}" + (f"; {len(asked)} added calls recorded" if asked else ""))
 
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    run = replay if args[:1] == ["--replay"] else record
-    for name in [a for a in args if a != "--replay"] or list(SETS):
-        run(name)
+    mode = args.pop(0) if args[:1] in (["--replay"], ["--added"]) else ""
+    for name in args or list(SETS):
+        replay(name, added=mode == "--added") if mode else record(name)

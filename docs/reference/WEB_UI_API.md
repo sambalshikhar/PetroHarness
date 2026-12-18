@@ -300,7 +300,7 @@ The server of [section 3](#3-command-line-and-environment), one endpoint up and 
 model's name and the runs folder replaced):
 
 ```json
-{"version": "1.5.1", "model": "<served model name>", "label": "K2-Horizon-7B", "route": null, "connecting": false,
+{"version": "1.6.0", "model": "<served model name>", "label": "K2-Horizon-7B", "route": null, "connecting": false,
  "endpoints": [{"url": "http://HOST:8000/v1", "ok": true, "models": ["<served model name>"], "ms": 6, "busy": 0},
                {"url": "http://localhost:8001/v1", "ok": false, "models": [],
                 "error": "URLError: <urlopen error [Errno 111] Connection refused>", "busy": 0}],
@@ -902,7 +902,7 @@ first (`App.runs`, `store.brief`).
 | Name | Type | Meaning | Defined in |
 |---|---|---|---|
 | `id`, `status` | string | The run id and its status. | `store.brief` |
-| `outcome` | string or null | The answer's status (`result.status`): `ok`, `unresolved_numbers`, `ask_user` (it asked the user back), `outside` (a request outside what it does), `stopped` (its user stopped it) or `error: ...`; `null` until the run has a result. The page shows `ask_user` as *asks you*. | `store.brief` |
+| `outcome` | string or null | The answer's status (`result.status`): `ok`, `unresolved_numbers`, `ask_user` (it asked the user back), `reply` (it replied in words), `outside` (a request outside what it does), `stopped` (its user stopped it) or `error: ...`; `null` until the run has a result. The page shows `ask_user` as *asks you* and `reply` as *replied*. | `store.brief` |
 | `question` | string | The question. | `store.brief` |
 | `las`, `las_path` | string | The LAS file's name and its path on the server. | `store.brief` |
 | `label` | string | The interval as the list names it: the formation (with `from TOP` for one listing of a name the tops file lists twice, `Manganui from 2164.99`), the depth label or span, or `whole well` (`adapter.interval_label`). | `adapter.interval_label` |
@@ -1010,7 +1010,7 @@ this run and one still waiting or running (`App.conversation`).
 | `turns` | list | One object per question, ordered by creation time then id. | `App.conversation` |
 | `turns[].id`, `.turn` | string, integer | The run id and the question's number; a question not yet run is numbered after the last one. | `App.conversation` |
 | `turns[].question`, `.status`, `.created`, `.elapsed`, `.answer` | | From the run's record. | `App.conversation` |
-| `turns[].outcome` | string or null | The answer's status (`result.status`), as in the run list: the page opens the box of a question that asked back with "Asked you: …" (`ask_user`) or "Outside what it does: …" (`outside`). | `App.conversation` |
+| `turns[].outcome` | string or null | The answer's status (`result.status`), as in the run list: the page opens the box of a question that asked back with "Asked you: …" (`ask_user`), "Replied: …" (`reply`) or "Outside what it does: …" (`outside`). | `App.conversation` |
 | `turns[].interpretation` | object | The settings the question ran under (the inputs' `interpretation`). | `App.conversation` |
 | `turns[].settings_changed` | list | `[{"key", "from", "to"}]`: the settings changed for this question. | `result.settings_changes.changed` |
 | `turns[].figures` | list | `{"file", "caption"}` of each figure. | `result.figures` |
@@ -1238,7 +1238,7 @@ A question waiting or running can be stopped (`POST /api/stop/ID`). There is no 
 |---|---|---|---|---|
 | `queued` | status | the status of a new job | Waiting in the queue; `queue_position` gives its place. | `adapter.Job.__init__`, `App.submit` |
 | `running` | status | | A worker runs it. A job whose answer is complete but whose record is not saved yet also reads `running`. | `adapter.run`, `Job.view` |
-| `done` | status | | The question was answered (`Turn.ok`: the answer's status does not start with `error`, so it is `ok`, `unresolved_numbers`, `ask_user` or `outside`). A run that asked the user back (`ask_user`) or said a request is outside what it does (`outside`) is `done` with nothing computed: its `result.status` says which, and `result.ask` holds the text and the choices ([section 11](#answering-a-question-back)). | `adapter.run`, `agent.graph.ask_user` |
+| `done` | status | | The question was answered (`Turn.ok`: the answer's status does not start with `error`, so it is `ok`, `unresolved_numbers`, `ask_user`, `reply` or `outside`). A run that asked the user back (`ask_user`), replied in words (`reply`) or said a request is outside what it does (`outside`) is `done` with nothing computed: its `result.status` says which, and `result.ask` holds the text and the choices ([section 11](#answering-a-question-back)). | `adapter.run`, `agent.graph.ask_user` |
 | `error` | status | | No endpoint could be reserved, the inputs failed a check the worker makes, the run raised, or the answer's status starts with `error`. `error` holds the message; an unexpected exception also stores `result.traceback` (the last 4000 characters). | `App._work`, `adapter.run` |
 | `stopped` | status | | Its user stopped it (`POST /api/stop/ID`): taken off the queue, or ended once the model call in flight was left. No answer and no `error`; `result.status` is `stopped` when the question had entered its conversation. | `App.stop`, `adapter.run` |
 | `interrupted` | status | | Set at the next start of the server on every saved run left `queued` or `running`, with `error: "the server stopped before this run finished"`. Its events are kept. | `Store.interrupted` |
@@ -1374,6 +1374,7 @@ of step 2.
 
 | Name | Type | Default | Meaning | Defined in |
 |---|---|---|---|---|
+| `desk` | `desk`, `desk_retry` | | Reply fields: `then` (`work`, `ask` or `reply`), `names` (the message's words that say what to look at) and `in_full` (an answer to a question back, in full); or `{"unreadable": true, "text"}`. | `progress.kind_of`, `read_reply_of` |
 | `read` | stage starting `read` | | Reply fields: `topics`, `named`, and `depth` where the reply states one; or `{"unreadable": true, "text"}`. | `progress.kind_of`, `read_reply_of` |
 | `step` | `step_<k>` | `number` = k | `edits`, `focus` (300 characters), `next` (each action as one line of text), `done`, and where present `points` (6 at most, 240 characters each), `asks`, `intent` (240 characters each), and `salvaged: true` when the reply was not one JSON object and the loop read it from its complete edits and actions; or `{"empty": true}` / `{"unreadable": true, "text"}`. | `progress.read_reply_of`, `edit_view`, `replies.complete_salvage` |
 | `settle` | `settle`, or `step_0_...` (the settle step's reply repair) | | `edits` (and `salvaged`, as for a step); or `empty` / `unreadable`. | `progress.kind_of` |
@@ -1489,7 +1490,7 @@ record, its events and answer cut:
 | `result` | object or null | `null` | What the page shows of the trace ([Result summary fields](#result-summary-fields)); `{"traceback": ...}` alone after an unexpected exception. | `adapter.summary` |
 | `error` | string | `""` | The error message. | `adapter.run`, `App._work`, `Store.interrupted` |
 | `rating` | object | `{}` | `{"verdict", "note", "rated"}`. | `Store.rate` |
-| `conversation` | object | `{"root": id}` | After the run: `{"root", "turn", "thread": [{"turn", "question", "status", "run"}]}`; a thread item's `status` is the answer's status (`ok`, `ask_user`, `outside`, ...). | `adapter.run` |
+| `conversation` | object | `{"root": id}` | After the run: `{"root", "turn", "thread": [{"turn", "question", "status", "run"}]}`; a thread item's `status` is the answer's status (`ok`, `ask_user`, `reply`, `outside`, ...). | `adapter.run` |
 
 </details>
 
@@ -1503,7 +1504,7 @@ record, its events and answer cut:
 
 | Name | Type | Default | Meaning | Defined in |
 |---|---|---|---|---|
-| `status` | string | | The answer's status: `ok`, `unresolved_numbers`, `ask_user` (the harness asked the user back), `outside` (a request outside what it does), `stopped` (its user stopped it), or `error: ...`. | `adapter.summary` |
+| `status` | string | | The answer's status: `ok`, `unresolved_numbers`, `ask_user` (the harness asked the user back), `reply` (it replied in words), `outside` (a request outside what it does), `stopped` (its user stopped it), or `error: ...`. | `adapter.summary` |
 | `seconds` | number | | The question's time in the trace. | `adapter.summary` |
 | `interval` | object | | The interval as used (`Prepared.used`). | `adapter.run` |
 | `question_sent`, `lithology`, `zones`, `settings`, `interpret`, `petrophys`, `skills_given` | | | From the trace's `ask` record: the question as sent, the zoning's source, the zones, where the data settings came from, the `petrophys.interpret` options, the Petrophys build, the skill library asked for. | `adapter.summary` |
@@ -1520,7 +1521,8 @@ record, its events and answer cut:
 | `zone_table` | string | `""` | The zone table the writer was given. | `adapter.summary` |
 | `usage` | object | | `calls`, `prompt_tokens`, `completion_tokens`, `seconds`, and `log` (`stage`, tokens, seconds per call). | `adapter.summary` |
 | `error`, `traceback` | | | From the trace. | `adapter.summary` |
-| `ask` | object or null | `null` | For `ask_user` and `outside` only: `text` (the harness's reply, the trace's `ask_user`), `outside` (boolean) and `choices`, each `{"label", "question"}` and, for a stretch, `"scope": [...]` (the trace's `ask_choices`, from `agent.read.ask_back`). | `adapter.summary` |
+| `read_as` | string | `""` | An answer to a question back, in full, as the desk worded it and the prompts read it (the trace's `desk.in_full`); the page shows it under the question. | `adapter.summary` |
+| `ask` | object or null | `null` | For `ask_user`, `reply` and `outside` only: `text` (the harness's reply, the trace's `ask_user`), `outside` (boolean) and `choices`, each `{"label", "question"}` and, for a stretch, `"scope": [...]` (the trace's `ask_choices`, from `agent.desk.receive` or `agent.read.ask_back`). | `adapter.summary` |
 | `notes` | list of strings | `[]` | What the reader should know before the answer, one sentence each, worded from the trace's `reader_notes` (`agent.vocabulary.facts`): a measurement the record does not hold or holds with no value in the interval, a unit the tops file lacks, the user's zones with no sample here. A run whose trace has no `reader_notes` gives the lines the model was given (`question_notes`). | `adapter._notes` |
 | `scope` | object | | The stretches the answer computed on, when not the interval: `used` (as applied, `[]` for the interval), `by` (`your choice` when chosen in answer to a question back, `user` for a scope the user set, else `the question`), `merged` (what the items became when one is part of another) and `note` (why a stretch read was not used). | `adapter.summary` |
 | `figures` | list | | `{"caption", "file", "kind", "source"}`; `file` is the name under the run's `figures/`. | `adapter.run` |
@@ -1650,14 +1652,17 @@ The same change asked again returns `[]`: the settings asked for are those in fo
 <details>
 <summary>Answering a question back</summary>
 
-A question that names a unit the tops file lists twice, a unit whose row cannot be used, a name close to units the
-file lists, or a bare name several units share is not answered: the harness asks the user back (`result.status`
-`ask_user`). A request outside what the harness does gets a reply saying what it does (`outside`). Either run reads the
-question, makes no other model call and computes nothing; its status is `done`, and `result.ask` holds the reply and
-the choices the page shows as buttons (`agent.read.ask_back`, `agent.graph.ask_user`, `adapter.summary`).
+A message that does not say what to look at, or turns on something only the user knows, is not guessed at: the harness
+asks the user back (`result.status` `ask_user`); one that needs nothing computed gets a reply in words (`reply`). Both
+are decided by the run's first call, the desk ([GRAPH.md](../GRAPH.md#the-desk)), which is its only one
+(`agent.desk.receive`). A question that names a unit the tops file lists twice, a unit whose row cannot be used, a name
+close to units the file lists, or a bare name several units share is asked back after the READ call
+(`agent.read.ask_back`), and a request the READ call finds outside what the harness does gets its fixed reply
+(`outside`). Such a run computes nothing; its status is `done`, and `result.ask` holds the text and the choices the
+page shows as buttons (`agent.graph.ask_user`, `adapter.summary`).
 
 On tuhua-7, with McKee as the interval, "What is the mean gamma ray of the Manganui?" (written `RUN_ASK` here) ended
-after 19.1 s, with one model call, with this `result.ask`:
+with this `result.ask`:
 
 ```json
 {"text": "The tops file lists Manganui 2 times (line 3: 874.014-1250.75 m, line 10: 2164.99-2347.42 m). A name listed more than once is not one stretch, so I have not computed on it: which one do you mean, or all of them? Reply with its depths (for example /scope 874.014-1250.75 m), or fix the tops file so each listing has its own name, and ask again.\n",
@@ -1690,6 +1695,8 @@ The choices of each kind:
 
 | The question | `choices` |
 |---|---|
+| names nothing to look at, or leaves out what only the user can say | two to four full questions the user may mean, worded by the model, no `scope` |
+| needs nothing computed | up to three questions to go on with, worded by the model, or none |
 | names a unit the tops file lists more than once | one per listing, `"NAME TOP-BASE UNIT"`, and `"all N of them"`: the same question, with the listing's stretch (or all of them) as `scope` |
 | names a unit whose row cannot be used | when the row has a top and a base, one: `"NAME as TOP-BASE UNIT (the row's depths, in order)"`, the same question with that stretch as `scope` |
 | names a unit the file lacks but close to units it lists | each close unit's name: the question with the name replaced by it, no `scope` |
@@ -1708,8 +1715,10 @@ From "Write me a short poem about the rocks in this well" on 30/6-5, Brent Group
 
 - A run that asked back is `done`, so it can be followed; a follow-up in the user's own words, with no `scope`, is
   read as any question.
-- The page shows such a run with the status *asks you* or *outside* (`result.status`), and the earlier-question box
-  "Asked you: …" or "Outside what it does: …" (the conversation route's `outcome`).
+- A follow-up in the user's own words after a question back ("the second one") is read with it: `result.read_as` holds
+  the full wording every prompt of the run read under it.
+- The page shows such a run with the status *asks you*, *replied* or *outside* (`result.status`), and the earlier-question
+  box "Asked you: …", "Replied: …" or "Outside what it does: …" (the conversation route's `outcome`).
 
 </details>
 
@@ -1887,7 +1896,7 @@ Wrong inputs answer 400 before a question is queued; what goes wrong while a que
 | Port in use | Exit 2 with `cannot listen on HOST:PORT (...). FIX: choose another --port.` | `ui.server.main` |
 | Input that cannot be used | 400 before queueing, with WHAT / FIX | `adapter.arguments`, `App.submit` |
 | Interval with no samples, lithology curve without data | The job ends `error` with the message from `ask.check` | `adapter.run` |
-| A question naming a unit the tops file lists twice, cannot use, lacks but nearly has, or shares among several units; a request outside what the harness does | The job ends `done` with `result.status` `ask_user` or `outside` and `result.ask`; nothing is computed | `agent.read.ask_back`, `adapter.summary` |
+| A message that does not say what to look at, or needs nothing computed; a question naming a unit the tops file lists twice, cannot use, lacks but nearly has, or shares among several units; a request outside what the harness does | The job ends `done` with `result.status` `ask_user`, `reply` or `outside` and `result.ask`; nothing is computed | `agent.read.ask_back`, `adapter.summary` |
 | Question over 8000 characters | 400 `WHAT: the question has N characters. FIX: keep it under 8000.` | `adapter.arguments` |
 | `max_steps` outside 1 to 30 | 400 | `adapter.arguments` |
 | Upload over 1024 MiB, JSON over 2 MiB | 400 `WHAT: the upload is N MB. FIX: keep it under L MB.` | `Handler._body` |

@@ -1,0 +1,1 @@
+- The user is in a terminal (petroharness chat). /set name=value changes an interpretation setting, /settings shows them, /scope sets the depths or formations the next questions are about, /zones FILE takes the user's own zones. Another well is another conversation, started with its LAS file. Each answer is kept with its trace and figures in the conversation's folder.

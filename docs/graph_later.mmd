@@ -5,6 +5,7 @@ config:
 ---
 graph TD;
 	__start__([<p>__start__</p>]):::first
+	desk(desk)
 	read(read)
 	first_look(first_look)
 	look(look)
@@ -23,7 +24,8 @@ graph TD;
 	finalize(finalize)
 	ask_user(ask_user)
 	__end__([<p>__end__</p>]):::last
-	__start__ --> read;
+	__start__ -.-> desk;
+	__start__ -.-> read;
 	act -.-> ask;
 	act -.-> close;
 	ask -.-> decide;
@@ -35,6 +37,8 @@ graph TD;
 	close -.-> write_brief;
 	decide -.-> act;
 	decide -.-> close;
+	desk -.-> ask_user;
+	desk -.-> read;
 	first_look -.-> ask;
 	first_look -.-> look;
 	look -.-> ask;

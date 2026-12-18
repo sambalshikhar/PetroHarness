@@ -695,8 +695,17 @@ sorted(c.turns[0])
 ### Turn
 
 `Turn` is the dataclass `Conversation.ask()` returns for one answered question: its number, question, answer, status
-and trace, its folder `turns/NN`, the figures drawn and the steps the answer rests on. `ok` is True unless `status`
-starts with `error`.
+and trace, its folder `turns/NN`, the figures drawn and the steps the answer rests on. `ok` is True unless the question
+failed or was stopped.
+
+A message that does not say what to look at comes back as a question, with nothing computed:
+
+```python
+turn = c.ask("what is this about ?")
+turn.status                            # 'ask_user'
+[x["label"] for x in turn.choices]     # ['What rock is here?', 'How porous is it?', 'What fluids does it hold?']
+c.ask("1")                             # asks the first choice's question
+```
 
 ```python
 second.figures[0]
@@ -718,12 +727,13 @@ second.figures[0]
 | `number` | int | required | The question's number, from 1. | `session.conversation.Turn` |
 | `question` | str | required | The question as asked. | `Turn` |
 | `answer` | str | required | The answer as delivered. | `Turn` |
-| `status` | str | required | `ok`, `unresolved_numbers`, `error: <type>` or `error: empty answer (the writer's last draft was empty)`. | `Turn` |
+| `status` | str | required | `ok`, `unresolved_numbers`; `ask_user` (a question back), `reply` (in words) or `outside`, with nothing computed; `stopped`; `error: <type>` or `error: empty answer (the writer's last draft was empty)`. | `Turn` |
 | `trace` | dict | required | The question's trace: as `AskResult.trace` without `setup_parts` (the session log's `setup` event holds the parts), plus `basis`, `figures` and, after a settings change, `settings`. | `session.graph` |
 | `folder` | Path | required | `turns/NN`. | `Turn` |
 | `figures` | list | `[]` | The figures drawn: `id`, `kind`, `source`, `spec`, `caption`, `file` (relative to `folder`), `samples`. | `figures.attach` |
 | `basis` | list | `[]` | The steps the answer rests on: `step`, `method`, `curves`, `inputs`, `parameters`, `why` (`named` or `upstream`). | `basis.used` |
-| `ok` | property, bool | - | True unless `status` starts with `error`. | `Turn.ok` |
+| `ok` | property, bool | - | True unless `status` is `stopped` or starts with `error`. | `Turn.ok` |
+| `choices` | property, list | - | What may be asked next after a question back or a reply in words: `label`, `question` and, for a stretch, `scope`. `ask()` takes a choice's number, label or question. `[]` otherwise. | `Turn.choices` |
 
 - `trace["figures"]` is the whole figure record: `candidates`, `chosen`, `figures`, `errors`, `usage`. At most 3
   figures are drawn per answer (`figures.MAX_FIGURES`).
@@ -968,7 +978,7 @@ with given_settings(given2):
 
 | Field | Type | Default | Meaning | Defined in |
 |---|---|---|---|---|
-| `harness` | str | required | The package version (`1.5.1`). | `core.setup.Setup` |
+| `harness` | str | required | The package version (`1.6.0`). | `core.setup.Setup` |
 | `commit` | str | required | The checkout's short commit, `+dirty` when `src/` has changes; "" for an installed package. | `harness_commit` |
 | `petrophys` | str | required | The Petrophys build (version and commit, or a hash of its installed files). | `well.prepare.library_identity` |
 | `components` | dict | required | Prompt component (`C1` ... `C10`) -> version. | `agent.components.versions` |

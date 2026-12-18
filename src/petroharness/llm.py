@@ -61,13 +61,13 @@ RAN_ON = "whitespace"     # the finish reason of a reply ended there (the usage 
 
 
 def call_kind(stage: str) -> str:
-    """The kind of a call from its stage name (the card's call_template_kwargs is keyed by it): read (read,
-    read_scope), step (step_3, step_3_retry, step_1_points), fix (a reply's syntax fix: step_3_fix, settle_fix),
+    """The kind of a call from its stage name (the card's call_template_kwargs is keyed by it): desk (desk,
+    desk_retry), read (read, read_scope), step (step_3, step_3_retry, step_1_points), fix (a reply's syntax fix: step_3_fix, settle_fix),
     settle, writer (writer, writer_retry, writer_again), repair (repair_1, repair_1_again, repair_1_whole), figures;
     any other stage is its own kind."""
     if stage.endswith("_fix"):
         return "fix"
-    for kind in ("read", "step", "settle", "writer", "repair", "figures"):
+    for kind in ("desk", "read", "step", "settle", "writer", "repair", "figures"):
         if stage == kind or stage.startswith(kind + "_"):
             return kind
     return stage

@@ -1,9 +1,23 @@
 # Changelog
 
-## Unreleased
+## 1.6.0 (2026-12-18)
 
-The answer reads as one piece, after the work that led to it.
+The harness asks when it is not clear what to work on, and the answer reads as one piece, after the work that led to it.
 
+- **It asks before it works, when it has to.** A message such as "what is this about?" used to start an investigation of
+  whatever the model guessed. The first call of a question on your own well now decides how to go on: *work* on it,
+  however short it is ("porosity"); *ask* one question back, with two to four choices to pick, when the message names
+  nothing to look at or turns on something only you know; or *reply* in a few sentences when nothing has to be
+  computed (a greeting, what a term means, how this works). In the page the choices are buttons; in `petroharness chat`
+  they are numbered, and a number picks one. An answer in your own words ("the second one") is read with the question,
+  and the page shows how it was read. It never asks more than twice in a row, and never in the middle of an
+  investigation. A question that is clear is worked on exactly as before, after one short call (about 5 seconds), and
+  `--investigate` works on every message as before. The statuses are `ask_user` and, new, `reply`; `Turn.choices`
+  holds the choices in Python; a text file named by `PETROHARNESS_ABOUT` tells it what your own deployment offers.
+  Benchmark questions do not take this step (the `front_desk` switch; `src/petroharness/agent/desk.py`,
+  [docs/GRAPH.md](docs/GRAPH.md#the-desk)).
+- **A conversation whose first question was stopped goes on from it.** Resumed, the next question was not told of a
+  question stopped before its first lookup.
 - **The answer comes after the steps, shown once and whole.** The Interpretation page runs in the order the work was
   done: how it got here, the answer, what it found, the figures, how it was computed. The excerpt at the top, *Read
   the whole answer*, the separate limits box and the folded written answer are gone: the answer is one block, with

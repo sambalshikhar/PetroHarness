@@ -152,7 +152,7 @@ Each component's frames are listed in section 4.
 | C2 guardrails | what code says when a check fails: claim flags, the syntax fix, repair requests | `agent/claims.py`, `agent/checks.py`, `agent/repairs.py` |
 | C3 memory | the state the model reads back: its points, its claims, the ledger, the earlier questions of a conversation | `agent/ledger.py`, `agent/claims.py`, `session/earlier.py` |
 | C4 tools | what the model can call and how: tool descriptions, argument vocabularies, the condition grammar | `agent/schemas.py`, `agent/toolset.py`, `tools/spec.py`, `agent/engine/base.py`, `agent/engine/curves.py`, `agent/engine/conditions.py`, `agent/engine/output.py`, `agent/engine/measures.py` |
-| C5 orchestration | what each stage asks (reading, step 1, step k, points, settle and its bookkeeping), and each section header's owner | `agent/graph.py`, `agent/state.py`, `agent/prompts.py`, `agent/read.py`, `agent/replies.py`, `agent/settle.py` |
+| C5 orchestration | what each stage asks (the desk, reading, step 1, step k, points, settle and its bookkeeping), and each section header's owner | `agent/desk.py`, `agent/graph.py`, `agent/state.py`, `agent/prompts.py`, `agent/read.py`, `agent/replies.py`, `agent/settle.py` |
 | C6 skills | the DIRECTION index and the GUIDES block (the guide lines are the library's) | `resources/topics.yaml`, `agent/direction.py` |
 | C7 scripts | the tool outputs and the map: text computed by Petrophys and the harness's code | `agent/tools.py`, `agent/compute.py`, `agent/map.py`, `agent/inventory.py`, `agent/notes.py`, `record/routes.py` |
 | C8 middleware | the hooks around each call: actions left out, results withheld, edits not applied | `agent/graph.py` |
@@ -266,6 +266,17 @@ A new tool's description goes into `tool_descriptions.json` ([TOOLS_REFERENCE.md
 | `settle` | `settle.md` | | the final step's instructions | `settle.settle` |
 | `settle_lists` | `settle_lists.json` | `{items}` per list | the BOOKKEEPING head and its `named`, `unused` and `hypotheses` lists | `settle.bookkeeping` |
 | `section_owners` | `section_owners.json` | | frame header to owning component (section 8) | `components.headers` |
+| `desk` | `desk.md` | `{about}`, `{terms}` | the desk's system prompt: the three ways to go on with a message (work, ask, reply) | `desk.messages` |
+| `desk_message` | `desk_message.md` | `{well}`, `{earlier}`, `{message}`, `{last}` | the desk's request: the well in a few lines, the earlier questions, the message, the reply's shape | `desk.messages` |
+| `desk_about` | `desk_about.md` | `{model}` | what this assistant is, does and does not do | `desk.about` |
+| `desk_terms` | `desk_terms.md` | | what the common words of a log interpretation mean, for the desk to explain them by | `desk.messages` |
+| `desk_page` | `desk_page.md` | | what using the web page adds to `desk_about` (`PETROHARNESS_ABOUT` names a file to say it instead) | `desk.about` |
+| `desk_terminal` | `desk_terminal.md` | | what using `petroharness chat` adds to it | `desk.about` |
+| `desk_no_more` | `desk_no_more.md` | | two questions were just put back to the user: no third | `desk.messages` |
+| `desk_numbers` | `desk_numbers.md` | `{numbers}` | a desk reply with numbers it was not shown, sent back once | `desk.receive` |
+| `desk_first` | `desk_first.md` | | in the place of the EARLIER block, on a conversation's first message: nothing to point back to | `desk.messages` |
+| `desk_names` | `desk_names.md` | `{names}` | `work` on something that is no word of the message or the conversation, sent back once | `desk.receive` |
+| `desk_read_as` | `desk_read_as.md` | `{in_full}` | an answer to a question back, in full, under the question in every later prompt | `Session.read_as` |
 | `read_outside` | `read_outside.md` | | the READ prompt's line offering the `outside` depth: a request not about this well's logs | `read.read_question` |
 | `read_scope` | `read_scope.md` | | the READ prompt's `scope` key: the stretches the question is about, one item each. In a conversation with a scope in force, `Scope in force: [...]` follows, each item as a reply can write it (a name the map lists once, else its depth range: `selection.as_written`) | `read.read_question`, `read._with_scope` |
 | `read_scope_again` | `read_scope_again.md` | `{reason}` | `SCOPE NOT USED: ...`: READ asked once more, single-turn, with the resolver's reason | `read.read_question` |
@@ -419,7 +430,7 @@ Which stage's requests each component reaches (its files are in its block in sec
 | C2 guardrails | `step_k` (flags in YOUR ANSWER; `skip` in NEW), `step_k_fix`, `settle_fix`, `settle` (flags), `repair_n`, `repair_n_whole` |
 | C3 memory | `step_k` (YOUR TOPICS, YOUR POINTS, YOUR ANSWER, OPENED), `settle`, `writer` (THE QUESTION'S POINTS, LIMITS THE INVESTIGATION FOUND), `step_1_points`, `repair_n` and `repair_n_whole` (the replayed assistant turn), any call with EARLIER IN THIS SESSION |
 | C4 tools | every call with the brief (the tool list); `step_k` (tool error messages in NEW) |
-| C5 orchestration | `read`, `step_k`, `step_1_points`, `settle`; the QUESTION section of every user message |
+| C5 orchestration | `desk`, `read`, `step_k`, `step_1_points`, `settle`; the QUESTION section of every user message |
 | C6 skills | `read` (TOPIC AREAS), `step_k` (DIRECTION, GUIDES; guide text in a look step's NEW) |
 | C7 scripts | `read` and `step_k` (THE MAP), `step_1` (FIRST LOOK), `step_k` (NEW), `settle` (THE MAP, ALL RESULTS), `writer` (RESULTS, THE MAP) |
 | C8 middleware | `step_k` (NEW's notes), look steps (`nothing_new`) |
@@ -449,9 +460,27 @@ flowchart TB
 ```
 
 <details>
+<summary>The desk</summary>
+
+The first model call of a question on the user's own well ([GRAPH.md](../GRAPH.md#the-desk)): how to go on with the
+message.
+
+| Message | Part | Component | Meaning | Defined in |
+|---|---|---|---|---|
+| system | C5 `desk`, filled with `desk_about`, the place's text (`desk_page`, `desk_terminal` or the file of `PETROHARNESS_ABOUT`) and `desk_terms` | C5 | the three ways to go on, what this assistant does, what the words mean | `desk.messages` |
+| user | C5 `desk_message`: `THE WELL` | C5 | the interval, its rock and layers, the well's formations, what is computed, in words (`desk.overview`) | `desk.messages` |
+| user | the EARLIER block, or `desk_first` on the first message | C3, C5 | the conversation, with the questions put back and their choices | `session.earlier.block` |
+| user | `THE MESSAGE`, `desk_no_more` after two questions back, the reply's shape | C5 | the user's own words | `desk.messages` |
+
+Stages `desk` and `desk_retry` (with `desk_numbers` or `desk_names` at its end); owner `C5`. The call carries a JSON
+schema (`desk.schema`).
+
+</details>
+
+<details>
 <summary>READ</summary>
 
-The first model call: the model chooses its topic areas, lists what the question names and, unless the run asked for
+The first model call of a question that is worked on: the model chooses its topic areas, lists what the question names and, unless the run asked for
 `--investigate`, says whether the question is direct.
 
 | Message | Part | Component | Meaning | Defined in |

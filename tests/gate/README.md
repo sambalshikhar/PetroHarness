@@ -28,6 +28,9 @@ Record it again only when a change is meant to alter what the model is sent or h
 PETROHARNESS_MODEL_URL=http://HOST:PORT/v1 python tests/gate/record_mini.py
 ```
 
+When a change only adds calls (the desk, before a question is read), `--added` asks the model for those alone and keeps
+the rest: every recorded request must still be made, in order and to the letter, so the answers stay.
+
 A different Petrophys version computes different curves, so different prompts. The test then skips and says which
 version the set was recorded with.
 

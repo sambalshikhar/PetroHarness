@@ -40,7 +40,9 @@ _NOT_A_RESULT = re.compile(r"^(?:shown above in this NEW|nothing in E\d+ matches
 
 def kind_of(stage: str) -> tuple[str, int | None]:
     """A call's stage name as (kind, number): ('read', None), ('step', 3), ('settle', None), ('writer', None),
-    ('repair', 1); anything else ('other', None)."""
+    ('repair', 1), ('desk', None); anything else ('other', None)."""
+    if stage.startswith("desk"):
+        return "desk", None
     if stage.startswith("read"):
         return "read", None
     if stage == "settle" or stage.startswith("step_0_"):          # the settle step's reply repair is step_0_fix
@@ -109,6 +111,10 @@ def read_reply_of(stage: str, text: str) -> dict:
     from petroharness.agent import read as RD, replies as RP
     kind, _ = kind_of(stage)
     text = text or ""
+    if kind == "desk":                                         # how to go on with the message: work, ask or reply
+        from petroharness.agent import desk
+        got = desk.reading(text)
+        return {k: got[k] for k in ("then", "names", "in_full")} if got else {"unreadable": True, "text": text[:TEXT_CHARS]}
     if kind == "read":
         got = RD._reading(text, '"depth"' in text)             # the depth, where the reply says one
         if not got:

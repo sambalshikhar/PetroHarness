@@ -173,6 +173,10 @@ class Replayer:
         self.i += 1
         return _chunks(rec) if kwargs.get("stream") else _response(rec)
 
+    def holds(self, request: dict) -> bool:
+        """Whether a request is the tape's next one."""
+        return self.i < len(self.tape) and not _diff(_asked(request), self.tape[self.i]["request"])
+
     def left(self) -> int:
         return len(self.tape) - self.i
 

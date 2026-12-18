@@ -623,8 +623,10 @@ details.ritem > summary .apill { min-width: 0; }
 .answer .asec > h3.ah { font-size: 16px; font-weight: 650; color: var(--navy); margin: 0 0 8px; }
 .answer .asec .prose { font-size: 15px; color: var(--ink); }
 .answer .asec.key .prose > p:first-of-type { font-size: 16.5px; line-height: 1.7; }
-.hero.ask { border-color: var(--accent); }
+.hero.ask { border-color: var(--accent); border-top-width: 1px; }
 .hero.ask .hl { color: var(--accent-ink); }
+.hero.ask.said { border-color: var(--line); }
+.readas { margin-top: 6px; font-size: 13px; color: var(--muted); }
 .hero.ask .lead { font-size: 15.5px; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .choice { border: 1px solid var(--accent); background: var(--surface); color: var(--accent-ink); border-radius: 999px; padding: 7px 14px; cursor: pointer; font-weight: 600; font-size: 13.5px; }
@@ -2304,6 +2306,7 @@ function nowWords(j, m) {
   if (m.phase.stopping) what = m.calls.length ? "Stopping: the model call in flight is being left." : "Stopping: as soon as Petrophys has interpreted the well.";
   else if (j.status === "queued" || !m.phase.started) what = j.queue_position ? `Waiting for a free worker: number ${j.queue_position} in the queue.` : "Waiting for a free worker.";
   else if (!m.calls.length) what = `Petrophys is interpreting the well: logs, ${lithUnits(null)} and the record (once per well and settings).`;
+  else if (m.calls.every(c => c.type === "desk")) what = "Reading your message: is it clear what to work on?";
   else if (has("repair")) what = "Checking the answer: a number it could not trace to a result is being rewritten.";
   else if (has("writer")) what = m.calls.some(c => c.type === "writer" && c.reply) ? "Checking every number of the answer against the results." : "Writing the answer from the settled claims.";
   else if (has("settle")) what = "Settling the claims: each one against the results it cites.";
@@ -2383,20 +2386,24 @@ function scopePill(j) {                            // the stretch the answer com
   const said = [sc.merged, sc.note].filter(Boolean).join(" ");
   return `<span class="pill" title="${esc(said || `set by ${sc.by}`)}"><span class="k">on</span>${esc(sc.used.join(", "))}${sc.by === "your choice" ? ` <span class="k">· your choice</span>` : ""}</span>`;
 }
+const ENDED = {ask_user: "asks you", reply: "replied", outside: "outside"};      // nothing computed: asked back, or said in words
+function readAs(res) {                              // an answer to a question back, in full, as the answer's prompts read it
+  return res && res.read_as ? `<div class="readas">Read as: ${esc(res.read_as)}</div>` : "";
+}
 function outcomeWord(r) {                          // a saved run or an earlier question: how it ended, in a word
-  return r.outcome === "ask_user" ? "asks you" : r.outcome === "outside" ? "outside" : r.status;
+  return ENDED[r.outcome] || r.status;
 }
 function runStatus(j) {
   const st = j && j.result && j.result.status;
-  return st === "ask_user" ? "asks you" : st === "outside" ? "outside" : (j && j.status) || "";
+  return ENDED[st] || (j && j.status) || "";
 }
 function askCard(j, res) {
-  const a = res.ask, outside = a.outside;
+  const a = res.ask, outside = a.outside, said = outside || res.status === "reply";      // said in words, or a question back
   S.askChoices = a.choices || [];
   const buttons = S.askChoices.map((c, i) => `<button class="choice" data-choice="${i}" data-follow="${esc(j.id)}" title="${esc(c.question)}${c.scope ? ` (on ${esc(c.scope.join(", "))})` : ""}">${esc(c.label)}</button>`).join("");
-  return `<section class="hero ask"><div class="hl">${outside ? "Outside what I do here" : "A question for you before I answer"}</div>
+  return `<section class="hero ask${said ? " said" : ""}" id="answer"><div class="hl">${outside ? "Outside what I do here" : said ? "PetroHarness" : "A question for you before I answer"}</div>
     <div class="prose lead">${md(a.text || "")}</div>
-    ${buttons ? `<div class="choices">${buttons}</div><div class="askhint">${outside ? "Click one to ask it, or write your own question below." : "Click your answer to go on, or write it in your own words below. Nothing was computed yet."}</div>` : ""}</section>`;
+    ${buttons ? `<div class="choices">${buttons}</div><div class="askhint">${said ? "Click one to ask it, or write your own question below." : "Click your answer to go on, or write it in your own words below. Nothing was computed yet."}</div>` : ""}</section>`;
 }
 async function pickChoice(btn) {
   const c = (S.askChoices || [])[+btn.dataset.choice];
@@ -2453,7 +2460,7 @@ function render() {
   const tabs = [["main", "Interpretation"], ["well", "Well logs"], ["evidence", `Evidence${nRes ? ` · ${nRes}` : ""}`], ["details", "Details"]];
   const qpos = j.queue_position ? `<span class="pill"><span class="k">queue</span>${j.queue_position}</span>` : "";
   const no = turnNo(j);
-  let html = `<div id="turns">${turnsHtml(j)}</div><div class="runhead">${no ? `<div class="qno">Question ${no} of this conversation</div>` : ""}<h1>${esc(i.question)}</h1><div class="meta">
+  let html = `<div id="turns">${turnsHtml(j)}</div><div class="runhead">${no ? `<div class="qno">Question ${no} of this conversation</div>` : ""}<h1>${esc(i.question)}</h1>${readAs(res)}<div class="meta">
     <span class="pill status ${esc(runStatus(j))}">${esc(runStatus(j))}</span>
     <span class="pill" title="${esc(i.las)}"><span class="k">well</span>${esc(String(i.las || "").split("/").pop())}</span>
     <span class="pill"><span class="k">interval</span>${esc(j.label || "")}</span>${scopePill(j)}${qpos}
@@ -2856,7 +2863,7 @@ function gist(answer) {                      // the answer's first sentence, as 
 function turnHtml(t, later) {
   const done = t.status === "done" && t.answer, live = ["queued", "running"].includes(t.status);
   const chg = (later || []).find(u => u.turn > t.turn && (u.settings_changed || []).length);
-  const g = (t.outcome === "ask_user" ? "Asked you: " : t.outcome === "outside" ? "Outside what it does: " : "")
+  const g = ({ask_user: "Asked you: ", reply: "Replied: ", outside: "Outside what it does: "}[t.outcome] || "")
     + (done ? gist(t.answer) : live ? "Being answered…" : t.status === "error" ? "No answer: the run failed." : t.status === "stopped" ? "Stopped before it was answered." : `No answer (${t.status}).`);
   const a = done ? answerSections(t.answer) : null;
   return `<details class="turn${live ? " live" : ""}" data-tid="${esc(t.id)}"${S.turnOpen[t.id] ? " open" : ""}>
@@ -3238,6 +3245,7 @@ function foundHtml(res, w) {
 }
 function workLabel(c, live) {
   const sub = (/^step_\d+_([a-z_]+?)(?:_?\d+)?$/.exec(c.stage) || [])[1];
+  if (c.type === "desk") return live ? "Reading your message" : "Read your message";
   if (c.type === "read") return live ? "Reading the question" : "Read the question";
   if (c.type === "step") return `Step ${c.number}${sub && !/^(retry|again)$/.test(sub) ? ` · ${sub.replace(/_/g, " ")}` : ""}`;
   if (c.type === "settle") return live ? "Settling the findings" : "Settled the findings";
@@ -3392,7 +3400,10 @@ function stepsOf(j, m, res, finished) {
     const err = s.calls.map(c => c.reply && c.reply.error).filter(Boolean).pop();
     s.secs = s.calls.reduce((a, c) => a + ((c.reply && c.reply.seconds) || 0), 0) || null;
     s.state = live ? "live" : err ? "warn" : "done";
-    if (s.kind === "read") {
+    if (s.kind === "desk") {
+      s.title = live ? "Reading your message" : "Read your message";
+      s.sub = live ? "" : r.unreadable ? "Its reply could not be read" : {work: "Clear: the work starts", ask: "Asks you back", reply: "Answers in words"}[r.then] || "";
+    } else if (s.kind === "read") {
       const n = (r.topics || []).length;
       s.title = live ? "Reading the question" : "Read the question";
       s.sub = live ? "" : r.unreadable ? "Its reply could not be read" : [r.depth === "direct" ? "A direct lookup" : r.depth ? "Needs an investigation" : "", n ? `${n} topic${n === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
@@ -3438,7 +3449,12 @@ function stepsOf(j, m, res, finished) {
     const direct = read && read.reply.depth === "direct";
     const maxSteps = +((j.inputs && j.inputs.max_steps) || (S.cfg && S.cfg.max_steps) || 8);
     const todo = (title, sub = "") => steps.push({key: `todo-${steps.length}`, kind: "todo", calls: [], state: "todo", title, sub, secs: null});
-    if (!m.calls.length) todo("Read the question");
+    const desk = m.calls.length && m.calls.every(c => c.type === "desk");
+    if (desk && !m.calls.some(c => c.reply && c.reply.then === "work")) {       // what comes after it is not known yet
+      todo("Work on it, ask you back, or reply");
+      return steps;
+    }
+    if (!m.calls.length || desk) todo("Read the question");
     if (!has("settle") && !has("writer") && !direct) {
       const left = maxSteps - m.lastStep;
       if (left > 0) todo(m.lastStep ? "More steps, as it needs them" : "Investigate, step by step", `up to ${left}${m.lastStep ? " more" : ""}`);
@@ -3460,7 +3476,7 @@ function railHtml(steps, j, finished) {
     return `<${tag} class="rrow ${s.state} k-${s.kind}"${todo ? "" : ` data-step="${esc(s.key)}"`}><span class="ri">${stepIcon(s)}</span>
       <span><span class="rt" title="${esc(s.focus || s.title)}">${s.no ? `${s.no} · ` : ""}${esc(s.title)}</span>${s.sub ? `<span class="rs">${esc(s.sub)}</span>` : ""}</span>
       <span class="rtime">${s.secs != null && s.state !== "live" ? fmtS(s.secs) : ""}</span></${tag}>`;
-  }).join("") + (finished && j.answer ? `<button class="rrow done k-answer" data-jump="answer"><span class="ri">↓</span><span><span class="rt">The answer</span></span><span class="rtime"></span></button>` : "") + `</aside>`;
+  }).join("") + (finished && j.answer ? `<button class="rrow done k-answer" data-jump="answer"><span class="ri">↓</span><span><span class="rt">${{ask_user: "Its question to you", reply: "Its reply", outside: "Its reply"}[(j.result || {}).status] || "The answer"}</span></span><span class="rtime"></span></button>` : "") + `</aside>`;
 }
 // which cards stand open: the reader's choice; else, while the run goes on, the step that answered last
 function cardOpen(s, steps, finished) {
@@ -3483,9 +3499,9 @@ function closedCard(s) {
     <span class="grow"></span><span class="sc-time">${s.secs != null ? fmtS(s.secs) : ""}</span><span class="opn">Open</span></button></div>`;
 }
 function openCard(s, j, m, res, finished, calls) {
-  const label = {well: "The well", read: "The question", step: s.focus ? "Trying to find out" : `Step ${s.no}`, settle: "The findings", writer: "The answer", repair: "The number checker", check: "The check"}[s.kind] || `Step ${s.no || ""}`;
+  const label = {well: "The well", desk: "Your message", read: "The question", step: s.focus ? "Trying to find out" : `Step ${s.no}`, settle: "The findings", writer: "The answer", repair: "The number checker", check: "The check"}[s.kind] || `Step ${s.no || ""}`;
   const title = s.kind === "step" && s.focus ? s.focus : s.title;
-  const body = s.kind === "well" ? wellBody(j, m, finished) : s.kind === "read" ? readBody(s) : s.kind === "step" ? stepBody(s, m, res, finished, calls)
+  const body = s.kind === "well" ? wellBody(j, m, finished) : s.kind === "desk" ? deskBody(s) : s.kind === "read" ? readBody(s) : s.kind === "step" ? stepBody(s, m, res, finished, calls)
     : s.kind === "settle" ? settleBody(s) : s.kind === "writer" ? writerBody(s, finished) : s.kind === "repair" ? repairBody(s, res) : "";
   return `<div class="scard open k-${s.kind} ${s.state}" id="card-${esc(s.key)}"><div class="sc-head"><span class="sc-no">${s.no || MINI.ok}</span>
     <div class="sc-headtext"><span class="sc-k">${esc(label)}</span><h3 class="sc-title">${inline(title)}</h3>${s.kind !== "step" && s.sub ? `<div class="subtle" style="margin-top:2px">${esc(s.sub)}</div>` : ""}</div>
@@ -3520,6 +3536,13 @@ function wellBody(j, m, finished) {
     ${lt ? `<div>${lithTable(w)}</div>` : ""}
     ${zt ? `<div>${zoneTable(w, {flags: w.flags.map(f => f.name).filter(f => /PAY/.test(f))})}</div>
       <div class="wnote">The values are plain means of the samples in ${Z.each} (permeability: the median), for orientation.</div>` : ""}`;
+}
+function deskBody(s) {                    // the first call: how to go on with the message
+  const c = [...s.calls].reverse().find(x => x.reply), r = (c && c.reply) || {};
+  const how = {work: "It is clear what to work on.", ask: "It is not clear yet what to work on, so it asks you first.", reply: "Nothing of the well has to be computed, so it replies in words."}[r.then];
+  return (how ? `<div class="sc-sec"><span class="sc-k">How it goes on</span><div>${how}</div></div>` : "") +
+    (r.names ? `<div class="sc-sec"><span class="sc-k">What your message names</span><div>${esc(r.names)}</div></div>` : "") +
+    (r.in_full ? `<div class="sc-sec"><span class="sc-k">Read as</span><div>${esc(r.in_full)}</div></div>` : "");
 }
 function readBody(s) {
   const c = [...s.calls].reverse().find(x => x.reply), r = (c && c.reply) || {};
@@ -3714,7 +3737,7 @@ function takeLive(l) {
 }
 function liveWord(kind, lv) {
   if (lv && lv.reply) return kind === "writer" || kind === "repair" ? "Writing the answer" : "Writing its reply";
-  return {read: "Reading the question", step: "Thinking", settle: "Agreeing the findings", writer: "Thinking about the answer", repair: "Fixing what the checker flagged"}[kind] || "Thinking";
+  return {desk: "Reading your message", read: "Reading the question", step: "Thinking", settle: "Agreeing the findings", writer: "Thinking about the answer", repair: "Fixing what the checker flagged"}[kind] || "Thinking";
 }
 function liveCount(lv) {
   if (!lv || !(lv.chars || lv.reply)) return "";
@@ -3803,19 +3826,20 @@ function mainPane(j, m, res, finished, calls) {
   if (j.status !== "done" && !j.answer) return shell(cards + errorBox(j, j.result));
   // in the order it happened: the steps stay where the reader followed them, and the answer comes after the last one
   // 1. how it got here: the steps, each a card that opens to what it did and what it learned
-  let html = `<section class="chap" id="steps"><h2 class="ch2">How it got here</h2>${howLine(m, res)}<div class="feed" style="margin-top:12px">${cards}</div></section>`;
-  // 2. the answer (or the question back to the user)
+  const took = `<section class="chap" id="steps"><h2 class="ch2">How it got here</h2>${howLine(m, res)}<div class="feed" style="margin-top:12px">${cards}</div></section>`;
+  // 2. the answer; a question back to the user, or a reply in words, stands first: there was no work to follow
   const asked = res && res.ask;
-  if (asked) html += `<div id="answer">${askCard(j, res)}</div>`;
-  else if (ans) html += answerHtml(res, ans, keyIdx, w);
+  if (asked) return shell(`<div id="answer">${askCard(j, res)}</div>${took}`);
+  let html = took;
+  if (ans) html += answerHtml(res, ans, keyIdx, w);
   // 3. what it found: the findings the answer rests on, one list
-  if (!asked) html += foundHtml(res, w);
+  html += foundHtml(res, w);
   // the answer's figures: drawn by Petrophys from the results the answer rests on
-  const figs = asked ? "" : figuresHtml(j, res);
+  const figs = figuresHtml(j, res);
   if (figs) html += `<section class="chap" id="figures"><h2 class="ch2">Figures</h2>
     <p class="lede2">Drawn by <span style="color:var(--pp);font-weight:600">Petrophys</span> from the computed results this answer rests on.</p>${figs}</section>`;
   // how it was computed: the answer's path back to the measured logs, through the Petrophys steps
-  if (j.status === "done" && j.answer && !asked) html += lineageHtml(j);
+  if (j.status === "done" && j.answer) html += lineageHtml(j);
   if (ans) {
     // the methods and parameters the answer rests on, every number's path to the LAS file, the next question
     html += basisHtml(res) + auditHtml(j);

@@ -1,0 +1,5 @@
+- Answers questions about the logs of one well, the one named below: any property of the interval the conversation is on, of another formation or depth range of this well, or of the whole well. It reads the LAS file; the Petrophys library computes shale volume, porosity, water saturation, permeability, lithology, net reservoir and net pay from it; a language model decides what to look up, weighs the results and writes the answer; every number in an answer is checked against a computed result.
+- Can answer what would change with another cutoff, parameter or method, and how good the data are.
+- A value usually takes under a minute; a full interpretation takes a few minutes.
+- It is PetroHarness; the language model behind it is {model}; the computations are the Petrophys library's.
+- Does not: use other wells in the same conversation, look anything up on the web, give prices or economics, decide whether to drill. Its answers are interpretations of logs and can be wrong; the evidence is there to check them.

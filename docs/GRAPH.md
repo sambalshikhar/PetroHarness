@@ -19,7 +19,11 @@ sends exactly the requests a single `petroharness` run sends.
 
 ```mermaid
 flowchart TB
-    S(["start"]):::ends --> build --> read
+    S(["start"]):::ends --> build
+    build -.->|"the user's own well"| desk
+    build -.->|"a benchmark question"| read
+    desk -.->|work| read
+    desk -.->|"ask, or reply"| ask_user
     read -.-> first_look
     read -.->|"asked back"| ask_user
     first_look -.->|direct| look
@@ -55,7 +59,7 @@ flowchart TB
     no_answer --> E
     ask_user --> E
 
-    class read,look,ask,settle,write,write_brief,repair model
+    class desk,read,look,ask,settle,write,write_brief,repair model
     class build,first_look,ask_user,skip,plan,decide,act,close,no_answer,verify,finalize code
     classDef model fill:#e6ecf4,stroke:#011e3f,color:#011e3f
     classDef code fill:#ffffff,stroke:#9aa0aa,color:#1c2433
@@ -75,7 +79,7 @@ porosity and water saturation of the Brent Group, and is any of it hydrocarbon-b
 
 | Nodes | What happened |
 |---|---|
-| `build → read → first_look` | The READ call chose four topics and an investigation; the first look opened E1 |
+| `build → desk → read → first_look` | The desk found the question clear; the READ call chose four topics and an investigation; the first look opened E1 |
 | `ask → plan → decide → act` | Step 1: the first claims; two guides read, a `stats` and a `profile` asked for: E2 and E3 opened |
 | `ask → decide → act` | Step 2: a `stats` over the net pay, its overlap with the bad hole, the integrated hydrocarbon section and a `profile` of the porosity: E4–E7 opened |
 | `ask → decide → act` | Step 3: the intervals of net pay, top to base: E8 opened |
@@ -87,8 +91,8 @@ porosity and water saturation of the Brent Group, and is any of it hydrocarbon-b
 | `repair → verify` | One round: a patch (`repair_1`), then the whole answer (`repair_1_whole`); the checker found nothing left to correct |
 | `verify → finalize` | Status `ok` |
 
-Fourteen model calls in the graph: READ, eight steps, the one asked for again, settle, the writer and the two of the repair
-round. In the same recording the second question took eight steps and one repair round too.
+Fifteen model calls in the graph: the desk, READ, eight steps, the one asked for again, settle, the writer and the two
+of the repair round. In the same recording the second question took eight steps and one repair round too.
 
 ### Why a graph
 
@@ -146,7 +150,7 @@ are how a run is reproduced. The graph state is the control data that routes, an
 
 ### Nodes
 
-Seven nodes call the model: `read`, `look`, `ask`, `settle`, `write`, `write_brief` and `repair` (`plan` adds one call
+Eight nodes call the model: `desk`, `read`, `look`, `ask`, `settle`, `write`, `write_brief` and `repair` (`plan` adds one call
 at step 1 when the reply's edits number points it does not list). The others are code.
 
 What a code node adds depends on the well. GeoLink 16/7-1 has no neutron and no PEF log; asked "What do the neutron
@@ -163,6 +167,7 @@ Named but not in this well's record: neutron (NPHI); photoelectric (PEF)
 | node | kind | does |
 |---|---|---|
 | `build` | code | `Session.build`: the well prepared, the interval view, the workflow store, the inventory; the map |
+| `desk` | model | the desk ("The desk" below; a question on the user's own well): one short call that says how to go on with the message: work on it, ask the user one question back, or reply in words (one retry when unreadable, or when it gives a number it was not shown) |
 | `read` | model | the READ call: one schema-guided call (one retry when unreadable) in which the model chooses the question's topic areas, most important first, and lists the measurements it names; the map's notes follow the topics' families |
 | `first_look` | code | the note of what the question names that this well's record lacks; the key curves of the model's topics, the curves its READ reply names and the interval's reservoir curves, each with its core-calibrated twin where the record holds one (each zone, the zones pooled and the whole interval, with the default statistics), before step 1 |
 | `look` | model | the direct route's step ("The direct route" below; off with `--investigate`): one call that says the opened results state what is asked, or names up to 4 lookups, which run into the ledger; no points and no claims. A reply that asks for an investigation, or cannot be read, starts the investigation |
@@ -172,7 +177,7 @@ Named but not in this well's record: neutron (NPHI); photoelectric (PEF)
 | `decide` | code | apply the claim edits; read the actions; a guide read the first time opens what bears on the READ's first topic: its sections of that topic's families and, for a guide on that topic, the workflow curves it names (no topics: nothing; with no skill library a guide call is said back as not run); whether a `done`, or a step that asks for nothing, ends the investigation (`ending.ends`) |
 | `act` | code | run the actions into the ledger; build NEW within its budget from results only: the results the last step withheld first, a call opened before and a `get` without a term shown whole again, a result that does not fit withheld for the next step; a guide read goes to GUIDES, outside NEW; whether the step opened nothing new (`ending.nothing_new`); the convergence check |
 | `close` | code | the investigation's record (steps, points, opened, claims) |
-| `ask_user` | code | the question back to the user, nothing computed: a unit the tops file lists more than once, a unit whose row the tops reader cannot use, a name close to several units, or a bare name several units share (which one is meant is the user's to say, status `ask_user`, with the choices); or a request outside what the harness does (status `outside`, with example questions) |
+| `ask_user` | code | the desk's question back (status `ask_user`) or its reply in words (status `reply`), or the question back to the user from `read`, nothing computed: a unit the tops file lists more than once, a unit whose row the tops reader cannot use, a name close to several units, or a bare name several units share (which one is meant is the user's to say, status `ask_user`, with the choices); or a request outside what the harness does (status `outside`, with example questions) |
 | `no_answer` | code | the question fails: step 1 was unreadable, so there are no claims to write from |
 | `settle` | model | the final step with every opened result; the claims made final |
 | `write` | model | the writer's draft from the question's points and the limits the settled claims found (their weakness notes; the claims themselves are not in the prompt), every opened result, the provenance card of the curves they and the claims name, the zone table and the map without its notes; a retry after an empty reply, and the working-notes check |
@@ -182,6 +187,35 @@ Named but not in this well's record: neutron (NPHI); photoelectric (PEF)
 | `finalize` | code | the draft kept in the trace; the answer delivered from it (`delivered`: the zone table placed, evidence ids out, numbers as the results show them); the status (`ok`, `unresolved_numbers`, or an error when the last draft is empty) |
 
 </details>
+
+### The desk
+
+A user types anything: "what is this about?", "hi", "what does PHIE mean?", "the second one". The first call of a
+question on the user's own well is shown the message, the conversation and the well in a few lines, and says how to go
+on:
+
+| The model says | For a message that | What happens |
+|---|---|---|
+| `work` | asks for something the logs can tell, however short or badly written | `read` and everything after it, exactly as without the desk |
+| `ask` | names nothing to look at, points at something nobody said, or turns on something only the user knows (a limit, a value, a purpose) | one question back, with two to four choices: status `ask_user` |
+| `reply` | needs nothing of the well computed: a greeting, how this works, what a term means, a request for another tool | a few sentences, with up to three questions to go on with: status `reply` |
+
+`ask` and `reply` end the question there. The decision is the model's; code keeps it in bounds:
+
+- **At most two questions back in a row.** After two, the likeliest reading is worked on.
+- **Work starts on what the user named.** The reply copies the words that say what to look at. "Work" on words that
+  are in neither the message nor the conversation is sent back once, and the model decides again.
+- **No number of its own.** A number about the well that the desk was not shown sends its text back once, with the
+  number named; then the sentences and the choices that hold it are left out.
+- **A picked choice is its question.** In a conversation, a choice's number or label asks that choice.
+- **An answer to a question back goes on in full.** "The second one" reaches every later prompt with the model's full
+  wording under it: `(Read with the conversation, this asks: …)`. Any other message goes on in the user's own words.
+- **A reply that cannot be read twice** leaves the question to `read`.
+
+The desk's texts are C5's (`desk*.md`): what this assistant is and does, what the common words of a log interpretation
+mean, and what the place it runs in adds (the web page, the terminal, or the text file `PETROHARNESS_ABOUT` names).
+Benchmark questions are questions about the well by construction and keep it off (the switch `front_desk`,
+[EXTENDING.md](reference/EXTENDING.md)), and so does `--investigate`, which works on every message.
 
 ### The direct route
 
@@ -238,7 +272,8 @@ Every route is a function of the state that code evaluates; the table lists each
 
 | after | condition | to |
 |---|---|---|
-| `build` | always | `read` |
+| `build` | `to_desk`: a question on the user's own well (the switch `front_desk`), unless every question is investigated (`--investigate`) | `desk`, else `read` |
+| `desk` | `after_desk`: the desk asks the user back, or replies in words | `ask_user`, else `read` |
 | `read` | `after_read`: the question is asked back (an ambiguous or unusable unit, reach well) or is outside what the harness does | `ask_user`, else `first_look` |
 | `ask_user` | always | END |
 | `first_look` | `after_first_look`: the READ call read the question as direct | `look`, else `ask` |
@@ -284,8 +319,8 @@ What the model sees is logged, so a run can be reconstructed from its log.
 
 ## The later-question graph
 
-The question graph without `build` (the well is not prepared again; the ledger and its ids go on), entered at `read`,
-with one more route: after an investigation, a later question can also be answered in the short form.
+The question graph without `build` (the well is not prepared again; the ledger and its ids go on), entered at `desk` or
+`read` (`to_desk`), with one more route: after an investigation, a later question can also be answered in the short form.
 
 | From | Route | To |
 |---|---|---|
@@ -302,7 +337,7 @@ Where the READ call reads the route ([The direct route](#the-direct-route): the 
 flowchart TB
     M(["a question"]):::ends --> open --> turn["turn<br/>the question graph, first question;<br/>the later-question graph, after it"]
     turn -.->|answered| project
-    turn -.->|"no answer"| commit
+    turn -.->|"no answer, or nothing computed"| commit
     project -.->|"figures on"| figures
     project -.->|"figures off, or prepared tasks"| commit
     figures --> commit --> R(["its record committed"]):::ends

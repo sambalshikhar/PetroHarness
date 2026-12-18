@@ -56,6 +56,7 @@ flowchart TD
 | Conversation | One interval of one well kept open for several questions; each later question starts from what the earlier ones found. | [SESSIONS](../SESSIONS.md), [Python API](PYTHON_API.md) |
 | Curve card | The text that tells the model, for each curve the question names, its meaning, its status, the record's cautions and what its zoned values show about how they were made. | [Well preparation](WELL_PREPARATION.md) |
 | Delivery | The last step before an answer is returned: evidence ids are taken out of the text, and the draft as written stays in the trace. | [Writer and checker](WRITER_AND_CHECKER.md) |
+| Desk | The first model call of a question on your own well: it says how to go on with the message (work on it, ask you one question back, or reply in words). | [GRAPH](../GRAPH.md#the-desk), [Web UI](../UI.md#when-the-harness-asks-you) |
 | Direct route | The short path for a direct question (a value, a setting, a count, a fact one or two lookups state): up to two look steps and a short answer. | [GRAPH](../GRAPH.md), [Investigation state](INVESTIGATION_STATE.md) |
 | Evidence graph | The graph rebuilt from a session folder alone: LAS file, curves, Petrophys steps, results, claims, answers, figures and their links. | [Records](RECORDS.md), [EVIDENCE](../EVIDENCE.md) |
 
@@ -91,7 +92,7 @@ flowchart TD
 | Prompt component | One of ten named text components (C1 to C10) every request is built from; the trace attributes every span of every request to one. | [Prompt components](PROMPT_COMPONENTS.md) |
 | Prompt fixture | A saved rendering of model-facing texts, compared byte for byte by a test. Not in the public repository. | [Testing](TESTING.md) |
 | Public mini set | A recorded conversation on a well that ships with Petrophys, in the repository, that replays request for request with no model server and no private data: the set `brent`, three questions on the Brent Group of GeoLink 30/6-5. | [Testing](TESTING.md) |
-| READ call | The first model call of a question: it picks the topic areas, lists the measurements the question names and says whether the question is direct. | [GRAPH](../GRAPH.md), [Investigation state](INVESTIGATION_STATE.md) |
+| READ call | The first model call of a question that is worked on (after the desk's, on your own well): it picks the topic areas, lists the measurements the question names and says whether the question is direct. | [GRAPH](../GRAPH.md), [Investigation state](INVESTIGATION_STATE.md) |
 | Registry | The list of public Petrophys functions the verbs can search and run, generated from the installed library. | [Petrophys integration](PETROPHYS_INTEGRATION.md) |
 | Repair | A writer call that fixes the findings verify sent back: first the changed passages only, which code places in the draft, then the whole answer when they do not clear the findings; there is a fixed limit on rounds. | [Writer and checker](WRITER_AND_CHECKER.md) |
 | Report style | The packaged format settings for answers; the code reads one of them, the style of the zone table. | [Writer and checker](WRITER_AND_CHECKER.md) |

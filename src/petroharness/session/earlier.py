@@ -36,6 +36,26 @@ def opening(answer: str, limit: int = OPENING_CHARS) -> str:
     return ""
 
 
+def asked(turns: list) -> int:
+    """How many of the last questions in a row were put back to the user."""
+    n = 0
+    for rec in reversed(turns):
+        if rec.get("status") != "ask_user":
+            break
+        n += 1
+    return n
+
+
+def picked(turns: list, message: str) -> dict | None:
+    """The choice offered with the last question that a message picks: its number, its label, or its question (not for
+    a choice of stretch, whose question is the one the user had asked); None when the message is the user's own."""
+    plain = lambda text: _line(text).strip(".) ").lower()
+    for i, c in enumerate((turns[-1].get("choices") if turns else None) or [], 1):
+        if plain(message) in [str(i), plain(c["label"])] + ([] if c.get("scope") else [plain(c["question"])]):
+            return c
+    return None
+
+
 def entry(rec: dict, full: bool = True) -> str:
     """One earlier question: its text, how its answer opened and (full) what was found, with the result ids."""
     lines = [f"Question {rec['turn']}: {_line(rec['question'])[:QUESTION_CHARS]}"]
@@ -45,6 +65,14 @@ def entry(rec: dict, full: bool = True) -> str:
     if str(rec.get("status", "")).startswith("error"):
         lines.append("  (not answered: the run failed)")
         return "\n".join(lines)
+    if rec.get("said"):                                   # nothing was computed: asked back, or answered in words
+        back = rec.get("status") == "ask_user"
+        lines.append(f"  You {'asked the user back' if back else 'replied in words'} (nothing was computed): {_line(rec['said'])}")
+        if rec.get("choices"):
+            lines.append("  The choices you gave: " + "; ".join(f"{i}. {_line(c['label'])}" for i, c in enumerate(rec["choices"], 1)))
+        return "\n".join(lines)
+    if rec.get("read_as"):                                # an answer to a question back, in full
+        lines.append(f"  (read as: {_line(rec['read_as'])[:QUESTION_CHARS]})")
     if rec.get("opening"):
         lines.append(f"  Answered: {rec['opening']}")
     if full:

@@ -148,7 +148,7 @@ def attribute(message: str, owner: str, skills: tuple = ()) -> list:
 # --- the call record ---------------------------------------------------------------------------------------------------
 
 # the component owning a call's unheaded text, by stage and message position (an assistant turn is the model's own text)
-OWNERS = ((re.compile(r"read(_retry)?$"), ("C1", "C5")),
+OWNERS = ((re.compile(r"desk(_retry)?$"), ("C5", "C5")), (re.compile(r"read(_retry)?$"), ("C1", "C5")),
           (re.compile(r"step_\d+(_retry)?$"), ("C1", "C5")), (re.compile(r"(step_\d+|settle)_fix$"), ("C2",)),
           (re.compile(r"step_1_points$"), ("C1", "C5", "C3", "C5")), (re.compile(r"settle$"), ("C1", "C5")),
           (re.compile(r"writer(_retry|_again)?$"), ("C9", "C9")), (re.compile(r"repair_\d+(_whole|_again)?$"), ("C9", "C9", "C3", "C2")),

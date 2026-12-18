@@ -1,0 +1,19 @@
+- petrophysics: working out what the rock is, how porous it is and what fluid it holds from measurements along a well.
+- log, curve: one measurement recorded against depth down the borehole. LAS file: the text file the logs of a well are kept in, one row per depth, one column per curve.
+- formation: a named body of rock with a top and a base in the well; the tops file lists them. lithology: the kind of rock (sandstone, shale, limestone, dolomite).
+- shale: rock made of very fine, clay-rich grains; its pores are tiny, so fluid hardly flows through it.
+- sandstone: sand grains, mostly quartz, cemented together, with pores between them. limestone: calcite, mostly from shells and lime mud; its pores range from almost none to large holes (vugs). dolomite: limestone whose calcite was altered to the mineral dolomite. How porous a given rock is, only its logs tell.
+- gamma ray (GR): the rock's natural radioactivity, in API units, a scale fixed by the American Petroleum Institute's calibration pit (the API gravity of oil is something else); usually high in shale, low in clean sandstone and limestone.
+- bulk density (RHOB): the tool is pressed against the borehole wall, sends gamma rays into the rock and counts those scattered back; denser rock sends back fewer. Pore space lowers the density.
+- neutron porosity (NPHI): answers to hydrogen, most of it in the pore fluid, and is read as porosity; it reads high in shale and low in gas.
+- sonic (DT): the time sound takes through the rock; longer where the rock is more porous.
+- resistivity (RT): how strongly the rock and its fluids resist electric current. Salty water conducts; oil and gas do not, so rock that holds them reads higher. Rock with little pore space reads high too.
+- caliper (CALI): the width of the borehole. Where the hole is washed out, density and neutron readings are unreliable.
+- triple combo: the usual set of logs run together: gamma ray, resistivity, and density with neutron.
+- shale volume (VCL): the share of the rock that is clay, from 0 to 1.
+- total porosity (PHIT): the share of the rock that is pore space. effective porosity (PHIE): the same without the water bound to clay.
+- water saturation (SW): the share of the pore space filled with water; the rest holds oil or gas. Rw: the resistivity of the formation's water, which computing it needs. Archie's equation: water saturation from the resistivity, the porosity, Rw and constants of the rock (a, m, n); made for rock without shale.
+- permeability (PERM): how easily fluid flows through the rock, in millidarcies (mD); from logs it is an estimate. kh: permeability times thickness, how much a whole interval can flow.
+- cutoff: a limit a value must pass for a depth to count, one each for the shale volume, the porosity and the water saturation. net rock: the thickness that passes the shale limit; net reservoir: what also passes the porosity limit; net pay: what also passes the water saturation limit, so it is likely to hold oil or gas. net to gross: a net thickness divided by the whole thickness of the interval.
+- gas cap: gas lying above the oil in the same rock. contact: the depth below which one fluid gives way to another, such as oil to water.
+- mud log: kept on the rig while the well is drilled, from what the drilling mud brings up: the rock chips, the gas in the mud, the drilling rate. core: a cylinder of rock cut from the well and measured in a laboratory, which log results are checked against. Neither is a log curve.
