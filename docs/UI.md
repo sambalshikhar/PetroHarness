@@ -17,7 +17,7 @@ With no model given, the page shows the model chosen last in its Model dialog, e
 at launch, and Ollama starts, or a model downloads, when you connect it ([The model](#the-model);
 [Install and set up](INSTALL.md)).
 `petroharness ui` starts the same server without opening a browser (for a server you reach from elsewhere). Both
-take the options below, for example `petroharness --launch-ui --model-card welllogllm_7b --model-url
+take the options below, for example `petroharness --launch-ui --model-card welllogllm_3_7b --model-url
 http://localhost:8000/v1`. On a Linux machine with no display, `--launch-ui` opens nothing and prints the address to
 open instead.
 
@@ -522,7 +522,7 @@ it), orange while it is being made ready, red when it does not answer. The butto
   can pull. PetroHarness runs Ollama (yours, or its own, downloaded once) and checks this computer: its memory, its GPU (Apple silicon, NVIDIA or AMD) and the disk space for the download,
   marking what is not ideal with what to do. Then it pulls the model, makes a copy of it with a 65,536-token context,
   loads it, and says where Ollama put it: all on the GPU (on a Mac, through Metal), part on the CPU, or on the CPU.
-- **A vLLM server**: the commands that serve WellLogLLM-7B or -3.7B with vLLM, with a Copy button; then the server's
+- **A vLLM server**: the command that serves WellLogLLM-3.7B with vLLM, with a Copy button; then the server's
   address and API key, the models it serves, and how the harness calls the one you choose.
 - **OpenRouter**: your API key, and OpenRouter's models with their context window and price, searchable.
 
@@ -532,7 +532,7 @@ start and for the `petroharness` command, and a key you give is kept on this com
 ([Install and set up](INSTALL.md#5-where-petroharness-keeps-your-choice)). When no model answers as the page opens, the
 dialog opens by itself. A server listening beyond this computer (`--host 0.0.0.0`) keeps the model it was started with.
 
-![The Model dialog's vLLM server route](images/ui-model-vllm.png "A vLLM server: 1, the command that serves WellLogLLM-7B (or -3.7B), to copy onto your GPU server; 2, its address and API key: Check the server lists the models it serves, then Connect.")
+![The Model dialog's vLLM server route](images/ui-model-vllm.png "A vLLM server: 1, the command that serves WellLogLLM-3.7B, to copy onto your GPU server; 2, its address and API key: Check the server lists the models it serves, then Connect.")
 
 ## Model endpoints and the queue
 

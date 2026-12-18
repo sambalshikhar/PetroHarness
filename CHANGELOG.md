@@ -4,6 +4,10 @@
 
 The answer reads as one piece, after the work that led to it.
 
+- **WellLogLLM-3.7B from its release.** The model downloads from its public repositories,
+  [`EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF`](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF) (Ollama) and
+  [`EnergyAI-MBZUAI/WellLogLLM-3.7B`](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B) (vLLM). It is the only
+  WellLogLLM model that is released, and the one the Model dialog and the documentation offer.
 - **The answer comes after the steps, shown once and whole.** The Interpretation page runs in the order the work was
   done: how it got here, the answer, what it found, the figures, how it was computed. The excerpt at the top, *Read
   the whole answer*, the separate limits box and the folded written answer are gone: the answer is one block, with
@@ -18,8 +22,8 @@ The answer reads as one piece, after the work that led to it.
   `</thinking>`, `</ifm|think>`, the harmony final channel), in whichever field the server put it; the reasoning
   field is read as `reasoning`, `reasoning_content` or `thinking`. A reply that only opens its reasoning is kept as
   reasoning, and a reply of its own is never replaced. The usage log records `reasoning_split` when a reply needed
-  splitting. This fixes answers lost on the page with K2-Horizon-7B and WellLogLLM-7B: streamed at medium effort
-  (the writer and settle calls of their cards), the server put the whole reply in the reasoning field after the
+  splitting. This fixes answers lost on the page with K2-Horizon-7B: streamed at medium effort
+  (the writer and settle calls of its card), the server put the whole reply in the reasoning field after the
   marker. It also fixes the figure choice of a conversation (page and command line), whose reply came back the same
   way at low effort, was asked once more and came back the same, so the answer had no figures: it is now read on the
   first call (the public mini set: no figures in 1.5.0, three for question 1 now). Benchmark
@@ -96,10 +100,10 @@ Leaner answers: the same answer quality with about a third fewer output tokens.
   in. Each place is quoted as its whole clause, so the new text leaves nothing of the old one behind. When none can
   be placed, or the new text still holds a number the checker flagged, the round asks for the whole answer again, as
   before.
-- **Thinking matched to each call.** The K2-Horizon-7B and WellLogLLM-7B cards write the answer and the settle step
+- **Thinking matched to each call.** The K2-Horizon-7B card writes the answer and the settle step
   at medium reasoning effort; reading the question and the investigation's steps stay at high
   (`call_template_kwargs`, `docs/MODELS.md`). The WellLogLLM-3.7B cards are unchanged.
-- Together, on the benchmark questions with WellLogLLM-7B: about a third fewer output tokens and 16% fewer prompt
+- Together, on the benchmark questions with our post-trained K2-Horizon-7B: about a third fewer output tokens and 16% fewer prompt
   tokens per question, and fewer investigation steps (about five where seven were taken), with the same answer
   quality.
 - The trace: each call in the usage log records `prompt_chars` and `prefix_chars` (what it shares with the call
@@ -158,13 +162,12 @@ Ollama comes with PetroHarness.
 
 ## 1.3.1 (2026-11-27)
 
-WellLogLLM-7B is for a GPU server.
+WellLogLLM-3.7B on this computer or on a GPU server.
 
-- **On this computer, WellLogLLM-3.7B.** The Model dialog's *On this computer* offers WellLogLLM-3.7B alone, the model
-  a computer without a GPU runs: WellLogLLM-7B would run far too slowly there. Serve WellLogLLM-7B with vLLM on a GPU
-  server (the dialog's *A vLLM server* shows the command). The `welllogllm_7b_gguf` card is gone.
-- **On a GPU server, WellLogLLM-7B or -3.7B in full precision.** The dialog's *A vLLM server* names both, and Install
-  and set up lists the GPU memory each needs.
+- **On this computer, WellLogLLM-3.7B.** The Model dialog's *On this computer* offers WellLogLLM-3.7B, the model a
+  computer without a GPU runs.
+- **On a GPU server, WellLogLLM in full precision.** The dialog's *A vLLM server* shows the command, and Install and
+  set up lists the GPU memory it needs.
 - The Model dialog's pictures in the documentation, as it now is.
 
 ## 1.3.0 (2026-11-27)
@@ -173,21 +176,19 @@ WellLogLLM, our post-trained model, is the default, and the web UI connects any 
 
 - **WellLogLLM-3.7B by default.** With no model option and no `PETROHARNESS_MODEL_URL`, `petroharness --launch-ui`
   and `petroharness` answer with WellLogLLM-3.7B as a GGUF in Ollama on this computer, with or without a GPU: Ollama
-  pulls it from Hugging Face (`sambal/WellLogLLM-3.7B-GGUF`, 5.4 GB for Q8_0) the first time, and PetroHarness makes a
+  pulls it from Hugging Face (5.4 GB for Q8_0) the first time, and PetroHarness makes a
   copy with the 65,536-token context the harness needs.
 - **The Model dialog.** The model's name in the top bar opens it: WellLogLLM-3.7B or any model in Ollama, a vLLM
-  server (with the commands that serve WellLogLLM-7B and -3.7B, and its API key), or OpenRouter (its models listed with
+  server (with the command that serves WellLogLLM-3.7B, and its API key), or OpenRouter (its models listed with
   context window and price). It switches the model while the server runs; questions already asked keep theirs. The
   choice is kept for the next start and for the command (`model.json`), and API keys in `keys.json`, readable by their
   owner only and never sent to the page. A server listening beyond this computer keeps the model it was started with.
-- **WellLogLLM-7B as a GGUF too** (`sambal/WellLogLLM-7B-GGUF`, 9.6 GB in Q8_0), in the dialog beside the 3.7B: on a
-  Mac, both run on the GPU through Metal, as any model in Ollama does.
+- On a Mac, WellLogLLM-3.7B runs on the GPU through Metal, as any model in Ollama does.
 - **What is not ideal, said.** Before connecting, the dialog checks this computer for the model chosen: memory, GPU
   (Apple silicon, NVIDIA or AMD) and the disk space for the download, with what to do; once connected, it loads the
   model and says where Ollama put it, and a model not all on the GPU is marked in the top bar and by the command.
-- **Model cards** `welllogllm_7b`, `welllogllm_3_7b` (vLLM), `welllogllm_7b_gguf` and `welllogllm_3_7b_gguf`
-  (Ollama): K2-Horizon-7B's request settings under WellLogLLM's names; the GGUF cards ask for JSON in the prompt alone
-  and allow longer requests.
+- **Model cards** `welllogllm_3_7b` (vLLM) and `welllogllm_3_7b_gguf` (Ollama): K2-Horizon-7B's request settings under
+  WellLogLLM's names; the GGUF card asks for JSON in the prompt alone and allows longer requests.
 - **Install and set up** (`docs/INSTALL.md`): every step per system, the sizes, where the choice is kept, and what to
   do when something goes wrong. The README's quick start starts from it.
 - The endpoint health check carries the card's API key, so a server that wants one shows as healthy.

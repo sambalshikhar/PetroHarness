@@ -4,7 +4,7 @@ From nothing to your first answer: install PetroHarness, choose where the model 
 **WellLogLLM-3.7B**, our post-trained model for well-log interpretation, run by Ollama on your own computer, with or
 without a GPU: PetroHarness runs Ollama for you and downloads the model the first time.
 
-![The Model dialog of the web UI](images/ui-model-dialog.png "The Model dialog (top right of the page, on the model's name): where the model runs. On this computer, WellLogLLM-3.7B as a GGUF in Ollama, downloaded once; a vLLM server you run, with the command that starts WellLogLLM-7B on it; or OpenRouter, with your API key.")
+![The Model dialog of the web UI](images/ui-model-dialog.png "The Model dialog (top right of the page, on the model's name): where the model runs. On this computer, WellLogLLM-3.7B as a GGUF in Ollama, downloaded once; a vLLM server you run, with the command that starts WellLogLLM-3.7B on it; or OpenRouter, with your API key.")
 
 ## 1. What you need
 
@@ -12,7 +12,7 @@ without a GPU: PetroHarness runs Ollama for you and downloads the model the firs
 |---|---|
 | Python | 3.10 or later, on macOS, Windows or Linux |
 | For WellLogLLM on your computer | 16 GB of memory or more. PetroHarness runs [Ollama](https://ollama.com) for you: yours if you have it, else its own. A GPU is used when there is one: Apple silicon (Metal), NVIDIA or AMD |
-| For WellLogLLM on a GPU server | Linux with an NVIDIA GPU (40 GB or more for WellLogLLM-7B), and vLLM 0.30 or later |
+| For WellLogLLM on a GPU server | Linux with an NVIDIA GPU (24 GB or more for WellLogLLM-3.7B), and vLLM 0.30 or later |
 | For a hosted model | an [OpenRouter API key](https://openrouter.ai/keys) |
 
 You need one of the last three: where the model runs is your choice, and you can change it at any time.
@@ -55,7 +55,7 @@ the code, install from a clone instead ([Development](DEVELOPMENT.md)).
 | Where | Choose it when | Model |
 |---|---|---|
 | [On this computer](#3a-welllogllm-on-this-computer-ollama) | you want your data to stay on your computer, with no GPU needed (a Mac's GPU is used) | WellLogLLM-3.7B, GGUF, in Ollama |
-| [On a GPU server](#3b-welllogllm-on-a-gpu-server-vllm) | you have an NVIDIA GPU, on this computer or one you reach | WellLogLLM-7B or WellLogLLM-3.7B in full precision, in vLLM; or any model vLLM serves |
+| [On a GPU server](#3b-welllogllm-on-a-gpu-server-vllm) | you have an NVIDIA GPU, on this computer or one you reach | WellLogLLM-3.7B in full precision, in vLLM; or any model vLLM serves |
 | [OpenRouter](#3c-a-hosted-model-openrouter) | you want a hosted model and nothing to install | any model OpenRouter lists |
 
 The web UI's **Model** dialog (top right of the page, on the model's name) sets up each of them, and PetroHarness keeps
@@ -89,19 +89,18 @@ To install Ollama yourself instead ([ollama.com/download](https://ollama.com/dow
 `PETROHARNESS_OLLAMA=system` for PetroHarness never to download or start one of its own.
 
 **What PetroHarness does with the model.** It asks Ollama to pull the GGUF from Hugging Face
-([`sambal/WellLogLLM-3.7B-GGUF`](https://huggingface.co/sambal/WellLogLLM-3.7B-GGUF)), then makes a copy of it,
+([`EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF`](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF)), then makes a copy of it,
 `welllogllm-3.7b:q8_0`, with the 65,536-token context the harness needs (Ollama's own default is far smaller). Both
 steps happen once; later starts find the copy and go straight on. By hand, the same is:
 
 ```bash
-ollama pull hf.co/sambal/WellLogLLM-3.7B-GGUF:Q8_0
+ollama pull hf.co/EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF:Q8_0
 ```
 
 then a copy with `PARAMETER num_ctx 65536` in its Modelfile. The packaged model card `welllogllm_3_7b_gguf` calls it.
 
 **Sizes.** The dialog offers four quantizations of WellLogLLM-3.7B. A smaller file runs in less memory, at some cost in
-accuracy; Q8_0 is the closest to the original. WellLogLLM-7B, the larger model, is for a GPU server
-([section 3b](#3b-welllogllm-on-a-gpu-server-vllm)): on a computer without one, it would run far too slowly.
+accuracy; Q8_0 is the closest to the original.
 
 | Quantization | Download | Same top token as the original |
 |---|---|---|
@@ -135,24 +134,23 @@ pulls it if it does not have it, and PetroHarness makes the same 64k-context cop
 
 ### 3b. WellLogLLM on a GPU server (vLLM)
 
-On Linux with an NVIDIA GPU, serve WellLogLLM in full precision (BF16) with vLLM 0.30 or later:
+On Linux with an NVIDIA GPU, serve WellLogLLM-3.7B in full precision (BF16) with vLLM 0.30 or later:
 
 | Model | GPU memory | Hugging Face | Served as |
 |---|---|---|---|
-| WellLogLLM-7B | 40 GB or more | [`sambal/WellLogLLM-7B`](https://huggingface.co/sambal/WellLogLLM-7B) | `welllogllm-7b` |
-| WellLogLLM-3.7B | 24 GB or more: its weights (10.1 GB) and its 64k-token context (9.7 GB) | [`sambal/WellLogLLM-3.7B`](https://huggingface.co/sambal/WellLogLLM-3.7B) | `welllogllm-3.7b` |
+| WellLogLLM-3.7B | 24 GB or more: its weights (10.1 GB) and its 64k-token context (9.7 GB) | [`EnergyAI-MBZUAI/WellLogLLM-3.7B`](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B) | `welllogllm-3.7b` |
 
-The model downloads from Hugging Face the first time. For WellLogLLM-7B:
+The model downloads from Hugging Face the first time:
 
 ```bash
 pip install "vllm>=0.30"
-vllm serve sambal/WellLogLLM-7B --served-model-name welllogllm-7b --port 8000 \
+vllm serve EnergyAI-MBZUAI/WellLogLLM-3.7B --served-model-name welllogllm-3.7b --port 8000 \
   --max-model-len 65536 --trust-remote-code \
   --reasoning-parser k2_horizon --chat-template-content-format string
 ```
 
-For WellLogLLM-3.7B, use `sambal/WellLogLLM-3.7B` and `--served-model-name welllogllm-3.7b`. The Model dialog shows
-both commands, with a Copy button. vLLM runs on Linux with an NVIDIA GPU; on a Mac, run WellLogLLM-3.7B in Ollama
+WellLogLLM-3.7B is the only WellLogLLM model that is released. The Model dialog shows the same command, with a Copy
+button. vLLM runs on Linux with an NVIDIA GPU; on a Mac, run WellLogLLM-3.7B in Ollama
 instead (section 3a).
 
 Then connect to it, in the page or from the command line:
@@ -164,7 +162,7 @@ Then connect to it, in the page or from the command line:
 - **From the command line:**
 
   ```bash
-  petroharness --launch-ui --model-card welllogllm_7b --model-url http://localhost:8000/v1
+  petroharness --launch-ui --model-card welllogllm_3_7b --model-url http://localhost:8000/v1
   ```
 
 `--chat-template-content-format string` is required: without it, the question does not reach the model. On a server you
@@ -231,7 +229,7 @@ Benchmark mode (`petroharness benchmark`) never reads `model.json`.
 ```bash
 pip install -U petroharness                      # update (in the same environment)
 pip uninstall petroharness petrophys             # uninstall
-ollama rm welllogllm-3.7b:q8_0 hf.co/sambal/WellLogLLM-3.7B-GGUF:Q8_0   # remove the model from Ollama (with Ollama
+ollama rm welllogllm-3.7b:q8_0 hf.co/EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF:Q8_0   # remove the model from Ollama (with Ollama
                                                                          # running; its files are in ~/.ollama/models)
 ```
 

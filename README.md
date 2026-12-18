@@ -57,8 +57,8 @@ or drop your own LAS file, choose the interval, and ask in your own words. On a 
 
 **3. Or choose another model**
 
-**Model** (top right of the page) connects WellLogLLM-7B or the full WellLogLLM-3.7B on your own GPU server (the
-dialog shows the vLLM commands that start them, with a Copy button), any model a vLLM server or Ollama serves, or a hosted model through OpenRouter with your
+**Model** (top right of the page) connects the full WellLogLLM-3.7B on your own GPU server (the dialog shows the vLLM
+command that starts it, with a Copy button), any model a vLLM server or Ollama serves, or a hosted model through OpenRouter with your
 API key. PetroHarness keeps the choice for the next start and for the command. From the command line:
 
 ```bash
@@ -108,7 +108,8 @@ Our post-trained K2-Horizon-7B goes from 64.0 to 69.3.
 
 <sub>W is WellLogBench's overall score, from 0 to 100. Without the harness, the same model answers from the well's
 full Petrophys interpretation, given to it in one prompt. Post-trained (ours): after our WellLogLLM post-training for
-well logs. Base: the open model as released.</sub>
+well logs; the post-trained K2-Horizon-3.7B is WellLogLLM-3.7B, the only one of them that is released. Base: the open
+model as released.</sub>
 
 <details>
 <summary>The numbers, with 95% confidence intervals</summary>

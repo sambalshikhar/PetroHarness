@@ -1,6 +1,6 @@
-# Model card: WellLogLLM-3.7B, our post-trained K2-Horizon-3.7B (Hugging Face: sambal/WellLogLLM-3.7B), served by vLLM 0.30 or
+# Model card: WellLogLLM-3.7B, our post-trained K2-Horizon-3.7B (Hugging Face: EnergyAI-MBZUAI/WellLogLLM-3.7B), served by vLLM 0.30 or
 # later under the name in `model` below:
-#   vllm serve sambal/WellLogLLM-3.7B --served-model-name welllogllm-3.7b --max-model-len 65536 --trust-remote-code \
+#   vllm serve EnergyAI-MBZUAI/WellLogLLM-3.7B --served-model-name welllogllm-3.7b --max-model-len 65536 --trust-remote-code \
 #       --reasoning-parser k2_horizon --chat-template-content-format string
 # The request settings are K2-Horizon's (k2_horizon_7b.yaml): it thinks at high effort, and at low effort for the one
 # retry after an empty reply and for the call that chooses an answer's figures. The fields: docs/MODELS.md.

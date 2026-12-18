@@ -41,7 +41,7 @@ investigation step and in Markdown when it writes the answer.
 |---|---|
 | WellLogLLM-3.7B on your computer | the Model dialog: On this computer, then Download and connect; PetroHarness runs Ollama and downloads the model the first time ([Install and set up](INSTALL.md#3a-welllogllm-on-this-computer-ollama)) |
 | to choose in the page | **Model**, top right of the web UI: Ollama on this computer, a vLLM server, or OpenRouter. The choice is kept for the next start and for the command |
-| WellLogLLM-7B or -3.7B on your vLLM server | `--model-card welllogllm_7b` (or `welllogllm_3_7b`) `--model-url URL` |
+| WellLogLLM-3.7B on your vLLM server | `--model-card welllogllm_3_7b` `--model-url URL` |
 | K2-Horizon-7B | `--model-url URL`, or `PETROHARNESS_MODEL_URL`: with an endpoint and no card, its card is the default |
 | any chat model, by its served name | `--model NAME`: the generic card, with that name |
 | full control over the request | `--model-card FILE`: a model card of your own |
@@ -65,7 +65,7 @@ asked keep theirs.
 | Route | What PetroHarness does |
 |---|---|
 | On this computer | Runs Ollama (yours if it runs or is installed, else Ollama's official release, downloaded and checked), checks this computer (memory, GPU, disk), pulls WellLogLLM-3.7B as a GGUF or any model you name, makes a copy of it with a 65,536-token context, loads it and says where Ollama put it (all on the GPU, part on the CPU, or on the CPU). The page follows the download; what is not ideal is marked, with what to do |
-| A vLLM server | Shows the commands that serve WellLogLLM-7B and -3.7B, lists the models the server at your address serves (with its API key if it has one), and chooses the card from the model's name: WellLogLLM and K2-Horizon models get the WellLogLLM card, others the generic one |
+| A vLLM server | Shows the command that serves WellLogLLM-3.7B, lists the models the server at your address serves (with its API key if it has one), and chooses the card from the model's name: WellLogLLM and K2-Horizon models get the K2-Horizon card, others the generic one |
 | OpenRouter | Checks your key, lists OpenRouter's text models with their context window, price, reasoning and JSON support, and writes a hosted-API card for the one you choose |
 
 It writes the card it uses into `cards/` of PetroHarness's folder, and keeps any key you give in `keys.json` there,
@@ -108,22 +108,21 @@ petroharness --model qwen3:32b --model-url http://localhost:11434/v1 --las $LAS 
 </details>
 
 <details>
-<summary>WellLogLLM-7B and WellLogLLM-3.7B</summary>
+<summary>WellLogLLM-3.7B</summary>
 
-Our post-trained K2-Horizon models ([`sambal/WellLogLLM-7B`](https://huggingface.co/sambal/WellLogLLM-7B),
-[`sambal/WellLogLLM-3.7B`](https://huggingface.co/sambal/WellLogLLM-3.7B)), served by vLLM 0.30 or later under the
-names their cards give:
+Our post-trained K2-Horizon-3.7B ([`EnergyAI-MBZUAI/WellLogLLM-3.7B`](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B)),
+the only WellLogLLM model that is released, served by vLLM 0.30 or later under the name its card gives:
 
 ```bash
-vllm serve sambal/WellLogLLM-7B --served-model-name welllogllm-7b --port 8000 \
+vllm serve EnergyAI-MBZUAI/WellLogLLM-3.7B --served-model-name welllogllm-3.7b --port 8000 \
   --max-model-len 65536 --trust-remote-code \
   --reasoning-parser k2_horizon --chat-template-content-format string
-petroharness --launch-ui --model-card welllogllm_7b --model-url http://localhost:8000/v1
+petroharness --launch-ui --model-card welllogllm_3_7b --model-url http://localhost:8000/v1
 ```
 
-WellLogLLM-3.7B as a GGUF, for Ollama and llama.cpp on any computer (on a Mac, on its GPU through Metal):
-[`sambal/WellLogLLM-3.7B-GGUF`](https://huggingface.co/sambal/WellLogLLM-3.7B-GGUF), in Q8_0, Q6_K, Q5_K_M and Q4_K_M
-([Install and set up](INSTALL.md#3a-welllogllm-on-this-computer-ollama)). WellLogLLM-7B is for a GPU server.
+As a GGUF, for Ollama and llama.cpp on any computer (on a Mac, on its GPU through Metal):
+[`EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF`](https://huggingface.co/EnergyAI-MBZUAI/WellLogLLM-3.7B-GGUF), in Q8_0, Q6_K, Q5_K_M and Q4_K_M
+([Install and set up](INSTALL.md#3a-welllogllm-on-this-computer-ollama)).
 </details>
 
 <details>
@@ -155,8 +154,7 @@ are in `src/petroharness/resources/models/`:
   thinks at high effort in reading the question, the investigation's steps and a repair of the whole answer, at medium
   effort for the settle call and the answer (`call_template_kwargs`), and at low effort for a repair's patches, the
   call that chooses an answer's figures and the one retry after an empty reply.
-- `welllogllm_7b.yaml`, `welllogllm_3_7b.yaml`: WellLogLLM-7B and -3.7B on vLLM, served as `welllogllm-7b` and
-  `welllogllm-3.7b`. The 7B card calls it as K2-Horizon-7B's card does. The 3.7B card sets no thinking per kind of
+- `welllogllm_3_7b.yaml`: WellLogLLM-3.7B on vLLM, served as `welllogllm-3.7b`. It sets no thinking per kind of
   call: it thinks at high effort, and at low effort for a repair's patches, the figures and the one retry after an
   empty reply.
 - `welllogllm_3_7b_gguf.yaml`: WellLogLLM-3.7B as a GGUF in Ollama (`welllogllm-3.7b:q8_0` at
